@@ -1,7 +1,7 @@
 # Cas cliniques (prototype)
 
-Partage de cas cliniques pour un groupe de mentorat. À ce stade, c'est une maquette qui fonctionne :
-un seul cas, inventé, sert d'exemple et tout reste dans le navigateur. Rien n'est en ligne, il n'y a pas de vrais comptes.
+Partage de cas cliniques pour un groupe de mentorat. Les comptes, les invitations et les groupes vivent dans une base en
+ligne ; les cas restent pour l'instant dans le navigateur (un seul cas, inventé, sert d'exemple).
 
 ## Lancer
 
@@ -28,8 +28,9 @@ les séances déjà saisies gardent leurs rubriques.
 
 Le salon ouvert reçoit les cas ouverts à tout le monde ; chaque groupe a le sien. On crée un compte par un lien
 d'invitation (30 jours, désactivable), puis un membre confirme l'accès. Tout membre peut inviter et confirmer, dans la
-communauté comme dans ses groupes, sans limite de nombre. Qui a invité qui n'est affiché nulle part. Les invitations
-sont fermées jusqu'à la base en ligne (`Invitations.ouvertes`).
+communauté comme dans ses groupes, sans limite de nombre. On entre dans un groupe par son lien seulement ; qui l'a créé
+peut le renommer, en retirer quelqu'un ou le supprimer. Qui a invité qui n'est affiché nulle part. Refuser un compte
+qui n'attend rien d'autre le supprime.
 
 ## Menu, recherche, comparaison, contact
 
@@ -92,16 +93,31 @@ aller dans un dépôt public. Ils ne sont donc sauvegardés que sur cet ordinate
 
 Sans `donnees/modeles.json`, seul le formulaire « Saisie libre » est proposé.
 
-## Base en ligne (en préparation)
+## Base en ligne
 
-Supabase, offre gratuite. Un projet gratuit est mis en pause après une semaine sans activité : `.github/workflows/eveil.yml`
-y fait une lecture tous les deux jours, dans la table créée par `supabase/001_eveil.sql`. GitHub suspend les tâches
-programmées d'un dépôt public resté 60 jours sans modification : il faut alors les réactiver dans l'onglet Actions.
+Supabase, offre gratuite. `js/base.js` lui parle par de simples requêtes, avec l'adresse du projet et sa clé
+« publishable », faites pour être publiques. Les droits sont vérifiés par la base (`supabase/002_comptes_groupes.sql`) ;
+la clé secrète et le mot de passe de la base n'ont rien à faire dans ce projet.
+
+Mise en route, une fois : dans Supabase, *Authentication*, fournisseur *Email*, couper « Confirm email » (l'envoi
+d'e-mails gratuit n'écrit qu'à l'équipe du projet) ; puis exécuter `002_comptes_groupes.sql` dans le SQL Editor. Le
+résultat affiche le lien qui crée le premier compte, celui de la développeuse. Tant que ce compte n'existe pas, le site
+fonctionne comme avant ; ensuite on n'y entre plus sans se connecter.
+
+Conséquences : les adresses e-mail ne sont pas vérifiées (l'entrée se joue à l'invitation puis à la confirmation) ; un
+mot de passe oublié se remplace à la main (`supabase/mot_de_passe_oublie.sql`).
+
+La développeuse, connectée sur l'appareil qui a `donnees/modeles.json`, peut créer en ligne le groupe lié à des
+formulaires (page Groupes). Les formulaires eux-mêmes, les cas et les messages ne sont pas encore dans la base.
+
+Un projet gratuit est mis en pause après une semaine sans activité : `.github/workflows/eveil.yml` y fait une lecture
+tous les deux jours, dans la table créée par `supabase/001_eveil.sql`. GitHub suspend les tâches programmées d'un dépôt
+public resté 60 jours sans modification : il faut alors les réactiver dans l'onglet Actions.
 
 ## Pour la mise en ligne
 
-- Base partagée avec comptes et cooptation à la place de `js/store.js` (offre gratuite envisagée). Les droits sur les
-  formulaires devront être vérifiés par la base, et leur contenu ne plus être servi en fichier public.
+- Reste à mettre dans la base : les cas (contenu chiffré sur l'appareil), les formulaires (leur contenu ne doit plus être
+  servi en fichier public), les messages, la jauge de place.
 - Données de santé : aucun nom, aucun métier, pas de bilan médical.
 - Accord de leur auteur obtenu pour une partie des formulaires dans cette interface ; à vérifier pour les autres contenus de cours.
 - Bouton « Partager ce cas » depuis l'Assistant.

@@ -40,21 +40,30 @@ function prenomLibre(nom, moi) {
   while (prenomPris(`${base} ${n}`, moi)) n++;
   return `${base} ${n}`;
 }
-function refusPrenom(nom, moi) {
+const prenomNet = v => v.trim().replace(/\s+/g, " ");
+/* ce qui se voit sans connaître les autres : vide, ou un nom de famille */
+function refusFormat(nom) {
   if (!nom) return { texte: "Indique ton prénom." };
   const [premier, ...suite] = nom.split(/\s+/);
-  if (suite.some(m => !/^\d+$/.test(m))) return { texte: "Il semble y avoir un nom de famille. Garde seulement ton prénom (un prénom composé s'écrit avec un trait d'union).", propose: prenomLibre(premier, moi) };
+  return suite.some(m => !/^\d+$/.test(m)) ? { texte: "Il semble y avoir un nom de famille. Garde seulement ton prénom (un prénom composé s'écrit avec un trait d'union).", propose: premier } : null;
+}
+function refusPrenom(nom, moi) {
+  const forme = refusFormat(nom);
+  if (forme) return forme.propose ? { ...forme, propose: prenomLibre(forme.propose, moi) } : forme;
   return prenomPris(nom, moi) ? { texte: `« ${nom} » est déjà pris.`, propose: prenomLibre(nom, moi) } : null;
 }
 /* affiche le refus sous le champ, avec le prénom proposé à la place ; vrai si le prénom convient */
-function verifierPrenom(form, moi) {
-  const zone = $(".refus-prenom", form), refus = refusPrenom(form.pseudo.value.trim(), moi);
+function montrerRefus(form, refus) {
+  const zone = $(".refus-prenom", form);
   zone.innerHTML = !refus ? "" : esc(refus.texte) + (refus.propose ? ` <button type="button" data-propose="${esc(refus.propose)}">Prendre « ${esc(refus.propose)} »</button>` : "");
   const b = $("button", zone);
   if (b) b.onclick = () => { form.pseudo.value = b.dataset.propose; zone.innerHTML = ""; form.pseudo.focus(); };
   return !refus;
 }
-const surveillerPrenom = (form, moi) => { form.pseudo.oninput = () => { if (form.pseudo.value.trim()) verifierPrenom(form, moi); else $(".refus-prenom", form).innerHTML = ""; }; };
+const verifierPrenom = (form, moi) => montrerRefus(form, refusPrenom(prenomNet(form.pseudo.value), moi));
+const surveillerPrenom = (form, moi) => { form.pseudo.oninput = () => { if (form.pseudo.value.trim()) verifierPrenom(form, moi); else montrerRefus(form, null); }; };
+/* à l'inscription, la liste des membres n'est pas connue : on ne signale en cours de frappe que le nom de famille */
+const surveillerFormat = form => { form.pseudo.oninput = () => montrerRefus(form, form.pseudo.value.trim() ? refusFormat(prenomNet(form.pseudo.value)) : null); };
 
 /* deux ou trois mots sur soi, lus par les autres membres */
 const champPresentation = v => `<label>Quelques mots sur toi (facultatif)<textarea name="presentation" rows="3" maxlength="400" placeholder="Année d'études et école, cabinet, ville…">${esc(v)}</textarea></label>`;
@@ -62,18 +71,31 @@ const champPresentation = v => `<label>Quelques mots sur toi (facultatif)<textar
 function pageProfil(page) {
   const moi = Store.membre(Store.moi), s = Style.actuel();
   const rond = (nom, v) => `<input type="radio" name="${nom}" value="${v}"${s[nom] === v ? " checked" : ""}>`;
-  page.innerHTML = `<h2>Mon profil ${bulle("Un nouveau prénom s'affiche partout, y compris sur tes anciens cas et commentaires.")}</h2><form class="carte" id="profil">${champPseudo(moi.nom)}${champPresentation(moi.presentation || "")}<button class="principal">Enregistrer</button></form>` +
+  page.innerHTML = `<h2>Mon profil ${bulle("Un nouveau prénom s'affiche partout, y compris sur tes anciens cas et commentaires.")}</h2><form class="carte" id="profil">${champPseudo(moi.nom)}${champPresentation(moi.presentation || "")}<p class="erreur" aria-live="polite"></p><button class="principal">Enregistrer</button></form>` +
+    (Base.connecte ? `<form class="carte" id="passe"><h3>Mon mot de passe</h3>${champsNouveauPasse()}<p class="erreur" aria-live="polite"></p><button class="principal">Changer le mot de passe</button></form><p><button type="button" id="sortir">Se déconnecter</button></p>` : "") +
     `<h3>Mon style ${bulle("Il ne change que ton affichage. Le choix s'applique tout de suite.")}</h3><form id="style"><label class="case"><input type="checkbox" name="inverse"${s.inverse ? " checked" : ""}> <span>Inverser les couleurs (le fond prend la couleur vive)</span></label>` +
     Style.PALETTES.map(([titre, l]) => `<fieldset class="carte"><legend>Couleurs : ${titre.toLowerCase()}</legend><div class="choix-liste">${l.map(([v, n]) =>
       `<label class="choix" data-palette="${v}"${s.inverse ? " data-inverse" : ""}>${rond("palette", v)}<span class="echantillon" aria-hidden="true"><i></i><i></i><i></i></span><span>${n}</span></label>`).join("")}</div></fieldset>`).join("") +
     `<fieldset class="carte"><legend>Caractères</legend><div class="choix-liste">${Style.POLICES.map(([v, n]) =>
       `<label class="choix police" data-polices="${v}">${rond("polices", v)}<span><span class="specimen-titre">Insomnie à 3 h</span><span class="specimen">Langue rouge, pouls fin. Wèi qì.</span><small>${n}</small></span></label>`).join("")}</div></fieldset></form>`;
   surveillerPrenom($("#profil"), moi.id);
-  $("#profil").onsubmit = e => {
-    e.preventDefault();
-    if (!verifierPrenom(e.target, moi.id)) return;
-    moi.nom = e.target.pseudo.value.trim(); moi.presentation = e.target.presentation.value.trim(); Store.sauver(); toast("Profil enregistré.");
-  };
+  envoi($("#profil"), async f => {
+    if (!verifierPrenom(f, moi.id)) return;
+    const nom = prenomNet(f.pseudo.value), presentation = f.presentation.value.trim();
+    if (Base.connecte) await Base.faire(() => Base.table(`membres?id=eq.${moi.uid}`, "PATCH", { prenom: nom, presentation }));
+    else { moi.nom = nom; moi.presentation = presentation; Store.sauver(); }
+    toast("Profil enregistré.");
+    pageProfil(page);
+  });
+  if (Base.connecte) {
+    envoi($("#passe"), async f => {
+      const refus = refusPasse(f);
+      if (refus) return refus;
+      await Base.changerMotDePasse(f.passe.value);
+      f.reset(); toast("Mot de passe changé.");
+    });
+    $("#sortir").onclick = async () => { await Base.deconnecter(); location.hash = "#/cas"; };
+  }
   $("#style").onchange = e => {
     const inverser = e.target.name === "inverse";
     Style.choisir(e.target.name, inverser ? e.target.checked : e.target.value);

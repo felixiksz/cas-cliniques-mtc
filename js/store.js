@@ -11,9 +11,9 @@ const Store = {
     if (!this.db.champs) this.db.champs = [];
     this.epurer(qui);
     /* un appareil, une personne */
-    const moi = this.membre(qui.id) ? qui.id : this.db.membres[0].id;
+    const compte = Base.session && (this.db.comptes || {})[Base.session.uid];
+    const moi = [compte, qui.id].find(id => id && this.membre(id)) || this.db.membres[0].id;
     if (this.db.moi !== moi) { this.db.moi = moi; this.sauver(); }
-    this.db.membres.forEach(m => { if (m.attente && !(this.db.demandes || []).some(d => d.membre === m.id)) delete m.attente; });
   },
   /* la période d'essai avait quatre profils inventés, un groupe et trois cas à eux, et permettait de créer des comptes
      d'essai : on les retire une fois, sans toucher au reste (une copie de l'état d'avant reste dans le navigateur) */
@@ -44,10 +44,12 @@ const Store = {
   },
   /* ce que déclarent les formulaires : la personne à qui est la plateforme, et les groupes auxquels des formulaires sont liés */
   completer({ proprietaire, groupes }) {
-    if (!proprietaire) return;
+    if (!proprietaire || Base.connecte) return;
     let change = false;
     if (!this.membre(proprietaire.id)) { this.db.membres.unshift({ ...proprietaire }); this.db.moi = proprietaire.id; change = true; }
     for (const g of groupes) if (!this.db.groupes.some(x => x.id === g.id)) { this.db.groupes.push({ ...g, membres: [...g.membres], createur: proprietaire.id }); change = true; }
+    /* les groupes ne gardent que des personnes connues */
+    for (const g of this.db.groupes) { const n = g.membres.length; g.membres = g.membres.filter(id => this.membre(id)); if (g.membres.length !== n) change = true; }
     if (change) this.sauver();
   },
   sauver() {

@@ -1,24 +1,53 @@
 "use strict";
+/* les groupes vivent dans la base ; sans compte en ligne, sur l'appareil */
+const Groupes = {
+  async creer(nom, repere) {
+    if (Base.connecte) return Base.faire(() => Base.rpc("creer_groupe", { nom, repere: repere || null }));
+    Store.db.groupes.push({ id: uid(), nom, createur: Store.moi, membres: [Store.moi] }); Store.sauver();
+  },
+  async renommer(g, nom) {
+    if (Base.connecte) return Base.faire(() => Base.table(`groupes?id=eq.${encodeURIComponent(g.id)}`, "PATCH", { nom }));
+    g.nom = nom; Store.sauver();
+  },
+  async supprimer(g) {
+    if (Base.connecte) return Base.faire(() => Base.table(`groupes?id=eq.${encodeURIComponent(g.id)}`, "DELETE"));
+    Store.db.groupes.splice(Store.db.groupes.indexOf(g), 1); Store.sauver();
+  },
+  /* retirer quelqu'un, ou quitter le groupe */
+  async retirer(g, membre) {
+    if (Base.connecte) return Base.faire(() => Base.table(`appartenances?groupe=eq.${encodeURIComponent(g.id)}&membre=eq.${Store.membre(membre).uid}`, "DELETE"));
+    g.membres = g.membres.filter(x => x !== membre); Store.sauver();
+  }
+};
+
 function pageGroupes(page, editer) {
-  const moi = Store.moi, miens = Store.db.groupes.filter(g => g.membres.includes(moi) || g.createur === moi), g = miens.find(x => x.id === editer && x.createur === moi);
-  page.innerHTML = `<h2>Groupes ${bulle("Un groupe permet d'ouvrir un cas à plusieurs personnes d'un seul geste. Chaque membre d'un groupe peut y inviter et confirmer un accès.")}</h2>` +
-    (miens.map(x => `<div class="carte"><div class="rang entre"><strong>${esc(x.nom)}</strong>${x.createur === moi ? `<span class="rang">${lienIco("modifier", "Modifier le groupe", `#/groupes/${x.id}`)}${Modeles.liste.some(m => m.groupe === x.id) ? "" : boutonIco("supprimer", "Supprimer le groupe", `data-x="${x.id}"`, "danger")}</span>` : ""}</div><p class="meta">${x.membres.map(m => esc(Store.nom(m))).join(", ")}</p>${Modeles.liste.some(m => m.groupe === x.id) ? `<p class="meta">Formulaires du groupe : ${Modeles.liste.filter(m => m.groupe === x.id).map(m => `<a href="#/formulaires/${m.id}">${esc(Modeles.actuel(m).nom)}</a>`).join(", ")}</p>` : ""}${Invitations.html(x.id)}</div>`).join("") || `<p class="aide">Aucun groupe pour toi.</p>`) +
-    `<form class="carte" id="g"><h3>${g ? "Modifier le groupe" : "Nouveau groupe"}</h3><label>Nom<input name="nom" value="${esc(g ? g.nom : "")}"></label>` +
-    membresActifs().map(m => `<label class="case"><input type="checkbox" name="m" value="${m.id}"${(g ? g.membres.includes(m.id) : m.id === moi) ? " checked" : ""}> ${esc(m.nom)}</label>`).join("") +
-    `<p class="erreur"></p><button class="principal">${g ? "Enregistrer" : "Créer le groupe"}</button></form>`;
-  $("#g").onsubmit = e => {
-    e.preventDefault();
-    const nom = e.target.nom.value.trim(), membres = $$("[name=m]:checked", e.target).map(x => x.value);
-    if (!nom || !membres.length) { $("#g .erreur").textContent = "Donne un nom et choisis au moins une personne."; return; }
-    if (g) Object.assign(g, { nom, membres }); else Store.db.groupes.push({ id: uid(), nom, createur: moi, membres });
-    Store.sauver();
-    if (g) location.hash = "#/groupes"; else pageGroupes(page);
+  const moi = Store.moi, miens = Store.db.groupes.filter(g => g.membres.includes(moi) || g.createur === moi), g = miens.find(x => x.id === editer && x.createur === moi && !x.aCreer);
+  const lies = x => Modeles.liste.filter(m => m.groupe === x.id), refaire = () => pageGroupes(page, editer);
+  const carte = x => {
+    const actions = x.aCreer ? "" : x.createur === moi ? lienIco("modifier", "Modifier le groupe", `#/groupes/${x.id}`) + (lies(x).length ? "" : boutonIco("supprimer", "Supprimer le groupe", `data-x="${esc(x.id)}"`, "danger"))
+      : boutonIco("retirer", "Quitter le groupe", `data-quitter="${esc(x.id)}"`, "danger");
+    return `<div class="carte"><div class="rang entre"><strong>${esc(x.nom)}</strong>${actions ? `<span class="rang">${actions}</span>` : ""}</div><p class="meta">${x.membres.map(m => esc(Store.nom(m))).join(", ")}</p>` +
+      (lies(x).length ? `<p class="meta">Formulaires du groupe : ${lies(x).map(m => `<a href="#/formulaires/${m.id}">${esc(Modeles.actuel(m).nom)}</a>`).join(", ")}</p>` : "") +
+      (x.aCreer ? `<p class="aide">Ce groupe n'existe encore que sur cet appareil.</p><button type="button" class="ajout" data-en-ligne="${esc(x.id)}">Créer ce groupe en ligne</button>` : Invitations.html(x.id)) + `</div>`;
   };
-  Invitations.brancher(page, () => pageGroupes(page, editer));
-  $$("[data-x]", page).forEach(b => b.onclick = async () => {
-    if (!await demander({ titre: "Supprimer ce groupe ?", texte: "Les cas ouverts à ce groupe ne le seront plus pour ses membres.", ok: "Supprimer" })) return;
-    Store.db.groupes = Store.db.groupes.filter(x => x.id !== b.dataset.x); Store.sauver(); pageGroupes(page);
+  page.innerHTML = `<h2>Groupes ${bulle("Un groupe permet d'ouvrir un cas à plusieurs personnes d'un seul geste. On y entre par son lien d'invitation, puis un de ses membres confirme.")}</h2>` + Demandes.html() +
+    (miens.map(carte).join("") || `<p class="aide">Aucun groupe pour toi.</p>`) +
+    `<form class="carte" id="g"><h3>${g ? "Modifier le groupe" : "Nouveau groupe"}</h3><label>Nom<input name="nom" maxlength="80" value="${esc(g ? g.nom : "")}"></label>` +
+    (g ? g.membres.filter(m => m !== moi).map(m => `<div class="rang entre"><span>${esc(Store.nom(m))}</span>${boutonIco("retirer", `Retirer ${Store.nom(m)} du groupe`, `data-retirer="${esc(m)}"`, "danger")}</div>`).join("") : "") +
+    `<p class="erreur" aria-live="polite"></p><button class="principal">${g ? "Enregistrer" : "Créer le groupe"}</button></form>`;
+  envoi($("#g"), async f => {
+    const nom = f.nom.value.trim();
+    if (!nom) return "Donne un nom au groupe.";
+    if (g) { await Groupes.renommer(g, nom); location.hash = "#/groupes"; }
+    else { await Groupes.creer(nom); pageGroupes(page); }
   });
+  Invitations.brancher(page, refaire);
+  Demandes.brancher(page, refaire);
+  const agir = (attribut, action) => $$(`[${attribut}]`, page).forEach(b => b.onclick = async () => { await tenter(() => action(b.getAttribute(attribut))); refaire(); });
+  agir("data-en-ligne", id => Groupes.creer(Invitations.groupe(id).nom, id));
+  agir("data-x", async id => { if (await demander({ titre: "Supprimer ce groupe ?", texte: "Les cas ouverts à ce groupe ne le seront plus pour ses membres.", ok: "Supprimer" })) await Groupes.supprimer(Invitations.groupe(id)); });
+  agir("data-quitter", async id => { if (await demander({ titre: "Quitter ce groupe ?", texte: "Il faudra une nouvelle invitation pour y revenir.", ok: "Retirer" })) await Groupes.retirer(Invitations.groupe(id), moi); });
+  agir("data-retirer", async m => { if (await demander({ titre: `Retirer ${Store.nom(m)} du groupe ?`, ok: "Retirer" })) await Groupes.retirer(g, m); });
 }
 
 function pageMembres(page) {
@@ -43,15 +72,21 @@ function menus(page0) {
 
 function router() {
   const page = $("#page"), p = location.hash.replace(/^#\/?/, "").split("/");
+  /* une fois la base ouverte, on n'entre plus sans se connecter */
+  const dehors = Base.ouverte && !Base.connecte;
   $$("dialog[open]").forEach(d => d.close());
   document.body.classList.remove("large");
+  document.body.classList.toggle("dehors", dehors);
+  $(".demo").textContent = Base.connecte ? "Comptes et groupes sont partagés. Les cas restent pour l'instant sur cet appareil." : "Rien n'est encore partagé : ce que tu saisis reste sur cet appareil.";
   Style.habiller();
   menus(p[0]);
   compterDemandes();
   Contact.compter();
   Comparer.compter();
-  if (p[0] === "contact") pageContact(page);
-  else if (!actif(Store.moi) && p[0] !== "invitation") pageAttente(page);
+  if (p[0] === "invitation") pageInvitation(page, p[1]);
+  else if (dehors) pageConnexion(page);
+  else if (p[0] === "contact") pageContact(page);
+  else if (!actif(Store.moi)) pageAttente(page);
   else if (p[0] === "recherche") pageRecherche(page);
   else if (p[0] === "comparer") pageComparer(page);
   else if (p[0] === "profil") pageProfil(page);
@@ -59,7 +94,6 @@ function router() {
   else if (p[0] === "champs") pageChamps(page);
   else if (p[0] === "groupes") pageGroupes(page, p[1]);
   else if (p[0] === "membres") pageMembres(page);
-  else if (p[0] === "invitation") pageInvitation(page, p[1]);
   else if (p[0] === "nouveau") pageFormulaire(page, undefined, p[1]);
   else if (p[0] === "cas" && p[1]) p[2] === "modifier" ? pageFormulaire(page, p[1]) : p[2] === "seance" ? pageSeance(page, p[1], p[3]) : pageDetail(page, p[1]);
   else pageCas(page);
@@ -73,7 +107,12 @@ Style.habiller();
   await Modeles.charger();
   Store.charger(Modeles.proprietaire || { id: "invite", nom: "Invité" });
   Store.completer(Modeles);
+  await Base.demarrer();
   Style.reprendre();
-  window.addEventListener("hashchange", router);
+  window.addEventListener("hashchange", async () => {
+    /* en changeant de page, on redemande à la base ce qui a pu bouger */
+    if (Base.connecte && Date.now() - Base.lu > 30000) await Base.rafraichir().catch(() => {});
+    router();
+  });
   router();
 })();

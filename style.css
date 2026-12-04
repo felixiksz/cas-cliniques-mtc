@@ -13,6 +13,7 @@ nav { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--t
 nav a { padding: 6px 12px; border-radius: 8px; text-decoration: none; color: inherit; }
 nav a.actif { background: var(--encre); color: var(--fond); }
 .demo { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding-top: 8px; font-size: .82rem; color: var(--doux); }
+body.dehors :is(nav, #sous-menu, .icones, .demo) { display: none; }
 .demo label { display: inline-flex; gap: 6px; align-items: center; margin: 0; } .demo select { width: auto; margin: 0; }
 main { padding-top: 6px; padding-bottom: 74px; }
 button, .bouton { font: inherit; font-size: .9rem; padding: 7px 12px; border: 1px solid var(--trait); border-radius: 8px; background: var(--carte); color: var(--encre); cursor: pointer; text-decoration: none; display: inline-block; margin: 0; }
