@@ -1,0 +1,5 @@
+# contenu tiré des cours : jamais dans un dépôt public
+donnees/
+outils/
+*.csv
+*.xlsx

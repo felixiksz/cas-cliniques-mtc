@@ -1,0 +1,242 @@
+/* Apparence : couleurs contrastées, formes rondes, ombres portées sous les boutons comme dans le jeu.
+   html[data-palette] choisit les couleurs, html[data-polices] les caractères. Sans data-theme : style.css seul. */
+
+/* ---------- caractères : titres, texte courant, boutons et menu, repères (dates, étiquettes) ----------
+   Ni Young Serif ni Tomorrow n'ont les troisièmes tons du pinyin (ǎ ǐ ǒ ǔ ǚ) : « Pinyin Titres » et « Pinyin Tomorrow »
+   les ajoutent, assemblés avec les dessins de chaque police (voir fonts/LICENCE.txt) et limités à ces seules lettres. */
+@font-face { font-family: "Pinyin Titres"; src: url("fonts/pinyin-titres.woff2") format("woff2"); font-display: swap;
+  unicode-range: U+01CD-01D4, U+01D6, U+01D8, U+01DA, U+01DC; }
+@font-face { font-family: "Pinyin Tomorrow"; src: url("fonts/pinyin-tomorrow.woff2") format("woff2"); font-display: swap;
+  unicode-range: U+01CD-01D4, U+01D6, U+01D8, U+01DA, U+01DC; }
+/* le titre est répété sur chaque jeu : un échantillon ne doit pas hériter du jeu choisi par la personne */
+html, [data-polices="a"], [data-polices="b"], [data-polices="c"], [data-polices="d"] { --f-titre: "Pinyin Titres", "Young Serif", "Gelasio", Georgia, serif; }
+html[data-polices="e"], [data-polices="e"] { --f-titre: "Pinyin Tomorrow", "Tomorrow", "Archivo", system-ui, sans-serif; }
+[data-polices="e"] { --f-texte: "Onest", system-ui, sans-serif; --f-ui: "Onest", system-ui, sans-serif; --f-repere: "Onest", system-ui, sans-serif; }
+[data-polices="a"] { --f-texte: "Archivo", system-ui, sans-serif; --f-ui: "Archivo", system-ui, sans-serif; --f-repere: "Chivo Mono", ui-monospace, monospace; }
+[data-polices="b"] { --f-texte: "Onest", system-ui, sans-serif; --f-ui: "Onest", system-ui, sans-serif; --f-repere: "Onest", system-ui, sans-serif; }
+[data-polices="c"] { --f-texte: "Source Sans 3", system-ui, sans-serif; --f-ui: "Source Sans 3", system-ui, sans-serif; --f-repere: "Source Sans 3", system-ui, sans-serif; }
+[data-polices="d"] { --f-texte: "Chivo", system-ui, sans-serif; --f-ui: "Chivo Mono", ui-monospace, monospace; --f-repere: "Chivo Mono", ui-monospace, monospace; }
+
+/* ---------- palettes contrastées : p- de jour, n- de nuit. Couleurs relevées sur les planches de référence ---------- */
+/* Encre et mandarine */
+[data-palette="10"] { --p-fond: #ecedf4; --p-carte: #ffffff; --p-encre: #0e1c4f; --p-vif: #14286e; --p-sur: #ffffff; --p-pop: #ff6a13; --p-sur-pop: #0e1c4f;
+  --n-fond: #08102e; --n-carte: #142254; --n-encre: #f5f5ef; --n-vif: #f5f5ef; --n-sur: #0e1c4f; --n-pop: #ff7a2e; --n-sur-pop: #0e1c4f; }
+/* Anis, violet et orange */
+[data-palette="20"] { --p-fond: #e7e5db; --p-carte: #fbfaf4; --p-encre: #230a4a; --p-vif: #391076; --p-sur: #d8fda0; --p-pop: #ff5a13; --p-sur-pop: #1f0840;
+  --n-fond: #1a0838; --n-carte: #2c1158; --n-encre: #f1efe6; --n-vif: #d8fda0; --n-sur: #26094f; --n-pop: #ff6f30; --n-sur-pop: #1f0840; }
+/* Rose, violet et orange */
+[data-palette="21"] { --p-fond: #f9cdfc; --p-carte: #fff4ff; --p-encre: #33073f; --p-vif: #8a01ac; --p-sur: #ffffff; --p-pop: #eb5312; --p-sur-pop: #160500;
+  --n-fond: #24032e; --n-carte: #3d0a4c; --n-encre: #fde8fe; --n-vif: #f9cdfc; --n-sur: #3d0a4c; --n-pop: #ff7233; --n-sur-pop: #160500; }
+/* Bleu et rouille */
+[data-palette="22"] { --p-fond: #dbe1ef; --p-carte: #f8f9fd; --p-encre: #16144a; --p-vif: #3a32d0; --p-sur: #ffffff; --p-pop: #d55930; --p-sur-pop: #150600;
+  --n-fond: #100e3a; --n-carte: #201d5c; --n-encre: #e6eaf6; --n-vif: #aab4ee; --n-sur: #100e3a; --n-pop: #e8744d; --n-sur-pop: #150600; }
+/* Indigo et orange vif */
+[data-palette="23"] { --p-fond: #dde0ee; --p-carte: #ffffff; --p-encre: #150860; --p-vif: #3113dc; --p-sur: #ffffff; --p-pop: #f06704; --p-sur-pop: #170800;
+  --n-fond: #0e0548; --n-carte: #1e0d78; --n-encre: #e8eafa; --n-vif: #b9b0ff; --n-sur: #120660; --n-pop: #ff7d1f; --n-sur-pop: #170800; }
+/* Citron, violet et orange */
+[data-palette="24"] { --p-fond: #e6fb60; --p-carte: #fdffe8; --p-encre: #220b42; --p-vif: #31115c; --p-sur: #e6fb60; --p-pop: #e36a07; --p-sur-pop: #160800;
+  --n-fond: #1d0938; --n-carte: #31115c; --n-encre: #f5fdd0; --n-vif: #e6fb60; --n-sur: #31115c; --n-pop: #f98122; --n-sur-pop: #160800; }
+/* Lilas, prune et vermillon */
+[data-palette="25"] { --p-fond: #ccb9f9; --p-carte: #f1ebe6; --p-encre: #2c1236; --p-vif: #4a2757; --p-sur: #ffffff; --p-pop: #f65726; --p-sur-pop: #1a0500;
+  --n-fond: #241029; --n-carte: #3c1f47; --n-encre: #f0e9e4; --n-vif: #ccb9f9; --n-sur: #33183d; --n-pop: #ff6d42; --n-sur-pop: #1a0500; }
+/* Ivoire, sapin et vermillon */
+[data-palette="26"] { --p-fond: #e8e5e1; --p-carte: #ffffff; --p-encre: #1d271b; --p-vif: #354332; --p-sur: #f2efeb; --p-pop: #f44425; --p-sur-pop: #140300;
+  --n-fond: #171e16; --n-carte: #28331f; --n-encre: #eeebe7; --n-vif: #b9b2f2; --n-sur: #1d1950; --n-pop: #ff5d42; --n-sur-pop: #140300; }
+/* Anis et bleu */
+[data-palette="27"] { --p-fond: #cff888; --p-carte: #f6ffe4; --p-encre: #15078f; --p-vif: #220bf6; --p-sur: #e6ffbb; --p-pop: #220bf6; --p-sur-pop: #e6ffbb;
+  --n-fond: #0d0566; --n-carte: #18099a; --n-encre: #e9fcc4; --n-vif: #cff888; --n-sur: #18099a; --n-pop: #cff888; --n-sur-pop: #15078f; }
+/* Pervenche et prune */
+[data-palette="28"] { --p-fond: #8a8efa; --p-carte: #ececff; --p-encre: #2d0a3d; --p-vif: #47145d; --p-sur: #e4e5ff; --p-pop: #47145d; --p-sur-pop: #e4e5ff;
+  --n-fond: #26072f; --n-carte: #47145d; --n-encre: #dfe0ff; --n-vif: #a9acff; --n-sur: #2a0838; --n-pop: #a9acff; --n-sur-pop: #2a0838; }
+/* Parfum et sous-bois */
+[data-palette="29"] { --p-fond: #f1cdfa; --p-carte: #fcf1fe; --p-encre: #222b1e; --p-vif: #343f2e; --p-sur: #f6dcfd; --p-pop: #343f2e; --p-sur-pop: #f6dcfd;
+  --n-fond: #1c2318; --n-carte: #2d3828; --n-encre: #f8e6fc; --n-vif: #f1cdfa; --n-sur: #2d3828; --n-pop: #f1cdfa; --n-sur-pop: #2d3828; }
+/* toujours sombres : les mêmes valeurs de jour et de nuit */
+/* Prune, rose vif et jaune */
+[data-palette="40"] { --p-fond: #2f0c37; --p-carte: #491454; --p-encre: #e2f0f7; --p-vif: #ffff24; --p-sur: #2f0c37; --p-pop: #f706af; --p-sur-pop: #14000e;
+  --n-fond: #2f0c37; --n-carte: #491454; --n-encre: #e2f0f7; --n-vif: #ffff24; --n-sur: #2f0c37; --n-pop: #f706af; --n-sur-pop: #14000e; }
+/* Ardoise, ciel et brique */
+[data-palette="41"] { --p-fond: #22213a; --p-carte: #302f4f; --p-encre: #ecebe6; --p-vif: #8fb2ff; --p-sur: #15142a; --p-pop: #e8602f; --p-sur-pop: #150500;
+  --n-fond: #22213a; --n-carte: #302f4f; --n-encre: #ecebe6; --n-vif: #8fb2ff; --n-sur: #15142a; --n-pop: #e8602f; --n-sur-pop: #150500; }
+/* Bleu de Perse */
+[data-palette="42"] { --p-fond: #33099f; --p-carte: #4010c4; --p-encre: #f0ecfa; --p-vif: #dfd7f1; --p-sur: #33099f; --p-pop: #dfd7f1; --p-sur-pop: #33099f;
+  --n-fond: #33099f; --n-carte: #4010c4; --n-encre: #f0ecfa; --n-vif: #dfd7f1; --n-sur: #33099f; --n-pop: #dfd7f1; --n-sur-pop: #33099f; }
+/* Prune mûre et brume */
+[data-palette="43"] { --p-fond: #360149; --p-carte: #4e0268; --p-encre: #e4e6f2; --p-vif: #cacde3; --p-sur: #360149; --p-pop: #cacde3; --p-sur-pop: #360149;
+  --n-fond: #360149; --n-carte: #4e0268; --n-encre: #e4e6f2; --n-vif: #cacde3; --n-sur: #360149; --n-pop: #cacde3; --n-sur-pop: #360149; }
+/* couleurs de statut réglées pour les fonds sombres */
+:is([data-palette="40"], [data-palette="41"], [data-palette="42"], [data-palette="43"]) {
+  --avis: #ffab57; --avis-sur: #231100; --suivi: #92b2ff; --suivi-sur: #07102e; --clos: #6fd79b; --clos-sur: #042112; --danger: #ffb0a8; --danger-sur: #2c0300; color-scheme: dark; }
+
+/* ---------- couleurs inversées : le fond prend la couleur vive, et inversement ---------- */
+[data-palette="10"][data-inverse] { --p-fond: #14286e; --p-carte: #293b7b; --p-encre: #ecedf4; --p-vif: #ecedf4; --p-sur: #14286e; --p-pop: #ff6a13; --p-sur-pop: #0e1c4f;
+  --n-fond: #f5f5ef; --n-carte: #fbfbf9; --n-encre: #08102e; --n-vif: #08102e; --n-sur: #f5f5ef; --n-pop: #ff7a2e; --n-sur-pop: #0e1c4f; }
+[data-palette="20"][data-inverse] { --p-fond: #391076; --p-carte: #4b2682; --p-encre: #e7e5db; --p-vif: #e7e5db; --p-sur: #391076; --p-pop: #ff5a13; --p-sur-pop: #1f0840;
+  --n-fond: #d8fda0; --n-carte: #effed9; --n-encre: #1a0838; --n-vif: #1a0838; --n-sur: #d8fda0; --n-pop: #ff6f30; --n-sur-pop: #1f0840; }
+[data-palette="21"][data-inverse] { --p-fond: #8a01ac; --p-carte: #9518b3; --p-encre: #f9cdfc; --p-vif: #f9cdfc; --p-sur: #8a01ac; --p-pop: #eb5312; --p-sur-pop: #160500;
+  --n-fond: #f9cdfc; --n-carte: #fdebfe; --n-encre: #24032e; --n-vif: #24032e; --n-sur: #f9cdfc; --n-pop: #ff7233; --n-sur-pop: #160500; }
+[data-palette="22"][data-inverse] { --p-fond: #3a32d0; --p-carte: #4c44d4; --p-encre: #dbe1ef; --p-vif: #dbe1ef; --p-sur: #3a32d0; --p-pop: #d55930; --p-sur-pop: #150600;
+  --n-fond: #aab4ee; --n-carte: #dde1f8; --n-encre: #100e3a; --n-vif: #100e3a; --n-sur: #aab4ee; --n-pop: #e8744d; --n-sur-pop: #150600; }
+[data-palette="23"][data-inverse] { --p-fond: #3113dc; --p-carte: #4428df; --p-encre: #dde0ee; --p-vif: #dde0ee; --p-sur: #3113dc; --p-pop: #f06704; --p-sur-pop: #170800;
+  --n-fond: #b9b0ff; --n-carte: #e3dfff; --n-encre: #0e0548; --n-vif: #0e0548; --n-sur: #b9b0ff; --n-pop: #ff7d1f; --n-sur-pop: #170800; }
+[data-palette="24"][data-inverse] { --p-fond: #31115c; --p-carte: #44266b; --p-encre: #e6fb60; --p-vif: #e6fb60; --p-sur: #31115c; --p-pop: #e36a07; --p-sur-pop: #160800;
+  --n-fond: #e6fb60; --n-carte: #f5fdbf; --n-encre: #1d0938; --n-vif: #1d0938; --n-sur: #e6fb60; --n-pop: #f98122; --n-sur-pop: #160800; }
+[data-palette="25"][data-inverse] { --p-fond: #4a2757; --p-carte: #5a3a66; --p-encre: #ccb9f9; --p-vif: #ccb9f9; --p-sur: #4a2757; --p-pop: #f65726; --p-sur-pop: #1a0500;
+  --n-fond: #ccb9f9; --n-carte: #ebe3fd; --n-encre: #241029; --n-vif: #241029; --n-sur: #ccb9f9; --n-pop: #ff6d42; --n-sur-pop: #1a0500; }
+[data-palette="26"][data-inverse] { --p-fond: #354332; --p-carte: #475444; --p-encre: #e8e5e1; --p-vif: #e8e5e1; --p-sur: #354332; --p-pop: #f44425; --p-sur-pop: #140300;
+  --n-fond: #b9b2f2; --n-carte: #e3e0fa; --n-encre: #171e16; --n-vif: #171e16; --n-sur: #b9b2f2; --n-pop: #ff5d42; --n-sur-pop: #140300; }
+[data-palette="27"][data-inverse] { --p-fond: #220bf6; --p-carte: #3621f7; --p-encre: #cff888; --p-vif: #cff888; --p-sur: #220bf6; --p-pop: #cff888; --p-sur-pop: #220bf6;
+  --n-fond: #cff888; --n-carte: #ecfccf; --n-encre: #0d0566; --n-vif: #0d0566; --n-sur: #cff888; --n-pop: #0d0566; --n-sur-pop: #cff888; }
+[data-palette="28"][data-inverse] { --p-fond: #47145d; --p-carte: #39104a; --p-encre: #8a8efa; --p-vif: #8a8efa; --p-sur: #47145d; --p-pop: #8a8efa; --p-sur-pop: #47145d;
+  --n-fond: #a9acff; --n-carte: #dddeff; --n-encre: #26072f; --n-vif: #26072f; --n-sur: #a9acff; --n-pop: #26072f; --n-sur-pop: #a9acff; }
+[data-palette="29"][data-inverse] { --p-fond: #343f2e; --p-carte: #465041; --p-encre: #f1cdfa; --p-vif: #f1cdfa; --p-sur: #343f2e; --p-pop: #f1cdfa; --p-sur-pop: #343f2e;
+  --n-fond: #f1cdfa; --n-carte: #f9ebfd; --n-encre: #1c2318; --n-vif: #1c2318; --n-sur: #f1cdfa; --n-pop: #1c2318; --n-sur-pop: #f1cdfa; }
+[data-palette="40"][data-inverse] { --p-fond: #ffff24; --p-carte: #ffffa7; --p-encre: #2f0c37; --p-vif: #2f0c37; --p-sur: #ffff24; --p-pop: #f706af; --p-sur-pop: #14000e;
+  --n-fond: #ffff24; --n-carte: #ffffa7; --n-encre: #2f0c37; --n-vif: #2f0c37; --n-sur: #ffff24; --n-pop: #f706af; --n-sur-pop: #14000e; }
+[data-palette="41"][data-inverse] { --p-fond: #8fb2ff; --p-carte: #d2e0ff; --p-encre: #22213a; --p-vif: #22213a; --p-sur: #8fb2ff; --p-pop: #e8602f; --p-sur-pop: #150500;
+  --n-fond: #8fb2ff; --n-carte: #d2e0ff; --n-encre: #22213a; --n-vif: #22213a; --n-sur: #8fb2ff; --n-pop: #e8602f; --n-sur-pop: #150500; }
+[data-palette="42"][data-inverse] { --p-fond: #dfd7f1; --p-carte: #f2eff9; --p-encre: #33099f; --p-vif: #33099f; --p-sur: #dfd7f1; --p-pop: #33099f; --p-sur-pop: #dfd7f1;
+  --n-fond: #dfd7f1; --n-carte: #f2eff9; --n-encre: #33099f; --n-vif: #33099f; --n-sur: #dfd7f1; --n-pop: #33099f; --n-sur-pop: #dfd7f1; }
+[data-palette="43"][data-inverse] { --p-fond: #cacde3; --p-carte: #eaebf4; --p-encre: #360149; --p-vif: #360149; --p-sur: #cacde3; --p-pop: #360149; --p-sur-pop: #cacde3;
+  --n-fond: #cacde3; --n-carte: #eaebf4; --n-encre: #360149; --n-vif: #360149; --n-sur: #cacde3; --n-pop: #360149; --n-sur-pop: #cacde3; }
+/* statuts réglés d'après la clarté du nouveau fond */
+:is([data-palette="10"], [data-palette="20"], [data-palette="21"], [data-palette="22"], [data-palette="23"], [data-palette="24"], [data-palette="25"], [data-palette="26"], [data-palette="27"], [data-palette="28"], [data-palette="29"])[data-inverse] { --avis: #ffab57; --avis-sur: #231100; --suivi: #92b2ff; --suivi-sur: #07102e; --clos: #6fd79b; --clos-sur: #042112; --danger: #ffb0a8; --danger-sur: #2c0300; color-scheme: dark; }
+:is([data-palette="40"], [data-palette="41"], [data-palette="42"], [data-palette="43"])[data-inverse] { --avis: #ff8a1e; --avis-sur: #231100; --suivi: #1f55e6; --suivi-sur: #fff; --clos: #0f7b45; --clos-sur: #fff; --danger: #8f0e09; --danger-sur: #fff; color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :is([data-palette="10"], [data-palette="20"], [data-palette="21"], [data-palette="22"], [data-palette="23"], [data-palette="24"], [data-palette="25"], [data-palette="26"], [data-palette="27"], [data-palette="28"], [data-palette="29"], [data-palette="40"], [data-palette="41"], [data-palette="42"], [data-palette="43"])[data-inverse] { --avis: #ff8a1e; --avis-sur: #231100; --suivi: #1f55e6; --suivi-sur: #fff; --clos: #0f7b45; --clos-sur: #fff; --danger: #8f0e09; --danger-sur: #fff; color-scheme: light; }
+}
+
+html[data-theme] { --t-fond: var(--p-fond); --t-carte: var(--p-carte); --t-encre: var(--p-encre); --t-vif: var(--p-vif); --t-sur: var(--p-sur); --t-pop: var(--p-pop); --t-sur-pop: var(--p-sur-pop); }
+@media (prefers-color-scheme: dark) { html[data-theme] { --t-fond: var(--n-fond); --t-carte: var(--n-carte); --t-encre: var(--n-encre); --t-vif: var(--n-vif); --t-sur: var(--n-sur); --t-pop: var(--n-pop); --t-sur-pop: var(--n-sur-pop); } }
+html[data-theme] {
+  --fond: var(--t-fond); --carte: var(--t-carte); --encre: var(--t-encre); --doux: color-mix(in srgb, var(--t-encre) 84%, var(--t-carte));
+  --accent: var(--t-vif); --sur-accent: var(--t-sur); --pop: var(--t-pop); --sur-pop: var(--t-sur-pop); --ombre: var(--t-vif);
+  --trait: color-mix(in srgb, var(--t-vif) 26%, var(--t-carte)); --accent-fond: color-mix(in srgb, var(--t-vif) 11%, var(--t-carte));
+  --alerte: var(--t-encre); --alerte-fond: color-mix(in srgb, var(--t-pop) 24%, var(--t-carte));
+  --bien: var(--t-encre); --bien-fond: color-mix(in srgb, var(--clos) 15%, var(--t-carte));
+  --haut: 0px; accent-color: var(--t-vif); scrollbar-color: var(--trait) transparent;
+}
+
+/* ---------- caractères en place ---------- */
+html[data-theme] body { font-family: var(--f-texte); }
+html[data-theme] h1, html[data-theme] h2, html[data-theme] h3, html[data-theme] .epingle summary { font-family: var(--f-titre); font-weight: 400; }
+html[data-theme] h1 { font-size: 1.6rem; color: var(--accent); } html[data-theme] h2 { font-size: 1.35rem; } html[data-theme] h3 { font-size: 1.1rem; }
+html[data-theme] button, html[data-theme] .bouton, html[data-theme] nav, html[data-theme] #sous-menu { font-family: var(--f-ui); }
+html[data-theme] .meta, html[data-theme] small:not(.indice), html[data-theme] .badge, html[data-theme] .version, html[data-theme] .ecart, html[data-theme] .epingle-champ .num { font-family: var(--f-repere); }
+html[data-theme] .meta, html[data-theme] small:not(.indice) { font-size: .8rem; }
+
+/* ---------- formes rondes ---------- */
+html[data-theme] .carte, html[data-theme] .tableau, html[data-theme] .duo { border-radius: 20px; }
+html[data-theme] .carte { padding: 14px 18px; }
+html[data-theme] dialog { border-radius: 24px; }
+html[data-theme] input, html[data-theme] select { border-radius: 999px; padding-inline: 15px; }
+html[data-theme] textarea, html[data-theme] .alerte, html[data-theme] .medias img { border-radius: 16px; }
+html[data-theme] input[type=checkbox] { border-radius: 5px; }
+html[data-theme] #toast { border-radius: 999px; }
+html[data-theme] .com { background: var(--carte); border: 1px solid var(--trait); border-left: 5px solid var(--accent); border-radius: 16px; padding: 8px 14px; }
+html[data-theme] input, html[data-theme] select, html[data-theme] textarea { border: 1.5px solid color-mix(in srgb, var(--accent) 42%, var(--carte)); }
+html[data-theme] :is(input, select, textarea):focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px; }
+
+/* ---------- boutons : une ombre colorée dessous, qui grandit au survol et s'écrase à l'appui ---------- */
+html[data-theme] button, html[data-theme] .bouton {
+  border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--carte)); border-radius: 999px; background: var(--carte); color: var(--encre); font-weight: 600; padding: 8px 17px;
+  box-shadow: 0 5px 12px -2px color-mix(in srgb, var(--ombre) 32%, transparent); transition: transform .12s, box-shadow .12s; }
+html[data-theme] button:hover, html[data-theme] .bouton:hover { transform: translateY(-1px); box-shadow: 0 8px 16px -2px color-mix(in srgb, var(--ombre) 48%, transparent); }
+html[data-theme] button:active, html[data-theme] .bouton:active { transform: translateY(2px); box-shadow: 0 1px 4px color-mix(in srgb, var(--ombre) 30%, transparent); }
+html[data-theme] button:disabled { opacity: .45; cursor: default; transform: none; box-shadow: none; }
+html[data-theme] .principal, html[data-theme] .actif { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); box-shadow: 0 7px 16px -3px color-mix(in srgb, var(--ombre) 62%, transparent); }
+html[data-theme] .ajout { background: var(--pop); border-color: var(--pop); color: var(--sur-pop); --ombre: var(--pop); }
+html[data-theme] .oui { background: var(--clos); border-color: var(--clos); color: var(--clos-sur); --ombre: var(--clos); }
+html[data-theme] .compare-lien { background: var(--accent-fond); border-color: var(--accent); }
+html[data-theme] .danger { color: var(--danger); border-color: var(--danger); --ombre: var(--danger); }
+html[data-theme] .principal.danger { background: var(--danger); color: var(--danger-sur); }
+html[data-theme] :is(.discret, .signal) { border: 0; border-radius: 6px; background: none; box-shadow: none; transform: none; padding: 0 4px; }
+html[data-theme] .discret { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+html[data-theme] .signal { color: var(--doux); font-weight: 400; }
+html[data-theme] .suggestions button { border-radius: 12px; border-width: 1px; margin-bottom: 5px; box-shadow: none; transform: none; text-align: left; font-weight: 400; }
+html[data-theme] .compare th .rang .bouton, html[data-theme] .compare th .rang button:not(.signal) { padding: 2px 10px; }
+html[data-theme] .compare th .rang .signal { font-size: .72rem; }
+
+/* ---------- en-tête ---------- */
+html[data-theme] header { display: contents; }
+html[data-theme] h1, html[data-theme] nav { max-width: 760px; margin-inline: auto; padding-inline: 16px; }
+html[data-theme] body.large h1, html[data-theme] body.large nav { max-width: 1600px; }
+html[data-theme] h1 { padding-top: 18px; margin-bottom: 6px; }
+html[data-theme] .version { border: 0; padding: 0; color: var(--doux); }
+html[data-theme] nav { border: 0; gap: 6px; padding-block: 8px; background: var(--fond); font-weight: 600; font-size: .9rem; }
+html[data-theme] nav > a { border-radius: 999px; padding: 6px 13px; background: var(--carte); border: 1.5px solid color-mix(in srgb, var(--accent) 30%, var(--carte)); box-shadow: 0 4px 9px -3px color-mix(in srgb, var(--ombre) 30%, transparent); }
+html[data-theme] nav a.actif { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); box-shadow: 0 6px 14px -3px color-mix(in srgb, var(--ombre) 62%, transparent); }
+html[data-theme] .icones { border-color: color-mix(in srgb, var(--accent) 30%, var(--carte)); box-shadow: 0 3px 8px -3px color-mix(in srgb, var(--ombre) 26%, transparent); }
+html[data-theme] a.icone.actif { color: var(--sur-accent); }
+html[data-theme] #sous-menu a { background: var(--carte); border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--carte)); box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--ombre) 32%, transparent); font-weight: 600; }
+html[data-theme] #sous-menu a.actif { background: var(--pop); border-color: var(--pop); color: var(--sur-pop); }
+@media (min-width: 760px) {
+  html[data-theme] { --haut: 56px; }
+  html[data-theme] nav { position: sticky; top: 0; z-index: 20; }
+  html[data-theme] .dossier > aside { top: calc(var(--haut) + 8px); }
+  html[data-theme] .epingle { max-height: calc(100vh - var(--haut) - 16px); }
+  html[data-theme] .tableau { max-height: calc(100vh - var(--haut) - 16px); scroll-margin-top: calc(var(--haut) + 8px); }
+  html[data-theme] .duo-tete { top: var(--haut); }
+}
+
+html[data-theme] th { background: var(--accent-fond); }
+html[data-theme] .question { border: 2.5px solid var(--pop); }
+html[data-theme] .erreur { color: var(--danger); font-weight: 600; }
+html[data-theme] .neuf { background: color-mix(in srgb, var(--pop) 55%, var(--carte)); color: var(--encre); border-radius: 3px; padding: 0 4px; }
+html[data-theme] a.cas { border-left-width: 7px; }
+
+/* ---------- le panneau épinglé : un aplat de la couleur vive ---------- */
+html[data-theme] .epingle { --fond: var(--t-vif); --encre: var(--t-sur); --doux: var(--t-sur); --accent: var(--t-sur); --trait: color-mix(in srgb, var(--t-sur) 36%, var(--t-vif));
+  background: var(--t-vif); color: var(--t-sur); border-color: var(--t-vif); scrollbar-color: var(--trait) transparent; }
+html[data-theme] .epingle .discret { color: var(--t-sur); }
+
+/* la barre de la maquette reste petite */
+html[data-theme] .demo :is(select, button) { font-size: .78rem; padding: 4px 11px; }
+/* téléphone : le menu sur une ligne */
+@media (max-width: 759px) {
+  html[data-theme] h1 { font-size: 1.3rem; }
+  html[data-theme] .version { font-size: .62rem; margin-left: 2px; }
+  html[data-theme] nav { gap: 2px; font-size: .86rem; padding-inline: 10px; }
+  html[data-theme] nav > a { padding: 5px 9px; }
+}
+
+/* ---------- ce qui se clique a du relief (bordure et ombre dessous) ; ce qui informe est à plat ---------- */
+/* à plat : statuts, étiquettes, repères, cartes de lecture */
+html[data-theme] .badge { border-radius: 4px; padding: 2px 9px 2px 8px; font-weight: 600; color: var(--encre); background: var(--accent-fond); border-left: 5px solid var(--accent); }
+html[data-theme] .badge.avis { background: color-mix(in srgb, var(--avis) 24%, var(--carte)); border-left-color: var(--avis); }
+html[data-theme] .badge.suivi { background: color-mix(in srgb, var(--suivi) 16%, var(--carte)); border-left-color: var(--suivi); }
+html[data-theme] .badge.clos { background: color-mix(in srgb, var(--clos) 18%, var(--carte)); border-left-color: var(--clos); }
+html[data-theme] .badge.type { border-left-width: 0; padding-left: 9px; }
+html[data-theme] .etiquette, html[data-theme] .ecart { border: 0; border-radius: 4px; background: var(--accent-fond); color: var(--encre); padding: 2px 8px; }
+/* en relief : étiquettes qui mènent à une fiche */
+html[data-theme] a.etiquette { border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--carte)); border-radius: 999px; background: var(--carte); padding: 4px 12px; font-weight: 600; text-decoration: none; box-shadow: 0 4px 9px -2px color-mix(in srgb, var(--ombre) 34%, transparent); }
+html[data-theme] a.etiquette::after { content: " ›"; color: var(--accent); }
+/* cartes entières cliquables : relief, soulèvement au survol, chevron */
+html[data-theme] a.carte { position: relative; padding-right: 44px; border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--carte)); box-shadow: 0 7px 14px -5px color-mix(in srgb, var(--ombre) 42%, transparent); transition: transform .12s, box-shadow .12s; }
+html[data-theme] a.carte::after { content: "›"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font: 700 1.6rem/1 var(--f-ui); color: var(--accent); }
+html[data-theme] a.carte:hover { transform: translateY(-2px); box-shadow: 0 12px 20px -6px color-mix(in srgb, var(--ombre) 55%, transparent); }
+html[data-theme] a.carte:active { transform: translateY(1px); box-shadow: 0 2px 6px color-mix(in srgb, var(--ombre) 30%, transparent); }
+html[data-theme] a.cas { border-left: 7px solid var(--trait); } html[data-theme] a.cas.s-avis { border-left-color: var(--avis); } html[data-theme] a.cas.s-suivi { border-left-color: var(--suivi); } html[data-theme] a.cas.s-clos { border-left-color: var(--clos); }
+html[data-theme] a.ligne-synd { border-radius: 16px; }
+/* volets qui s'ouvrent */
+html[data-theme] details.carte:not(.epingle), html[data-theme] .filtre { border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--carte)); box-shadow: 0 6px 12px -5px color-mix(in srgb, var(--ombre) 38%, transparent); }
+html[data-theme] details.carte > summary:hover, html[data-theme] .filtre > summary:hover { color: var(--accent); }
+html[data-theme] .filtre { border-radius: 18px; } html[data-theme] .filtre summary { font-family: var(--f-ui); }
+html[data-theme] summary::marker { color: var(--accent); }
+/* petites actions (commenter, épingler, retirer) : de petits boutons */
+html[data-theme] .discret { border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--carte)); border-radius: 999px; background: var(--carte); color: var(--accent); padding: 1px 10px; margin-left: 4px; font-size: .74rem; font-weight: 600; text-decoration: none; box-shadow: 0 3px 6px -2px color-mix(in srgb, var(--ombre) 34%, transparent); }
+html[data-theme] .compare th .discret, html[data-theme] .compare td .discret { display: table; padding: 1px 10px; margin: 5px 0 0; opacity: 1; }
+html[data-theme] .epingle .discret { color: var(--sur-accent); background: transparent; border-color: color-mix(in srgb, var(--sur-accent) 65%, transparent); box-shadow: 0 3px 6px -2px rgba(0, 0, 0, .35); margin: 3px 6px 0 0; }
+html[data-theme] .signal { text-decoration: underline dotted; text-underline-offset: 3px; }
+/* le « ? » */
+html[data-theme] .q { padding: 0; border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--carte)); background: var(--carte); color: var(--accent); box-shadow: 0 3px 6px -2px color-mix(in srgb, var(--ombre) 34%, transparent); }
+html[data-theme] .q[aria-expanded="true"] { background: var(--accent); color: var(--sur-accent); }
+html[data-theme] .bulle { font-family: var(--f-texte); border-radius: 12px; background: var(--accent-fond); color: var(--encre); }
+html[data-theme] .epingle .q { background: transparent; color: var(--sur-accent); border-color: currentColor; }
+html[data-theme] .epingle .bulle { background: color-mix(in srgb, var(--sur-accent) 14%, transparent); color: var(--sur-accent); }
+/* cartes de choix du style */
+html[data-theme] .choix { border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--carte)); background: var(--carte); box-shadow: 0 5px 11px -5px color-mix(in srgb, var(--ombre) 40%, transparent); }
+html[data-theme] .police small { font-family: var(--f-repere); }
+html[data-theme] .compte.en-comparaison { background: var(--pop); color: var(--sur-pop); }
+/* l'échantillon « toujours sombre » ne doit pas assombrir sa case à cocher */
+html .choix { color-scheme: inherit; }

@@ -1,0 +1,61 @@
+"use strict";
+/* « Mon profil » : quelques mots sur soi, et le style que chacun choisit pour son propre affichage. */
+const Style = {
+  DEFAUT: { palette: "10", polices: "b", inverse: false },
+  CLE: "cas-cliniques-style",
+  PALETTES: [["claires le jour, profondes la nuit", [["10", "Encre et mandarine"], ["20", "Anis, violet et orange"], ["21", "Rose, violet et orange"], ["22", "Bleu et rouille"], ["23", "Indigo et orange vif"], ["24", "Citron, violet et orange"], ["25", "Lilas, prune et vermillon"], ["26", "Ivoire, sapin et vermillon"], ["27", "Anis et bleu"], ["28", "Pervenche et prune"], ["29", "Parfum et sous-bois"]]],
+    ["toujours sombres", [["40", "Prune, rose vif et jaune"], ["41", "Ardoise, ciel et brique"], ["42", "Bleu de Perse"], ["43", "Prune mûre et brume"]]]],
+  POLICES: [["b", "Young Serif et Onest"], ["e", "Tomorrow et Onest"], ["a","Young Serif et Archivo"], ["c", "Young Serif et Source Sans"], ["d", "Young Serif et Chivo"]],
+  actuel() {
+    const m = Store.db && Store.membre(Store.moi);
+    let choix = m && m.style;
+    if (!m) try { choix = JSON.parse(localStorage.getItem(this.CLE)); } catch (e) {}
+    const s = { ...this.DEFAUT, ...choix };
+    /* une palette retirée depuis revient à celle par défaut */
+    if (!this.PALETTES.some(([, l]) => l.some(([v]) => v === s.palette))) s.palette = this.DEFAUT.palette;
+    return s;
+  },
+  habiller() {
+    const s = this.actuel(), h = document.documentElement;
+    h.dataset.palette = s.palette; h.dataset.polices = s.polices; h.setAttribute("data-theme", ""); h.toggleAttribute("data-inverse", !!s.inverse);
+    if (Store.db) localStorage.setItem(this.CLE, JSON.stringify(s));
+  },
+  choisir(quoi, v) { Store.membre(Store.moi).style = { ...this.actuel(), [quoi]: v }; Store.sauver(); this.habiller(); },
+  /* la palette choisie auparavant dans la barre de la maquette suit la personne */
+  reprendre() {
+    const ancienne = localStorage.getItem("cas-cliniques-palette-v2"), m = Store.membre(Store.moi);
+    if (ancienne && ancienne !== "0" && m && !m.style) { m.style = { ...this.DEFAUT, palette: ancienne }; Store.sauver(); }
+    ["cas-cliniques-palette-v2", "cas-cliniques-palette", "cas-cliniques-polices"].forEach(k => localStorage.removeItem(k));
+  }
+};
+
+/* le nom sous lequel chacun apparaît : jamais vide, jamais celui d'une autre personne */
+const champPseudo = v => `<label>Pseudonyme<input name="pseudo" maxlength="30" autocomplete="off" value="${esc(v)}"></label>`;
+const refusPseudo = (nom, moi) => !nom ? "Indique un pseudonyme." :
+  Store.db.membres.some(m => m.id !== moi && normaliser(m.nom) === normaliser(nom)) ? "Ce pseudonyme est déjà pris : ajoute une initiale." : "";
+
+/* deux ou trois mots sur soi, lus par les autres membres */
+const champPresentation = v => `<label>Quelques mots sur toi (facultatif)<textarea name="presentation" rows="3" maxlength="400" placeholder="Année d'études et école, cabinet, ville…">${esc(v)}</textarea></label>`;
+
+function pageProfil(page) {
+  const moi = Store.membre(Store.moi), s = Style.actuel();
+  const rond = (nom, v) => `<input type="radio" name="${nom}" value="${v}"${s[nom] === v ? " checked" : ""}>`;
+  page.innerHTML = `<h2>Mon profil ${bulle("Un nouveau pseudonyme s'affiche partout, y compris sur tes anciens cas et commentaires.")}</h2><form class="carte" id="profil">${champPseudo(moi.nom)}${champPresentation(moi.presentation || "")}<p class="erreur"></p><button class="principal">Enregistrer</button></form>` +
+    `<h3>Mon style ${bulle("Il ne change que ton affichage. Le choix s'applique tout de suite.")}</h3><form id="style"><label class="case"><input type="checkbox" name="inverse"${s.inverse ? " checked" : ""}> <span>Inverser les couleurs (le fond prend la couleur vive)</span></label>` +
+    Style.PALETTES.map(([titre, l]) => `<fieldset class="carte"><legend>Couleurs : ${titre.toLowerCase()}</legend><div class="choix-liste">${l.map(([v, n]) =>
+      `<label class="choix" data-palette="${v}"${s.inverse ? " data-inverse" : ""}>${rond("palette", v)}<span class="echantillon" aria-hidden="true"><i></i><i></i><i></i></span><span>${n}</span></label>`).join("")}</div></fieldset>`).join("") +
+    `<fieldset class="carte"><legend>Caractères</legend><div class="choix-liste">${Style.POLICES.map(([v, n]) =>
+      `<label class="choix police" data-polices="${v}">${rond("polices", v)}<span><span class="specimen-titre">Insomnie à 3 h</span><span class="specimen">Langue rouge, pouls fin. Wèi qì.</span><small>${n}</small></span></label>`).join("")}</div></fieldset></form>`;
+  $("#profil").onsubmit = e => {
+    e.preventDefault();
+    const nom = e.target.pseudo.value.trim(), refus = refusPseudo(nom, moi.id);
+    $("#profil .erreur").textContent = refus;
+    if (refus) return;
+    moi.nom = nom; moi.presentation = e.target.presentation.value.trim(); Store.sauver(); remplirPersonnes(); toast("Profil enregistré.");
+  };
+  $("#style").onchange = e => {
+    const inverser = e.target.name === "inverse";
+    Style.choisir(e.target.name, inverser ? e.target.checked : e.target.value);
+    if (inverser) $$("#style .choix[data-palette]").forEach(l => l.toggleAttribute("data-inverse", e.target.checked));
+  };
+}

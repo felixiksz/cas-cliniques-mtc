@@ -1,0 +1,81 @@
+"use strict";
+/* Les formulaires de saisie sont dans donnees/modeles.json, hors du dépôt : une partie vient d'un cours.
+   Sans ce fichier, seule la saisie libre ci-dessous est proposée. Il n'y a volontairement aucun champ « nom du patient ». */
+const TYPES = { long: "Texte long", court: "Texte court", echelle: "Échelle de 0 à 10", nombre: "Nombre", ouinon: "Oui ou non", choix: "Un seul choix dans une liste", multi: "Plusieurs choix dans une liste" };
+const SECOURS = {
+  champs: { mode_de_vie: { nom: "Mode de vie" }, consommation: { nom: "Tabac, alcool, autres consommations" }, traitements: { nom: "Traitements en cours" }, antecedents: { nom: "Antécédents médicaux" },
+    notes: { nom: "Notes" }, pouls: { nom: "Pouls" }, langue: { nom: "Langue" }, diagnostic: { nom: "Diagnostic" }, principe: { nom: "Principe de traitement" } },
+  terrain: ["mode_de_vie", "consommation", "traitements", "antecedents"],
+  communs: {},
+  modeles: [{ id: "libre", nom: "Saisie libre", quand: "", blocs: [
+    { id: "observations", nom: "Notes et observations", champs: ["notes", "pouls", "langue"] },
+    { id: "diagnostic", nom: "Diagnostic", masquable: true, champs: ["diagnostic"] },
+    { id: "traitement", nom: "Traitement", masquable: true, champs: ["principe"] }] }]
+};
+
+/* Un formulaire appartient à un groupe (ses membres l'utilisent et le modifient) ou à une personne (tout le monde l'utilise,
+   elle seule le modifie). Les modifications sont enregistrées à part : on peut toujours revenir à la version d'origine. */
+const Modeles = {
+  liste: [], fixes: new Map(), terrain: [], communs: {}, proprietaire: null, groupes: [],
+  async charger() {
+    let d;
+    try { const r = await fetch("donnees/modeles.json"); if (!r.ok) throw new Error(r.status); d = await r.json(); }
+    catch (e) { d = SECOURS; }
+    this.fixes = new Map(Object.entries(d.champs).map(([id, c]) => [id, { id, type: "long", aide: "", options: [], ...c }]));
+    this.terrain = d.terrain; this.communs = d.communs || {}; this.liste = d.modeles;
+    this.proprietaire = d.proprietaire || null; this.groupes = d.groupes || [];
+  },
+  origine(id) { return this.liste.find(m => m.id === id); },
+  copie: blocs => blocs.map(b => ({ id: b.id, nom: b.nom, masquable: !!b.masquable, champs: [...b.champs] })),
+  blocsOrigine(m) { return this.copie(m.blocs.map(b => typeof b === "string" ? this.communs[b] : b)); },
+  /* la version en cours d'un formulaire */
+  actuel(m) { return { aides: {}, ...m, blocs: this.blocsOrigine(m), ...((Store.db.formulaires || {})[m.id] || {}) }; },
+  get(id) { return this.actuel(this.origine(id) || this.liste.find(m => this.accede(m))); },
+  membreDe(g) { const x = Store.db.groupes.find(y => y.id === g); return !!x && (x.createur === Store.moi || x.membres.includes(Store.moi)); },
+  accede(m) { return !m.groupe || this.membreDe(m.groupe); },
+  modifiable(m) { return m.groupe ? this.membreDe(m.groupe) : m.auteur === Store.moi; },
+  disponibles() { return this.liste.filter(m => this.accede(m)).map(m => this.actuel(m)); },
+  /* les champs des formulaires que ce membre peut utiliser */
+  champsDisponibles() {
+    const ids = new Set([...this.terrain, ...this.liste.filter(m => this.accede(m)).flatMap(m => [...this.blocsOrigine(m), ...this.actuel(m).blocs]).flatMap(b => b.champs)]);
+    return [...ids].map(id => this.fixes.get(id)).filter(Boolean);
+  },
+  /* définition d'un champ : d'un formulaire d'origine, ou créé par un membre */
+  def(id) {
+    const f = this.fixes.get(id);
+    if (f) return f;
+    const c = Store.db.champs.find(x => x.id === id);
+    if (!c) return { id, nom: "Champ inconnu", type: "long", aide: "", options: [] };
+    return c.signale && c.auteur !== Store.moi ? { ...c, nom: "Champ signalé", aide: "" } : c;
+  },
+  /* une séance garde les rubriques du formulaire tel qu'il était quand elle a été saisie */
+  planDe(s) { const m = this.origine(s.modele); return s.plan || (m ? this.blocsOrigine(m) : this.get(s.modele).blocs); },
+  /* rubriques : celles du plan, les champs ajoutés, puis tout ce qui a une valeur sans place. Ce qui était masquable le reste. */
+  blocs(plan, ajouts, valeurs) {
+    const blocs = this.copie(plan);
+    const autres = { id: "autres", nom: "Autres champs", champs: [] }, caches = { id: "autres_masques", nom: "Autres champs masquables", masquable: true, champs: [] };
+    blocs.push(autres, caches);
+    const pris = new Set(blocs.flatMap(b => b.champs));
+    const placer = (c, bloc, masque) => { if (pris.has(c)) return; pris.add(c); (blocs.find(b => b.id === bloc && (!masque || b.masquable)) || (masque ? caches : autres)).champs.push(c); };
+    (ajouts || []).forEach(a => placer(a.c, a.bloc, a.masque));
+    Object.keys(valeurs || {}).forEach(c => placer(c, "autres"));
+    return blocs.filter(b => b !== caches || b.champs.length);
+  },
+  champsTerrain(ajouts, valeurs) { return [...new Set([...this.terrain, ...(ajouts || []).map(a => a.c), ...Object.keys(valeurs || {})])]; }
+};
+
+const AGES = ["0-9 ans", "10-17 ans", "18-24 ans", "25-29 ans", "30-34 ans", "35-39 ans", "40-44 ans", "45-49 ans", "50-54 ans", "55-59 ans", "60-64 ans", "65-69 ans", "70-79 ans", "80 ans et plus"];
+const SEXES = ["Femme", "Homme", "Autre", "Non précisé"];
+const STATUTS = { avis: "Avis demandé", suivi: "En suivi", clos: "Clos" };
+
+/* repère ce qui ressemble à une donnée identifiante (un prénom seul ne peut pas être détecté) */
+const SUSPECTS = [
+  [/\b\d{1,2}[\/.]\d{1,2}[\/.](?:19|20)?\d{2}\b/g, "date"],
+  [/(?:\+33|\b0)[1-9](?:[ .-]?\d{2}){4}\b/g, "téléphone"],
+  [/[\w.+-]+@[\w-]+\.\w{2,}/g, "adresse e-mail"],
+  [/\b(?:M\.|Mme|Mlle|Monsieur|Madame)\s+\p{Lu}[\p{L}-]+/gu, "nom"]
+];
+function identifiants(textes) {
+  const t = textes.filter(Boolean).join("\n");
+  return SUSPECTS.flatMap(([re, quoi]) => (t.match(re) || []).map(x => `${quoi} : « ${x} »`));
+}

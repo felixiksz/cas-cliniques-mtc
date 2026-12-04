@@ -1,0 +1,75 @@
+"use strict";
+/* Les formulaires de saisie : les consulter, et les modifier quand on en a le droit. */
+const de = nom => /^[aeiouyéèh]/i.test(nom) ? `d'${nom}` : `de ${nom}`;
+const aQui = m => m.groupe ? `Groupe ${(Store.db.groupes.find(g => g.id === m.groupe) || { nom: "inconnu" }).nom}`
+  : m.auteur ? `Formulaire ${de(Store.nom(m.auteur))}, ouvert à tous` : "Ouvert à tous";
+const modification = m => m.modifiePar ? ` · modifié par ${Store.nom(m.modifiePar)} ${quand(m.date)}` : "";
+
+function pageFormulaires(page) {
+  page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Les autres sont ouverts à tous.")}</h2>` +
+    Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><a class="bouton" href="#/formulaires/${m.id}">${Modeles.modifiable(m) ? "Modifier" : "Voir"}</a></div>` +
+      `<p class="meta">${esc(aQui(m))}${esc(modification(m))}</p></div>`).join("");
+}
+
+function pageUnFormulaire(page, id) {
+  const origine = Modeles.origine(id), retour = `<p><a href="#/formulaires">‹ Formulaires</a></p>`;
+  if (!origine || !Modeles.accede(origine)) { page.innerHTML = retour + `<p>Ce formulaire n'existe pas ou ne t'est pas ouvert.</p>`; return; }
+  const m = Modeles.actuel(origine);
+  if (!Modeles.modifiable(origine)) {
+    page.innerHTML = retour + `<h2>${esc(m.nom)} ${bulle(esc(m.quand))}</h2><p class="meta">${esc(aQui(m))}${esc(modification(m))}</p>` +
+      m.blocs.map(b => `<div class="carte"><h3>${esc(b.nom)}${b.masquable ? ` <small>masquable</small>` : ""}</h3>${b.champs.map(c => {
+        const d = Modeles.def(c), aide = c in m.aides ? m.aides[c] : d.aide;
+        return `<div class="ligne-champ">${Mouvements.champ(c)}<strong>${esc(d.nom)}</strong> <small>${TYPES[d.type]}</small> ${bulle(esc(aide))}</div>`;
+      }).join("")}</div>`).join("");
+    return;
+  }
+  const etat = { nom: m.nom, quand: m.quand, blocs: Modeles.copie(m.blocs), aides: { ...m.aides } };
+  const consigne = c => c in etat.aides ? etat.aides[c] : Modeles.def(c).aide;
+  const garder = () => {
+    etat.nom = $("[name=nom]", page).value.trim(); etat.quand = $("[name=quand]", page).value.trim();
+    etat.blocs.forEach((b, i) => { b.nom = $(`[data-nom="${i}"]`, page).value.trim(); b.masquable = $(`[data-masque="${i}"]`, page).checked; });
+    $$("[data-consigne]", page).forEach(t => { const c = t.dataset.consigne, v = t.value.trim(); if (v === Modeles.def(c).aide) delete etat.aides[c]; else etat.aides[c] = v; });
+  };
+  const fleches = (quoi, i, j, n, nom) => `<button type="button" data-a="${quoi}" data-i="${i}" data-j="${j}" data-sens="-1" aria-label="Monter ${esc(nom)}"${(quoi === "bloc" ? i : j) ? "" : " disabled"}>↑</button>` +
+    `<button type="button" data-a="${quoi}" data-i="${i}" data-j="${j}" data-sens="1" aria-label="Descendre ${esc(nom)}"${(quoi === "bloc" ? i : j) < n - 1 ? "" : " disabled"}>↓</button>`;
+  const rendre = () => {
+    const ouverts = new Set($$("details[open]", page).map(d => d.dataset.champ));
+    page.innerHTML = retour + `<h2>Modifier le formulaire ${bulle("Les séances déjà saisies gardent leurs rubriques.")}</h2><p class="meta">${esc(aQui(m))}${esc(modification(m))}</p>` +
+      `<div class="carte"><label>Nom<input name="nom" value="${esc(etat.nom)}"></label><label>Quand l'utiliser<textarea name="quand" rows="2">${esc(etat.quand)}</textarea></label></div>` +
+      etat.blocs.map((b, i) => `<div class="carte"><label>Rubrique<input data-nom="${i}" value="${esc(b.nom)}"></label>` +
+        `<div class="rang"><label class="case"><input type="checkbox" data-masque="${i}"${b.masquable ? " checked" : ""}> Masquable</label><span class="rang pousse">${fleches("bloc", i, 0, etat.blocs.length, "la rubrique " + b.nom)}<button type="button" class="danger" data-a="oterbloc" data-i="${i}">Retirer la rubrique</button></span></div>` +
+        b.champs.map((c, j) => {
+          const d = Modeles.def(c);
+          return `<div class="ligne-champ"><div class="rang entre"><span>${Mouvements.champ(c)}<strong>${esc(d.nom)}</strong> <small>${TYPES[d.type]}</small></span><span class="rang">${fleches("champ", i, j, b.champs.length, d.nom)}<button type="button" class="danger" data-a="oter" data-i="${i}" data-j="${j}">Retirer</button></span></div>` +
+            `<details data-champ="${esc(c)}"${ouverts.has(c) ? " open" : ""}><summary>Consigne</summary><textarea data-consigne="${esc(c)}" rows="2" aria-label="Consigne : ${esc(d.nom)}">${esc(consigne(c))}</textarea></details></div>`;
+        }).join("") + `<button type="button" class="ajout" data-a="ajouter" data-i="${i}">+ Ajouter un champ</button></div>`).join("") +
+      `<p><button type="button" class="ajout" data-a="nouveaubloc">+ Ajouter une rubrique</button></p><p class="erreur"></p>` +
+      `<div class="rang"><button type="button" class="principal" data-a="enregistrer">Enregistrer</button><a class="bouton" href="#/formulaires">Annuler</a>${m.modifiePar ? `<button type="button" class="pousse" data-a="origine">Revenir à la version d'origine</button>` : ""}</div>`;
+    $$("button[data-a]", page).forEach(bouton => bouton.onclick = () => agir(bouton.dataset));
+  };
+  const deplacer = (liste, i, sens) => { const [x] = liste.splice(i, 1); liste.splice(i + sens, 0, x); };
+  const agir = async ({ a, i, j, sens }) => {
+    garder();
+    const b = etat.blocs[+i];
+    if (a === "bloc") deplacer(etat.blocs, +i, +sens);
+    else if (a === "champ") deplacer(b.champs, +j, +sens);
+    else if (a === "oter") b.champs.splice(+j, 1);
+    else if (a === "oterbloc") { if (b.champs.length && !await demander({ titre: "Retirer cette rubrique ?", texte: "Ses champs quittent le formulaire.", ok: "Retirer" })) return; etat.blocs.splice(+i, 1); }
+    else if (a === "nouveaubloc") etat.blocs.push({ id: "b-" + uid(), nom: "Nouvelle rubrique", masquable: false, champs: [] });
+    else if (a === "ajouter") { const c = await choisirChamp(new Set(etat.blocs.flatMap(x => x.champs))); if (!c) return; b.champs.push(c); }
+    else if (a === "origine") {
+      if (!await demander({ titre: "Revenir à la version d'origine ?", texte: "Toutes les modifications de ce formulaire seront annulées.", ok: "Revenir" })) return;
+      delete Store.db.formulaires[id]; Store.sauver(); pageUnFormulaire(page, id); return;
+    } else if (a === "enregistrer") {
+      const erreur = $(".erreur", page);
+      if (!etat.nom || etat.blocs.some(x => !x.nom)) { erreur.textContent = "Le formulaire et chaque rubrique doivent avoir un nom."; return; }
+      if (!etat.blocs.some(x => x.champs.length)) { erreur.textContent = "Le formulaire n'a aucun champ."; return; }
+      const trouves = identifiants([etat.nom, etat.quand, ...etat.blocs.map(x => x.nom), ...Object.values(etat.aides)]);
+      if (trouves.length) { erreur.textContent = "À retirer : " + trouves.join(", "); return; }
+      (Store.db.formulaires = Store.db.formulaires || {})[id] = { ...etat, modifiePar: Store.moi, date: Date.now() };
+      Store.sauver(); location.hash = "#/formulaires"; toast("Formulaire enregistré."); return;
+    }
+    rendre();
+  };
+  rendre();
+}

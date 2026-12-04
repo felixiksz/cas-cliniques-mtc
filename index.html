@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cas cliniques (prototype)</title>
+  <!-- polices à l'essai, chargées depuis Google ; les polices retenues seront copiées dans le projet avant la mise en ligne -->
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&amp;family=Gelasio:wght@400;600&amp;family=Archivo:wght@400;600;700&amp;family=Onest:wght@400;600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;family=Chivo:wght@400;600;700&amp;family=Chivo+Mono:wght@400;600&amp;family=Tomorrow:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+  <header>
+    <h1><a href="#/cas">Cas cliniques</a> <span class="version">1.1 bêta</span></h1>
+    <nav><a href="#/cas">Cas</a><a href="#/syndromes">Syndromes</a><a href="#/formulaires">Formulaires</a><a href="#/membres">Membres</a></nav>
+    <div id="sous-menu" hidden></div>
+  </header>
+  <div class="icones"><a class="icone" href="#/recherche" aria-label="Rechercher sur tout le site" title="Rechercher"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></a><a class="icone" href="#/comparer" aria-label="Comparer deux cas" title="Comparer deux cas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7.5" height="16" rx="2"/><rect x="13.5" y="4" width="7.5" height="16" rx="2"/></svg><span class="compte en-comparaison" hidden></span></a><a class="icone" href="#/contact" aria-label="Contacter la développeuse" title="Contacter la développeuse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg><span class="compte non-lus" hidden></span></a></div>
+  <div class="demo">
+    <span>Démonstration : cas inventés. Rien n'est partagé, tout reste dans ce navigateur, invitations comprises.</span>
+    <label>Voir comme <select id="moi"></select></label>
+    <button id="raz" type="button">Réinitialiser</button>
+  </div>
+  <main id="page"><p>Chargement…</p></main>
+  <dialog id="dlg"></dialog>
+  <dialog id="dlg-photo"></dialog>
+  <div id="toast" role="status"></div>
+  <script src="js/outils.js"></script>
+  <script src="js/rubriques.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/pieces.js"></script>
+  <script src="js/syndromes.js"></script>
+  <script src="js/mouvements.js"></script>
+  <script src="js/facettes.js"></script>
+  <script src="js/profil.js"></script>
+  <script src="js/champs.js"></script>
+  <script src="js/formulaires.js"></script>
+  <script src="js/suivi.js"></script>
+  <script src="js/cas.js"></script>
+  <script src="js/invitations.js"></script>
+  <script src="js/recherche.js"></script>
+  <script src="js/comparer.js"></script>
+  <script src="js/contact.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
