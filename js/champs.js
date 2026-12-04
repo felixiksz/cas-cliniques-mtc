@@ -7,7 +7,7 @@ const aListe = type => type === "choix" || type === "multi";
 const Champ = {
   html(d, v = "", retirable = false) {
     const c = `data-c="${esc(d.id)}"`, nom = esc(d.nom);
-    const retirer = retirable ? ` <button type="button" class="discret" data-retirer="${esc(d.id)}">retirer</button>` : "";
+    const retirer = retirable ? ` ${boutonIco("retirer", `Retirer le champ ${d.nom}`, `data-retirer="${esc(d.id)}"`)}` : "";
     const liste = choix => `<select ${c} aria-label="${nom}">${["", ...new Set([...choix, ...(v ? [v] : [])])].map(o => `<option value="${esc(o)}"${o === v ? " selected" : ""}>${esc(o || "Non précisé")}</option>`).join("")}</select>`;
     let saisie;
     if (d.type === "multi") {
@@ -172,7 +172,7 @@ function pageChamps(page) {
         (c.options.length ? `<p>${c.options.map(esc).join(SEPARATEUR)}</p>` : "") +
         (c.signale ? `<p class="alerte">Signalé : ${esc(c.signale.motif)}. Corrige-le pour le proposer à nouveau.</p>` : "") +
         `<div class="rang"><span class="meta">par ${esc(Store.nom(c.auteur))}${c.retire ? " · retiré de la liste" : ""}</span><span class="rang pousse">` +
-        (c.auteur === moi ? `<button data-a="modifier" data-id="${c.id}">Modifier</button><button class="${c.retire ? "" : "danger"}" data-a="retirer" data-id="${c.id}">${c.retire ? "Remettre" : "Retirer"}</button>` : `<button class="signal" data-a="signaler" data-id="${c.id}">⚑ signaler</button>`) + `</span></div></div>`;
+        (c.auteur === moi ? boutonIco("modifier", "Modifier le champ", `data-a="modifier" data-id="${c.id}"`) + (c.retire ? `<button data-a="retirer" data-id="${c.id}">Remettre</button>` : boutonIco("retirer", "Retirer de la liste", `data-a="retirer" data-id="${c.id}"`)) : boutonIco("signaler", "Signaler le champ", `data-a="signaler" data-id="${c.id}"`)) + `</span></div></div>`;
     }).join("") || `<p class="aide">Aucun champ créé pour l'instant.</p>`);
   $("#creer").onclick = async () => { if (await editerChamp(null)) pageChamps(page); };
   $$("[data-a]", page).forEach(b => b.onclick = async () => {

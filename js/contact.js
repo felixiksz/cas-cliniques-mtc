@@ -19,7 +19,7 @@ function pageContact(page) {
     const l = [...Contact.messages()].reverse();
     page.innerHTML = `<h2>Messages reçus ${bulle("Ce que les membres t'écrivent par l'enveloppe.")}</h2>` +
       (l.map(m => `<div class="carte${m.lu ? "" : " question"}"><p class="meta"><strong>${esc(Store.nom(m.auteur))}</strong> · ${esc(m.sujet)} · ${quand(m.date)}</p><p>${paragraphe(m.texte)}</p>` +
-        `<div class="rang"><button type="button" data-a="lu" data-m="${m.id}">${m.lu ? "Marquer non lu" : "Marquer lu"}</button><button type="button" class="danger" data-a="effacer" data-m="${m.id}">Supprimer</button></div></div>`).join("") || `<p class="aide">Aucun message.</p>`);
+        `<div class="rang"><button type="button" data-a="lu" data-m="${m.id}">${m.lu ? "Marquer non lu" : "Marquer lu"}</button>${boutonIco("supprimer", "Supprimer le message", `data-a="effacer" data-m="${m.id}"`, "danger")}</div></div>`).join("") || `<p class="aide">Aucun message.</p>`);
     $$("[data-m]", page).forEach(b => b.onclick = async () => {
       const m = Contact.messages().find(x => x.id === b.dataset.m);
       if (b.dataset.a === "lu") m.lu = !m.lu;

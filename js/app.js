@@ -2,7 +2,7 @@
 function pageGroupes(page, editer) {
   const moi = Store.moi, miens = Store.db.groupes.filter(g => g.membres.includes(moi) || g.createur === moi), g = miens.find(x => x.id === editer && x.createur === moi);
   page.innerHTML = `<h2>Groupes ${bulle("Un groupe permet d'ouvrir un cas à plusieurs personnes d'un seul geste. Chaque membre d'un groupe peut y inviter et confirmer un accès.")}</h2>` +
-    (miens.map(x => `<div class="carte"><div class="rang entre"><strong>${esc(x.nom)}</strong>${x.createur === moi ? `<span class="rang"><a class="bouton" href="#/groupes/${x.id}">Modifier</a>${Modeles.liste.some(m => m.groupe === x.id) ? "" : `<button class="danger" data-x="${x.id}">Supprimer</button>`}</span>` : ""}</div><p class="meta">${x.membres.map(m => esc(Store.nom(m))).join(", ")}</p>${Modeles.liste.some(m => m.groupe === x.id) ? `<p class="meta">Formulaires du groupe : ${Modeles.liste.filter(m => m.groupe === x.id).map(m => `<a href="#/formulaires/${m.id}">${esc(Modeles.actuel(m).nom)}</a>`).join(", ")}</p>` : ""}${Invitations.html(x.id)}</div>`).join("") || `<p class="aide">Aucun groupe pour toi.</p>`) +
+    (miens.map(x => `<div class="carte"><div class="rang entre"><strong>${esc(x.nom)}</strong>${x.createur === moi ? `<span class="rang">${lienIco("modifier", "Modifier le groupe", `#/groupes/${x.id}`)}${Modeles.liste.some(m => m.groupe === x.id) ? "" : boutonIco("supprimer", "Supprimer le groupe", `data-x="${x.id}"`, "danger")}</span>` : ""}</div><p class="meta">${x.membres.map(m => esc(Store.nom(m))).join(", ")}</p>${Modeles.liste.some(m => m.groupe === x.id) ? `<p class="meta">Formulaires du groupe : ${Modeles.liste.filter(m => m.groupe === x.id).map(m => `<a href="#/formulaires/${m.id}">${esc(Modeles.actuel(m).nom)}</a>`).join(", ")}</p>` : ""}${Invitations.html(x.id)}</div>`).join("") || `<p class="aide">Aucun groupe pour toi.</p>`) +
     `<form class="carte" id="g"><h3>${g ? "Modifier le groupe" : "Nouveau groupe"}</h3><label>Nom<input name="nom" value="${esc(g ? g.nom : "")}"></label>` +
     membresActifs().map(m => `<label class="case"><input type="checkbox" name="m" value="${m.id}"${(g ? g.membres.includes(m.id) : m.id === moi) ? " checked" : ""}> ${esc(m.nom)}</label>`).join("") +
     `<p class="erreur"></p><button class="principal">${g ? "Enregistrer" : "Créer le groupe"}</button></form>`;
@@ -32,7 +32,7 @@ function pageMembres(page) {
 /* Champs se range sous Formulaires, Groupes sous Membres */
 const SOUS_MENUS = { formulaires: [["formulaires", "Formulaires de saisie"], ["champs", "Champs partagés"]], membres: [["membres", "Membres"], ["groupes", "Groupes"], ["profil", "Mon profil et mon style"]] };
 const RANGEMENT = { champs: "formulaires", groupes: "membres", profil: "membres", invitation: "membres" };
-const SECTIONS = ["syndromes", "formulaires", "membres", "recherche", "comparer", "contact"];
+const SECTIONS = ["formulaires", "membres", "recherche", "comparer", "contact"];
 function menus(page0) {
   const section = RANGEMENT[page0] || (SECTIONS.includes(page0) ? page0 : "cas");
   $$("nav > a, .icones a").forEach(a => a.classList.toggle("actif", a.getAttribute("href") === "#/" + section));
@@ -55,7 +55,6 @@ function router() {
   else if (p[0] === "recherche") pageRecherche(page);
   else if (p[0] === "comparer") pageComparer(page);
   else if (p[0] === "profil") pageProfil(page);
-  else if (p[0] === "syndromes") p[1] ? Syndromes.pageFiche(page, p.slice(1).join("/")) : Syndromes.pageListe(page);
   else if (p[0] === "formulaires") p[1] ? pageUnFormulaire(page, p[1]) : pageFormulaires(page);
   else if (p[0] === "champs") pageChamps(page);
   else if (p[0] === "groupes") pageGroupes(page, p[1]);
@@ -71,7 +70,7 @@ function router() {
 Style.habiller();
 
 (async () => {
-  await Promise.all([Syndromes.charger(), Modeles.charger()]);
+  await Modeles.charger();
   Store.charger(Modeles.proprietaire || { id: "invite", nom: "Invité" });
   Store.completer(Modeles);
   Style.reprendre();

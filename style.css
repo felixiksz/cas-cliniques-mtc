@@ -41,10 +41,13 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
 .epingle { max-height: 36vh; overflow-y: auto; overscroll-behavior: contain; background: var(--alerte-fond); box-shadow: 0 6px 12px -8px rgba(0,0,0,.45); }
 .epingle summary { font-size: 1.02rem; }
 .epingle dl { font-size: .88rem; }
-.epingle-champ { border-top: 1px solid var(--trait); padding: 6px 0 2px; margin-top: 6px; overflow-wrap: anywhere; }
-.epingle-champ dt { margin: 0; }
+/* les icônes d'un champ épinglé se rangent à droite de son titre ; la valeur prend toute la largeur dessous */
+.epingle-champ { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: center; border-top: 1px solid var(--trait); padding: 4px 0 6px; margin-top: 4px; overflow-wrap: anywhere; }
+.epingle-champ dt { grid-column: 1; grid-row: 1; margin: 0; }
+.epingle-champ dd { grid-column: 1 / -1; }
+.epingle-champ .actions { grid-column: 2; grid-row: 1; display: flex; align-self: start; }
+.epingle-champ .actions .ico { width: 28px; height: 28px; }
 .epingle-champ .num { font-size: .74rem; font-weight: 700; color: var(--doux); margin-right: 2px; }
-.epingle-champ .actions .discret:first-child { padding-left: 0; }
 .suite { min-width: 0; }
 .suite > .carte, .suite > .com, .suite > #detache, .suite > #hypothese { max-width: 900px; }
 @media (min-width: 760px) {
@@ -63,8 +66,6 @@ table.compare { table-layout: fixed; width: 100%; min-width: calc(150px + var(--
 .compare thead th .alerte { display: block; margin-top: 4px; font-weight: 400; }
 .compare tbody th[scope=row] { position: sticky; left: 0; z-index: 1; font-size: .86rem; }
 .compare thead th:first-child { left: 0; z-index: 3; }
-.compare th .discret, .compare td .discret { display: block; padding: 0; margin-top: 2px; font-weight: 400; opacity: .75; }
-.compare th .rang .bouton, .compare th .rang button { font-size: .76rem; padding: 2px 8px; }
 .compare tr.bloc th { background: var(--fond); color: var(--doux); }
 .compare tr.bloc th span { position: sticky; left: 8px; }
 .compare tr.soin th, .compare tr.soin td { background: var(--accent-fond); }
@@ -121,9 +122,9 @@ canvas { display: block; margin: 8px auto 12px; max-width: 100%; touch-action: n
 @media (prefers-color-scheme: dark) { :root { --avis: #ffab57; --avis-sur: #231100; --suivi: #92b2ff; --suivi-sur: #07102e; --clos: #6fd79b; --clos-sur: #042112; --danger: #ff938a; --danger-sur: #2c0300; } }
 a.cas { border-left-width: 6px; } a.cas.s-avis { border-left-color: var(--avis); } a.cas.s-suivi { border-left-color: var(--suivi); } a.cas.s-clos { border-left-color: var(--clos); }
 button.f-avis { --teinte: var(--avis); --teinte-sur: var(--avis-sur); } button.f-suivi { --teinte: var(--suivi); --teinte-sur: var(--suivi-sur); } button.f-clos { --teinte: var(--clos); --teinte-sur: var(--clos-sur); }
-.puces button[class*="f-"] { border: 2px solid var(--teinte); } .puces button[class*="f-"]::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--teinte); margin-right: 6px; }
+.puces button[class*="f-"] { border: 1px solid color-mix(in srgb, var(--teinte) 60%, transparent); } .puces button[class*="f-"]::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--teinte); margin-right: 6px; }
 html .puces button[class*="f-"].actif { background: var(--teinte); border-color: var(--teinte); color: var(--teinte-sur); --ombre: var(--teinte); } .puces button[class*="f-"].actif::before { background: var(--teinte-sur); }
-html body select.s-avis { border: 2px solid var(--avis); } html body select.s-suivi { border: 2px solid var(--suivi); } html body select.s-clos { border: 2px solid var(--clos); }
+html body select.s-avis { border: 1.5px solid var(--avis); } html body select.s-suivi { border: 1.5px solid var(--suivi); } html body select.s-clos { border: 1.5px solid var(--clos); }
 .danger { color: var(--danger); border-color: var(--danger); } .principal.danger { background: var(--danger); color: var(--danger-sur); }
 .oui { background: var(--clos); border-color: var(--clos); color: var(--clos-sur); }
 .signal { border: 0; background: none; color: var(--doux); font-size: .76rem; font-weight: 400; padding: 0 4px; opacity: .8; } .signal:hover, .signal:focus-visible { opacity: 1; text-decoration: underline; }
@@ -131,7 +132,6 @@ html body select.s-avis { border: 2px solid var(--avis); } html body select.s-su
 .pastille { display: inline-block; flex: 0 0 auto; width: .72em; height: .72em; border-radius: 50%; margin-right: .4em; vertical-align: baseline; box-shadow: 0 0 0 1px rgba(0, 0, 0, .22); }
 .pastille + .pastille { margin-left: -.2em; }
 .pastille.bois { background: #2ebd67; } .pastille.feu { background: #ff4f4f; } .pastille.terre { background: #e5a820; } .pastille.metal { background: #fff; box-shadow: 0 0 0 2px #8e98a8 inset, 0 0 0 1px rgba(0, 0, 0, .15); } .pastille.eau { background: #1b3f9e; box-shadow: 0 0 0 1px rgba(255, 255, 255, .45); }
-.legende { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .84rem; }
 /* en-tête : version, icônes, sous-menu */
 .version { display: inline-block; font-size: .7rem; font-weight: 400; vertical-align: middle; border: 1px solid var(--trait); border-radius: 999px; padding: 1px 9px; margin-left: 6px; }
 nav { align-items: center; }
@@ -165,7 +165,6 @@ mark { background: var(--avis); color: var(--avis-sur); border-radius: 3px; }
 .duo-ligne.soin { background: var(--bien-fond); }
 .duo > .aide { padding: 0 10px; }
 .duo-val select { margin: 0; } .duo .medias img { max-height: 200px; }
-.etiquette.commun { outline: 2px solid var(--encre); }
 @media (max-width: 759px) {
   .duo-ligne { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .duo-ligne > .duo-nom { grid-column: 1 / -1; padding-bottom: 0; } .duo-ligne > .duo-nom:empty { display: none; }
@@ -177,18 +176,7 @@ mark { background: var(--avis); color: var(--avis-sur); border-radius: 3px; }
 /* le « ? » et son texte */
 .q { display: inline-grid; place-items: center; width: 20px; height: 20px; min-width: 20px; padding: 0; border-radius: 50%; border: 1px solid var(--trait); font-size: .72rem; font-weight: 700; line-height: 1; vertical-align: middle; }
 .bulle { display: block; margin: 6px 0; padding: 8px 12px; border-radius: 10px; background: var(--accent-fond); color: var(--encre); font: 400 .84rem/1.5 system-ui, sans-serif; text-align: left; white-space: normal; }
-/* syndromes : listes de cases, puis les fiches */
-.filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
 p.partie { margin: 4px 0; font-size: .76rem; font-weight: 700; color: var(--doux); text-transform: uppercase; letter-spacing: .04em; }
-.cases p.partie { grid-column: 1 / -1; margin-top: 6px; }
-h3.origine { border-bottom: 2px solid var(--trait); padding-bottom: 3px; margin-top: 18px; }
-.filtre { border: 1px solid var(--trait); border-radius: 12px; background: var(--carte); }
-.filtre summary { padding: 6px 12px; font-size: .88rem; }
-.filtre[open] { flex-basis: 100%; }
-.filtre .cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 12px; padding: 2px 14px 10px; }
-.filtre .case { flex: 0 0 auto; } .filtre .case:has(:disabled) { opacity: .45; }
-.filtre .nb:not(:empty) { display: inline-block; min-width: 20px; border-radius: 10px; background: var(--accent); color: var(--carte); font-size: .72rem; text-align: center; }
-a.ligne-synd { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; align-items: center; color: inherit; text-decoration: none; padding-block: 9px; margin-bottom: 7px; }
 /* choix du style */
 .choix-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .choix { display: flex; flex: 0 0 auto; gap: 10px; align-items: center; padding: 10px 12px; margin: 0; border: 1px solid var(--trait); border-radius: 14px; cursor: pointer; }
@@ -197,3 +185,12 @@ a.ligne-synd { display: flex; flex-wrap: wrap; justify-content: space-between; g
 .echantillon i { width: 17px; height: 28px; } .echantillon i:nth-child(1) { background: var(--p-fond); } .echantillon i:nth-child(2) { background: var(--p-vif); } .echantillon i:nth-child(3) { background: var(--p-pop); }
 .specimen-titre { display: block; font: 400 1.15rem/1.3 var(--f-titre); } .specimen { display: block; font-family: var(--f-texte); font-size: .9rem; } .police small { display: block; font-family: var(--f-repere); }
 .compte.en-comparaison { background: var(--accent); color: var(--carte); }
+
+/* actions en icônes ; l'icône de commentaire porte le nombre quand il y en a */
+.ico { position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; width: 30px; height: 30px; padding: 0; margin: 0; border: 0; border-radius: 50%; background: none; color: var(--doux); vertical-align: middle; cursor: pointer; }
+.trace { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bulle .trace { width: 15px; height: 15px; vertical-align: -3px; }
+.ico .n { position: absolute; top: 0; right: -2px; min-width: 15px; padding: 0 3px; border-radius: 8px; background: var(--pop, var(--accent)); color: var(--sur-pop, var(--carte)); font-size: .64rem; font-weight: 700; line-height: 15px; }
+.actions-cas { margin-bottom: 8px; } .actions-cas > .rang { gap: 2px; } .actions-cas > .bulle { width: 100%; }
+dt .ico, .compare th .ico, .compare td .ico { width: 26px; height: 26px; }
+.compare td .ico { float: right; margin-left: 4px; }

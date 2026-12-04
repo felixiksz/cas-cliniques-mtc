@@ -5,7 +5,8 @@ const peutVoir = c => c.auteur === Store.moi || c.visibilite.tous || c.visibilit
 const casVisibles = () => Store.db.cas.filter(c => peutVoir(c) && (!c.signale || c.auteur === Store.moi));
 const contenuDe = c => c.protege ? (Secret.ouverts.get(c.id) || {}).contenu : c.contenu;
 const cleDe = c => c.protege ? Secret.ouverts.get(c.id).cle : null;
-const revele = (c, t) => !t.masque || c.auteur === Store.moi || !!t.hypotheses[Store.moi];
+/* le cas d'exemple se lit comme le cas d'un autre, pour qu'on puisse y essayer le masquage */
+const revele = (c, t) => !t.masque || (c.auteur === Store.moi && c.id !== "exemple") || !!t.hypotheses[Store.moi];
 async function sauverCas(c) {
   if (c.protege) { const o = Secret.ouverts.get(c.id); c.chiffre = await Secret.chiffrer(o.cle, o.contenu); }
   Store.sauver();
@@ -26,7 +27,6 @@ function textesDe(c) {
   ajouter("Motif de consultation", t.motif); ajouter("Question au groupe", t.question); ajouter("Ce qu'on retient", t.synthese);
   Object.entries(t.terrain).forEach(([k, v]) => ajouter(Modeles.def(k).nom, v));
   seancesVues(c, t, ouvert).forEach(v => v.blocs.forEach(b => b.champs.forEach(k => ajouter(`Séance ${v.n} · ${Modeles.def(k).nom}`, v.s.champs[k]))));
-  if (ouvert) ajouter("Syndromes retenus", t.syndromes.map(i => Syndromes.nom(i)).join(" · "));
   return l;
 }
 function commentairesVisibles(c) {
@@ -54,7 +54,7 @@ function pageCas(page) {
   page.innerHTML = Demandes.html() +
     `<div class="rang puces salons" role="group" aria-label="Salons">${liste.map(s => { const n = casVisibles().filter(c => s.tient(c) && nouveau(c)).length; return `<button type="button" data-salon="${esc(s.id)}" class="${s === salon ? "actif" : ""}" aria-pressed="${s === salon}">${esc(s.nom)}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>` +
     `<div class="rang entre"><h2>${esc(salon.nom)} ${bulle(esc(salon.aide))}</h2><a class="bouton principal" href="#/nouveau${salon.groupe ? "/" + salon.groupe : ""}">+ Déposer un cas</a></div>` +
-    `<input type="search" id="q" placeholder="Chercher un motif, un syndrome, un point" aria-label="Chercher" value="${esc(filtreCas.q)}">` +
+    `<input type="search" id="q" placeholder="Chercher un motif, un signe, un point" aria-label="Chercher" value="${esc(filtreCas.q)}">` +
     `<div class="rang puces">${[["", "Tous"], ...Object.entries(STATUTS)].map(([k, n]) => `<button type="button" data-s="${k}" class="${k ? "f-" + k : ""}${filtreCas.statut === k ? " actif" : ""}">${n}</button>`).join("")}</div><div id="res"></div>`;
   Demandes.brancher(page, () => pageCas(page));
   $$("[data-salon]", page).forEach(b => b.onclick = () => { filtreCas.salon = b.dataset.salon; pageCas(page); });
@@ -67,7 +67,7 @@ function pageCas(page) {
       return `<a class="carte cas s-${c.statut}" href="#/cas/${c.id}"><div class="rang entre"><strong>${esc(c.titre)}</strong>${badge(c)}</div>` +
         `<p class="meta">${esc(c.sexe)}, ${esc(c.age)} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
         (t ? `<p>${esc(t.motif)}</p>` : "") +
-        `<div class="rang">${c.protege ? `<span class="etiquette">Protégé par mot de passe</span>` : ""}${t && revele(c, t) ? t.syndromes.map(i => `<span class="etiquette">${Mouvements.syndrome(i)}${esc(Syndromes.nom(i))}</span>`).join("") : ""}` +
+        `<div class="rang">${c.protege ? `<span class="etiquette">Protégé par mot de passe</span>` : ""}` +
         `<span class="meta pousse">${c.nb} commentaire${c.nb > 1 ? "s" : ""}${neuf ? ` · <strong class="neuf">du nouveau</strong>` : ""}${c.signale ? " · signalé" : ""}</span></div></a>`;
     }).join("") : `<p class="aide">${mots.length || filtreCas.statut ? "Aucun cas ne correspond." : "Pas encore de cas dans ce salon."}</p>`;
   };
@@ -101,8 +101,14 @@ function pageDetail(page, id) {
   const cibles = [["", "Le cas en général"],
     ...Modeles.champsTerrain(t.ajoutsTerrain, t.terrain).filter(k => t.terrain[k]).map(k => [`terrain.${k}`, Modeles.def(k).nom]),
     ...vues.flatMap(v => v.blocs.flatMap(b => b.champs.map(k => [`${v.s.id}.${k}`, `Séance ${v.n} : ${Modeles.def(k).nom}`])))];
-  const boutonCommenter = cible => { const nb = t.commentaires.filter(m => m.cible === cible).length; return `<button type="button" class="discret" data-cible="${esc(cible)}">commenter${nb ? ` (${nb})` : ""}</button>`; };
-  const boutonSeance = s => auteur ? `<a class="bouton" href="#/cas/${c.id}/seance/${s.id}">Modifier</a>` : `<button type="button" class="signal" data-signaler-seance="${s.id}">⚑ signaler</button>`;
+  const nomCible = k => (cibles.find(x => x[0] === k) || [])[1];
+  const surCible = k => commentairesVisibles(c).filter(m => m.cible === k);
+  /* l'icône reste pâle tant qu'un champ n'a pas de commentaire, et porte leur nombre dès qu'il en a */
+  const boutonCommenter = cible => {
+    const nb = surCible(cible).length;
+    return boutonIco("commenter", nb ? `${nb} commentaire${nb > 1 ? "s" : ""} : ${nomCible(cible)}` : `Commenter : ${nomCible(cible)}`, `data-cible="${esc(cible)}"`, nb ? "com-plein" : "com-vide", nb ? `<span class="n">${nb}</span>` : "");
+  };
+  const boutonSeance = s => auteur ? lienIco("modifier", "Modifier la séance", `#/cas/${c.id}/seance/${s.id}`) : boutonIco("signaler", "Signaler la séance", `data-signaler-seance="${s.id}"`);
   const uneParUne = () => vues.map(v => {
     if (v.cachee) return `<div class="carte aide">Séance ${v.n} signalée, en attente de correction par son auteur.</div>`;
     const s = v.s, blocs = v.blocs.map(b => `<h4>${esc(b.nom)}</h4><dl>${b.champs.map(k => { const d = Modeles.def(k); return `<dt>${Mouvements.champ(k)}${esc(d.nom)} ${boutonCommenter(`${s.id}.${k}`)}${Epingles.bouton(c, t, k, d.nom)}</dt><dd>${Champ.afficher(d, s.champs[k])}</dd>`; }).join("")}</dl>`).join("");
@@ -110,26 +116,25 @@ function pageDetail(page, id) {
       `<p class="meta">Formulaire : ${esc(Modeles.get(s.modele).nom)}</p>` +
       (s.signale ? `<p class="alerte">Séance signalée : ${esc(s.signale.motif)}. Modifie-la pour la remettre en ligne.</p>` : "") + blocs + htmlPieces(s.medias) + `</section>`;
   }).join("");
-  const nomCible = k => (cibles.find(x => x[0] === k) || [])[1];
   const masquees = ciblesMasquees(t);
   const commentaires = t.commentaires.filter(m => ouvert || !masquees.has(m.cible)).map(m =>
     m.signale && m.auteur !== moi ? `<div class="com aide">Commentaire signalé, en attente de correction.</div>` :
       `<div class="com"><p class="meta"><strong>${esc(Store.nom(m.auteur))}</strong> · ${quand(m.date)}${nomCible(m.cible) && m.cible ? ` <span class="etiquette">${esc(nomCible(m.cible))}</span>` : ""}</p>` +
       (m.signale ? `<p class="alerte">Signalé : ${esc(m.signale.motif)}. Corrige-le pour le remettre en ligne.</p>` : "") + `<p>${paragraphe(m.texte)}</p>${htmlPieces(m.medias)}` +
-      `<div class="rang">${m.auteur === moi ? `<button class="discret" data-com="corriger" data-m="${m.id}">modifier</button><button class="discret" data-com="effacer" data-m="${m.id}">supprimer</button>` : `<button class="signal" data-com="signaler" data-m="${m.id}">⚑ signaler</button>`}</div></div>`).join("");
+      `<div class="rang fin">${m.auteur === moi ? boutonIco("modifier", "Modifier mon commentaire", `data-com="corriger" data-m="${m.id}"`) + boutonIco("supprimer", "Supprimer mon commentaire", `data-com="effacer" data-m="${m.id}"`) : boutonIco("signaler", "Signaler ce commentaire", `data-com="signaler" data-m="${m.id}"`)}</div></div>`).join("");
 
   page.innerHTML = tete +
     `<div class="dossier"><aside><details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)}</summary><div id="panneau"></div></details></aside><div class="suite">` +
-    `<div class="rang actions-cas"><button id="lien">Copier le lien</button><button type="button" id="comparer" class="compare-lien">Comparer</button>${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label><a class="bouton" href="#/cas/${c.id}/modifier">Modifier le cas</a><button id="supprimer" class="danger">Supprimer</button>` : `<button id="signaler" class="signal pousse">⚑ signaler ce cas</button>`}</div>` +
+    `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Archive.note(t) +
     (t.synthese ? `<div class="carte retenir"><h3>Ce qu'on retient</h3><p>${paragraphe(t.synthese)}</p></div>` : "") +
     (t.question ? `<div class="carte question"><h3>Question au groupe</h3><p>${paragraphe(t.question)}</p></div>` : "") +
     `<div class="carte"><h3>Motif de consultation</h3><p>${paragraphe(t.motif)}</p></div><div id="detache"></div>` +
     (vues.length > 1 ? `<div class="rang puces" role="group" aria-label="Affichage des séances"><button type="button" data-vue="cote">Séances côte à côte</button><button type="button" data-vue="une">Une par une</button></div>` : "") +
     `<div id="seances"></div>` +
     (auteur ? `<p><a class="bouton ajout" href="#/cas/${c.id}/seance">+ Ajouter une séance</a></p>` : "") +
-    (!ouvert ? `<form class="carte question" id="hypothese"><h3>Diagnostic et traitement masqués ${bulle(`Propose ton hypothèse pour voir ceux de ${esc(Store.nom(c.auteur))}.`)}</h3><div id="hsynd"></div><textarea name="t" rows="3" placeholder="Ton raisonnement" aria-label="Ton raisonnement"></textarea><p class="erreur"></p><button class="principal">Proposer et voir</button></form>` :
-      (t.syndromes.length || Object.keys(t.hypotheses).length ? `<div class="carte">${t.syndromes.length ? `<h3>Syndromes retenus</h3><div class="rang">${t.syndromes.map(i => Syndromes.lien(i)).join("")}</div>` : ""}` +
-        (Object.keys(t.hypotheses).length ? `<h3>Hypothèses du groupe</h3>${Object.entries(t.hypotheses).map(([qui, h]) => `<p><strong>${esc(Store.nom(qui))}</strong> : ${paragraphe(h.texte)}</p><div class="rang">${h.syndromes.map(i => Syndromes.lien(i)).join("")}</div>`).join("")}` : "") + `</div>` : "")) +
+    (!ouvert ? `<form class="carte question" id="hypothese"><h3>Ton avis avant de voir le diagnostic</h3><p class="aide">${c.id === "exemple" ? "Propose ton diagnostic et ton traitement, comme le ferait un autre membre : ceux du cas s'affichent ensuite." : `Propose ton diagnostic et ton traitement : ceux de ${esc(Store.nom(c.auteur))} s'affichent ensuite.`}</p><textarea name="t" rows="4" placeholder="Ton diagnostic, ton raisonnement, ton traitement" aria-label="Ton avis"></textarea><p class="erreur"></p><button class="principal">Donner mon avis et voir</button></form>` :
+      Object.keys(t.hypotheses).length ? `<div class="carte"><h3>Hypothèses du groupe</h3>${Object.entries(t.hypotheses).map(([qui, h]) => `<p><strong>${esc(Store.nom(qui))}</strong> : ${paragraphe(h.texte)}</p>`).join("")}` +
+        (c.id === "exemple" && t.hypotheses[moi] ? `<button type="button" id="remasquer">Masquer à nouveau</button>` : "") + `</div>` : "") +
     `<h3>Commentaires</h3>${commentaires || `<p class="aide">Pas encore de commentaire.</p>`}` +
     `<form class="carte" id="commenter"><select name="cible" aria-label="Rubrique visée">${cibles.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select><textarea name="t" rows="3" placeholder="Ton commentaire" aria-label="Ton commentaire"></textarea><div id="cpieces"></div><p class="erreur"></p><button class="principal">Publier</button></form></div></div>`;
 
@@ -137,7 +142,7 @@ function pageDetail(page, id) {
   const rendreEpingles = () => {
     $("#panneau").innerHTML = htmlPanneau(c, t, ouvert, boutonCommenter);
     $("#detache").innerHTML = htmlTerrainDetache(c, t, boutonCommenter);
-    $$("#seances [data-epingle]").forEach(b => { const oui = Epingles.est(c, t, b.dataset.epingle); b.textContent = oui ? "détacher" : "épingler"; b.setAttribute("aria-label", `${b.textContent} : ${Modeles.def(b.dataset.epingle).nom}`); });
+    $$("#seances [data-epingle]").forEach(b => { b.outerHTML = Epingles.bouton(c, t, b.dataset.epingle, Modeles.def(b.dataset.epingle).nom); });
   };
   const rendreSeances = () => {
     const cote = coteACote && vues.length > 1, zone = $("#seances");
@@ -156,7 +161,16 @@ function pageDetail(page, id) {
   $(".dossier", page).onclick = async e => {
     const epingle = e.target.closest("[data-epingle]"), cible = e.target.closest("[data-cible]"), seance = e.target.closest("[data-signaler-seance]");
     if (epingle) { await Epingles.basculer(c, t, epingle.dataset.epingle); rendreEpingles(); }
-    else if (cible) { const f = $("#commenter"); f.cible.value = cible.dataset.cible; f.scrollIntoView({ behavior: "smooth", block: "center" }); f.t.focus({ preventScroll: true }); }
+    else if (e.target.closest("[data-avis]")) { const f = $("#hypothese"); f.scrollIntoView({ behavior: "smooth", block: "center" }); f.t.focus({ preventScroll: true }); }
+    else if (cible) {
+      const k = cible.dataset.cible, deja = surCible(k);
+      if (deja.length) {
+        const reponse = demander({ titre: nomCible(k), html: deja.map(m => `<div class="com"><p class="meta"><strong>${esc(Store.nom(m.auteur))}</strong> · ${quand(m.date)}</p><p>${paragraphe(m.texte)}</p>${htmlPieces(m.medias)}</div>`).join(""), ok: "Commenter", non: "Fermer" });
+        afficherPieces($("#dlg"), cleDe(c));
+        if (!await reponse) return;
+      }
+      const f = $("#commenter"); f.cible.value = k; f.scrollIntoView({ behavior: "smooth", block: "center" }); f.t.focus({ preventScroll: true });
+    }
     else if (seance) { const s = await signalement(); if (s) { t.seances.find(x => x.id === seance.dataset.signalerSeance).signale = s; await sauverCas(c); refaire(); } }
   };
   const pieces = zonePieces($("#cpieces"));
@@ -166,6 +180,7 @@ function pageDetail(page, id) {
     catch (e) { await demander({ titre: "Lien du cas", texte: location.href }); }
   };
   if (auteur) {
+    $("#archiver").onclick = async () => { if (await Archive.lancer(c, t)) refaire(); };
     $("#statut").onchange = async e => {
       c.statut = e.target.value;
       if (c.statut === "clos") { const s = await demander({ titre: "Ce qu'on retient", texte: "Cette synthèse restera épinglée en haut du cas.", champ: "zone", valeur: t.synthese, ok: "Clore le cas" }); if (s) t.synthese = s; }
@@ -199,16 +214,15 @@ function pageDetail(page, id) {
     c.nb = t.commentaires.length; activite(c); await sauverCas(c); refaire();
   };
   if (!ouvert) {
-    const choisis = new Set();
-    Syndromes.choix($("#hsynd"), choisis, 4);
     $("#hypothese").onsubmit = async e => {
       e.preventDefault();
       const texte = e.target.t.value.trim();
-      if (!texte && !choisis.size) { $("#hypothese .erreur").textContent = "Choisis un syndrome ou écris ton raisonnement."; return; }
-      t.hypotheses[moi] = { texte, syndromes: [...choisis], date: Date.now() };
+      if (!texte) { $("#hypothese .erreur").textContent = "Écris ton hypothèse d'abord."; return; }
+      t.hypotheses[moi] = { texte, date: Date.now() };
       activite(c); await sauverCas(c); refaire();
     };
   }
+  if ($("#remasquer")) $("#remasquer").onclick = async () => { delete t.hypotheses[moi]; await sauverCas(c); refaire(); };
 }
 
 /* ---------- formulaires ---------- */
@@ -226,7 +240,6 @@ function pageFormulaire(page, id, groupe) {
   const c = id ? Store.cas(id) : null, t = c ? contenuDe(c) : null;
   if (id && (!c || c.auteur !== Store.moi || !t)) { location.hash = "#/cas/" + id; return; }
   const v = c ? c.visibilite : { tous: !groupe, membres: [], groupes: groupe ? [groupe] : [] };
-  const syndromes = new Set(t ? t.syndromes : []);
   const coche = b => b ? " checked" : "";
   const choisir = (liste, v0) => [...new Set([...liste, ...(v0 ? [v0] : [])])].map(x => `<option${x === v0 ? " selected" : ""}>${esc(x)}</option>`).join("");
   page.innerHTML = `<p><a href="#/${c ? "cas/" + c.id : "cas"}">‹ Retour</a></p><h2>${c ? "Modifier le cas" : "Déposer un cas"}</h2><form id="f" novalidate>` +
@@ -235,7 +248,7 @@ function pageFormulaire(page, id, groupe) {
     `<label>Motif de consultation principal<textarea name="motif" rows="2">${esc(t ? t.motif : "")}</textarea></label>` +
     `<label>Question au groupe (facultatif)<textarea name="question" rows="2">${esc(t ? t.question : "")}</textarea></label></div>` + `<div id="terrain"></div>` +
     (c ? "" : `<h3>Première séance ${bulle("Tout est facultatif : ouvre seulement les rubriques utiles.")}</h3><div id="seance"></div><div class="carte"><div id="pieces"></div></div>`) +
-    `<div class="carte"><h3>Syndromes retenus</h3><div id="synd"></div><label class="case"><input type="checkbox" name="masque"${coche(t && t.masque)}> <span>Masquer diagnostic et traitement ${bulle("Ils restent cachés à chaque lecteur tant qu'il n'a pas proposé son hypothèse.")}</span></label></div>` +
+    `<div class="carte"><label class="case"><input type="checkbox" name="masque"${coche(t && t.masque)}> <span>Masquer diagnostic et traitement ${bulle("Ils restent cachés à chaque lecteur tant qu'il n'a pas proposé son hypothèse.")}</span></label></div>` +
     `<fieldset class="carte"><legend>Qui peut voir ce cas</legend><label class="case"><input type="radio" name="portee" value="tous"${coche(v.tous)}> Tout le monde, dans le salon ouvert</label><label class="case"><input type="radio" name="portee" value="choix"${coche(!v.tous)}> Seulement des groupes ou des personnes</label>` +
     `<div id="choix"${v.tous ? " hidden" : ""}><p class="aide">Groupes</p>${Store.db.groupes.filter(g => g.membres.includes(Store.moi) || g.createur === Store.moi).map(g => `<label class="case"><input type="checkbox" name="groupe" value="${g.id}"${coche(v.groupes.includes(g.id))}> ${esc(g.nom)} <small>${g.membres.length} personnes</small></label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
     `<p class="aide">Personnes</p>${membresActifs().filter(m => m.id !== Store.moi).map(m => `<label class="case"><input type="checkbox" name="membre" value="${m.id}"${coche(v.membres.includes(m.id))}> ${esc(m.nom)}</label>`).join("")}</div>` +
@@ -245,7 +258,6 @@ function pageFormulaire(page, id, groupe) {
   const pieces = c ? null : zonePieces($("#pieces"));
   const zTerrain = zoneChamps($("#terrain"), { terrain: true, ouvert: true, valeurs: t ? t.terrain : {}, ajouts: t ? t.ajoutsTerrain || [] : [] });
   const zSeance = c ? null : zoneChamps($("#seance"));
-  Syndromes.choix($("#synd"), syndromes);
   $$("[name=portee]", f).forEach(r => r.onchange = () => { $("#choix").hidden = f.portee.value === "tous"; });
   f.protege.onchange = () => { $("#mdp").hidden = !f.protege.checked; };
   let enCours = false;
@@ -260,8 +272,8 @@ function pageFormulaire(page, id, groupe) {
     const seance = c ? null : zSeance.lire(), epingle = zTerrain.lire(), terrain = epingle.champs;
     if (!controler(f, [titre, motif, question, ...Object.values(terrain), ...Object.values(seance ? seance.champs : {})])) return;
     enCours = true;
-    const contenu = t || { motif: "", question: "", masque: false, syndromes: [], seances: [], commentaires: [], hypotheses: {}, synthese: "" };
-    Object.assign(contenu, { motif, question, terrain, ajoutsTerrain: epingle.ajouts, masque: f.masque.checked, syndromes: [...syndromes] });
+    const contenu = t || { motif: "", question: "", masque: false, seances: [], commentaires: [], hypotheses: {}, synthese: "" };
+    Object.assign(contenu, { motif, question, terrain, ajoutsTerrain: epingle.ajouts, masque: f.masque.checked });
     const cas = c || { id: uid(), auteur: Store.moi, date: Date.now(), statut: question ? "avis" : "suivi", nb: 0, vus: {}, protege: null };
     const ancienne = c && c.protege ? Secret.ouverts.get(c.id).cle : null;
     let cle = ancienne, protege = cas.protege;

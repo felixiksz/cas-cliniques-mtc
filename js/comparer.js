@@ -37,7 +37,7 @@ function pageComparer(page) {
   const selection = i => `<select data-cas="${i}" aria-label="${i ? "Second" : "Premier"} cas"><option value="">Choisir un cas</option>${liste.map(c =>
     `<option value="${c.id}"${choisis[i] === c ? " selected" : ""}${choisis[1 - i] === c ? " disabled" : ""}>${esc(c.titre)}</option>`).join("")}</select>`;
   const entete = (x, i) => `<div class="duo-cas">${selection(i)}${x.c ? `<div class="rang">${badge(x.c)}<span class="meta">${esc(x.c.sexe)}, ${esc(x.c.age)} · ${esc(Store.nom(x.c.auteur))}</span></div>` +
-    `<div class="rang"><a class="bouton" href="#/cas/${x.c.id}">Ouvrir le cas</a><button type="button" class="discret" data-oter="${i}">retirer</button></div>${x.t ? "" : `<p class="alerte">Cas protégé : ouvre-le d'abord avec son mot de passe.</p>`}` : ""}</div>`;
+    `<div class="rang"><a class="bouton" href="#/cas/${x.c.id}">Ouvrir le cas</a>${boutonIco("retirer", "Retirer de la comparaison", `data-oter="${i}"`)}</div>${x.t ? "" : `<p class="alerte">Cas protégé : ouvre-le d'abord avec son mot de passe.</p>`}` : ""}</div>`;
 
   const bloc = (nom, plus = "") => `<div class="duo-bloc">${esc(nom)}${plus}</div>`;
   const ligne = (nom, valeurs, classe = "") => valeurs.some(Boolean) ? `<div class="duo-ligne ${classe}"><div class="duo-nom">${nom}</div>${valeurs.map((v, i) => `<div class="duo-val" data-cote="${i}">${v || `<span class="meta">—</span>`}</div>`).join("")}</div>` : "";
@@ -50,12 +50,6 @@ function pageComparer(page) {
 
     const terrain = [...new Set(cotes.flatMap(x => x.t ? Modeles.champsTerrain(x.t.ajoutsTerrain, x.t.terrain).filter(k => x.t.terrain[k]) : []))];
     if (terrain.length) corps += bloc("Terrain") + terrain.map(k => ligne(esc(Modeles.def(k).nom), si(x => x.t.terrain[k] ? Champ.afficher(Modeles.def(k), x.t.terrain[k]) : ""))).join("");
-
-    const retenus = cotes.map(x => x.t && x.ouvert ? x.t.syndromes : []);
-    const communs = new Set(retenus[0].filter(s => retenus[1].includes(s)));
-    const lignesSyndromes = ligne("Syndromes retenus", si(x => !x.ouvert ? `<span class="meta">Masqué : propose ton hypothèse sur le cas.</span>` :
-      x.t.syndromes.length ? `<div class="rang">${x.t.syndromes.map(s => `<a class="etiquette${communs.has(s) ? " commun" : ""}" href="#/syndromes/${esc(s)}">${Mouvements.syndrome(s)}${esc(Syndromes.nom(s))}</a>`).join("")}</div>` : ""));
-    if (lignesSyndromes) corps += bloc("Syndromes", communs.size ? bulle("Les syndromes communs aux deux cas sont entourés.") : "") + lignesSyndromes;
 
     corps += bloc("Séance comparée") + ligne("Séance", si(x => !x.vues.length ? "" : x.vues.length === 1 ? "Séance 1" :
       `<select data-seance="${x.c.id}" aria-label="Séance de ${esc(x.c.titre)}">${x.vues.map((v, n) => `<option value="${n}"${n === x.n ? " selected" : ""}>Séance ${v.n}${v.s.delai && !v.cachee ? `, ${esc(v.s.delai)}` : ""}</option>`).join("")}</select>`));

@@ -17,8 +17,8 @@ const Epingles = {
     Store.sauver();
   },
   bouton(c, t, cle, nom) {
-    const oui = this.est(c, t, cle), action = oui ? "détacher" : "épingler";
-    return `<button type="button" class="discret" data-epingle="${esc(cle)}" aria-label="${action} : ${esc(nom)}">${action}</button>`;
+    const oui = this.est(c, t, cle), action = oui ? "désépingler" : "épingler";
+    return boutonIco(oui ? "desepingler" : "epingler", `${action[0].toUpperCase() + action.slice(1)} : ${nom}`, `data-epingle="${esc(cle)}"`);
   }
 };
 
@@ -70,10 +70,10 @@ function htmlPanneau(c, t, ouvert, boutonCommenter) {
   });
   const tout = [...terrain, ...suivis].join("");
   return (tout ? `<dl>${tout}</dl>` : `<p class="aide">Rien d'épinglé pour l'instant.</p>`) +
-    `<p>${bulle(`« épingler » garde un champ ici. ${c.auteur === Store.moi ? "Tes choix valent pour tous ceux qui ouvrent ce cas." : "Tes choix ne changent que ton affichage."}`)}</p>`;
+    `<p>${bulle(`${ico("commenter")} commenter · ${ico("epingler")} épingler ici · ${ico("desepingler")} désépingler.<br>${c.auteur === Store.moi ? "Tes choix valent pour tous ceux qui ouvrent ce cas." : "Tes choix ne changent que ton affichage."}`)}</p>`;
 }
 
-/* le terrain détaché du panneau reste lisible dans le cas */
+/* le terrain désépinglé reste lisible dans le cas */
 function htmlTerrainDetache(c, t, boutonCommenter) {
   const l = Modeles.champsTerrain(t.ajoutsTerrain, t.terrain).filter(k => t.terrain[k] && !Epingles.est(c, t, `terrain.${k}`));
   return l.length ? `<div class="carte"><h3>Autres informations de terrain</h3><dl>${l.map(k => {
@@ -87,7 +87,7 @@ function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert }) {
   const diagnostic = v => {
     const d = valeurDe(v, "diagnostic");
     if (d) return `<span class="diag" title="${esc(d)}">${esc(d)}</span>`;
-    return `<small>${!ouvert && v.s.champs.diagnostic ? "Diagnostic masqué" : "Diagnostic non renseigné"}</small>`;
+    return !ouvert && v.s.champs.diagnostic ? `<button type="button" class="discret" data-avis>Diagnostic masqué : donner mon avis</button>` : `<small>Diagnostic non renseigné</small>`;
   };
   const n = vues.length;
   const tete = vues.map(v => `<th scope="col"><span class="rang entre"><span>Séance ${v.n}</span>${v.cachee ? "" : boutonSeance(v.s)}</span>` +

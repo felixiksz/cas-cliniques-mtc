@@ -22,6 +22,23 @@ function toast(message) {
   clearTimeout(toast._t); toast._t = setTimeout(() => z.classList.remove("visible"), 3500);
 }
 
+/* les actions répétées sont des icônes ; leur nom reste lu et affiché au survol */
+const ICONES = {
+  commenter: '<path d="M4 5.5h16v10.500H11l-4.500 3.500V16H4z"/>',
+  epingler: '<path d="M9 4h6l-.8 6 2.8 3.500H7L9.800 10zM12 13.500V20"/>',
+  desepingler: '<path d="M9 4h6l-.8 6 2.8 3.500H7L9.800 10zM12 13.500V20M4 4l16 16"/>',
+  modifier: '<path d="M5 19l1-4.500L15.500 5 19 8.500 9.500 18zM13.500 7l3.500 3.500"/>',
+  supprimer: '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.200 10.500v5.500M13.800 10.500v5.500"/>',
+  signaler: '<path d="M6 21V4M6 5h11.500L15 8.500l2.500 3.500H6"/>',
+  lien: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700L11.800 6.500M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200"/>',
+  comparer: '<rect x="3.500" y="4" width="7" height="16" rx="2"/><rect x="13.500" y="4" width="7" height="16" rx="2"/>',
+  archiver: '<path d="M4 4.500h16V9H4zM5.500 9v10.500h13V9M12 11.500v5M9.500 14.500 12 17l2.500-2.500"/>',
+  retirer: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'
+};
+const ico = n => `<svg class="trace" viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg>`;
+const boutonIco = (n, libelle, attrs = "", classe = "", plus = "") => `<button type="button" class="ico ${classe}" aria-label="${esc(libelle)}" title="${esc(libelle)}" ${attrs}>${ico(n)}${plus}</button>`;
+const lienIco = (n, libelle, href) => `<a class="ico" href="${href}" aria-label="${esc(libelle)}" title="${esc(libelle)}">${ico(n)}</a>`;
+
 /* l'aide reste repliée derrière un petit « ? » ; le contenu est du HTML déjà échappé */
 const bulle = html => html ? `<button type="button" class="q" aria-label="Aide" aria-expanded="false">?</button><span class="bulle" hidden>${html}</span>` : "";
 document.addEventListener("click", e => {
@@ -34,11 +51,11 @@ document.addEventListener("click", e => {
 });
 
 /* petite fenêtre de question ; rend le texte saisi, true (confirmation simple) ou null (annulé) */
-function demander({ titre, texte = "", champ = null, valeur = "", ok = "Valider" }) {
+function demander({ titre, texte = "", html = "", champ = null, valeur = "", ok = "Valider", non = "Annuler" }) {
   const d = $("#dlg");
-  d.innerHTML = `<form method="dialog"><h2>${esc(titre)}</h2>${texte ? `<p class="aide">${esc(texte)}</p>` : ""}` +
+  d.innerHTML = `<form method="dialog"><h2>${esc(titre)}</h2>${texte ? `<p class="aide">${esc(texte)}</p>` : ""}${html}` +
     (champ === "zone" ? `<textarea name="v" rows="4" aria-label="${esc(titre)}">${esc(valeur)}</textarea>` : champ ? `<input name="v" type="${champ}" aria-label="${esc(titre)}">` : "") +
-    `<p class="erreur"></p><div class="rang fin"><button value="non" type="button" data-non>Annuler</button><button class="principal${/^(Supprimer|Refuser|Désactiver|Retirer|Réinitialiser)/.test(ok) ? " danger" : ""}">${esc(ok)}</button></div></form>`;
+    `<p class="erreur"></p><div class="rang fin"><button value="non" type="button" data-non>${esc(non)}</button><button class="principal${/^(Supprimer|Refuser|Désactiver|Retirer|Réinitialiser)/.test(ok) ? " danger" : ""}">${esc(ok)}</button></div></form>`;
   return new Promise(resoudre => {
     const finir = v => { d.close(); resoudre(v); };
     $("[data-non]", d).onclick = () => finir(null);
@@ -52,4 +69,9 @@ function demander({ titre, texte = "", champ = null, valeur = "", ok = "Valider"
     };
     d.showModal();
   });
+}
+
+async function signalement() {
+  const motif = await demander({ titre: "Signaler", texte: "Le contenu sera masqué tout de suite, jusqu'à ce que son auteur le corrige.", champ: "text", ok: "Signaler" });
+  return motif ? { par: Store.moi, motif, date: Date.now() } : null;
 }

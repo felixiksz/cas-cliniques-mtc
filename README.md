@@ -33,7 +33,7 @@ sont fermées jusqu'à la base en ligne (`Invitations.ouvertes`).
 
 ## Menu, recherche, comparaison, contact
 
-Menu : Cas, Syndromes, Formulaires (sous-menu : champs partagés), Membres (sous-menu : groupes, mon profil et mon style).
+Menu : Cas, Formulaires (sous-menu : champs partagés), Membres (sous-menu : groupes, mon profil et mon style).
 La loupe, la comparaison et l'enveloppe forment une petite barre discrète, fixée en bas à droite de toutes les pages.
 La loupe cherche dans tout ce que le membre a le droit de voir ; l'enveloppe écrit à la développeuse, qui lit les messages
 au même endroit, sans adresse publiée. Le comparateur a deux places par membre : « Comparer » sur un cas remplit la place
@@ -43,25 +43,37 @@ libre, sinon remplace le cas choisi depuis le plus longtemps. Version : 1.1 bêt
 
 Sous la barre de la loupe, un volet replié (`js/recherche.js`) : correspondance (tous les mots, au moins un, expression
 exacte), mots à exclure, une seule rubrique des cas, types de résultats ; puis salon, personne, date de dépôt, âge,
-formulaire, commentaires, statut, genre, pièces jointes, mouvement et syndrome du diagnostic. Un critère sur les cas
-limite les résultats aux cas et commentaires. Un cas protégé non ouvert ou un diagnostic encore masqué ne répond à aucun
-critère qui porte dessus, et la page dit combien de cas sont ainsi écartés.
+formulaire, commentaires, statut, genre, pièces jointes. Un critère sur les cas
+limite les résultats aux cas et commentaires. Un cas protégé non ouvert ne répond à aucun
+critère qui porte sur son contenu, et la page dit combien de cas sont ainsi écartés.
 
-## Syndromes
+## Boutons et icônes
 
-La liste se filtre par cases à cocher (`js/facettes.js`) : catégorie, organe, substance et facteur en cause ; niveau, couche
-et foyer pour l'origine externe ; canal, type de canal et vaisseau pour l'origine interne ou mixte. Les résultats sont
-rangés sous ces deux origines (les fiches d'organe classées « syndromes externes » vont avec les externes). Les cases
-viennent du classement des fiches ou de leur nom ; les facteurs que le nom ne dit pas sont listés dans
-`outils/exporter_syndromes.py` (`FACTEURS_EN_PLUS`). Pas de filtres yīn/yáng ni vide/plénitude.
-Les fiches des vaisseaux extraordinaires donnent leur point d'ouverture et leur point couplé, seule indication de
-traitement des fiches. Chaque canal a trois fiches (principal, luò, tendineux). Le canal distinct n'est pas exporté pour l'instant (voir
-`outils/exporter_syndromes.py`) ; quelques mécanismes des canaux principaux en citent encore le trajet.
+Les boutons n'ont qu'un contour ; seule l'action principale est en aplat. Les actions répétées sont des icônes dessinées
+dans `js/outils.js` (`ICONES`), nommées au survol et expliquées derrière un « ? ». Sur un champ, l'icône de commentaire
+est pâle tant qu'il n'y en a pas ; ensuite elle porte leur nombre, et un appui les montre sur place.
+
+## Archivage et place
+
+L'auteur archive un cas dans un seul fichier HTML (`js/archive.js`) : textes, photos et notes vocales, imprimable en PDF
+(sans les sons). Il peut ensuite retirer de la plateforme les pièces contenues dans le fichier ; les textes restent.
+
+Règle retenue pour la base en ligne, pas encore programmée : les textes restent ; une jauge montre la place occupée ; à
+70 %, les auteurs des cas clos ou inactifs depuis 12 mois sont prévenus et ont 60 jours pour archiver ; passé ce délai,
+photos et vocaux sont effacés en commençant par les plus anciens, seulement jusqu'à repasser sous 70 %. La règle est
+annoncée à l'inscription.
+
+## Diagnostic masqué
+
+L'auteur peut cocher « Masquer diagnostic et traitement » : chaque lecteur propose son hypothèse avant de les voir. Le cas
+d'exemple se comporte ainsi même pour qui l'a sous son profil, avec un bouton « Masquer à nouveau ».
+
+Il n'y a pas de module de syndromes : le diagnostic s'écrit dans les champs des formulaires.
 
 ## Apparence
 
 Chaque membre choisit sa palette et ses caractères (`js/profil.js`) ; par défaut Encre et mandarine, Young Serif et Onest. Quinze palettes, dont quatre toujours sombres, tirées des planches de couleurs choisies pour le projet. Chacune peut être inversée (le fond prend la couleur vive).
-Ce qui se clique a du relief (bordure et ombre dessous) ; ce qui informe est à plat. Les explications sont repliées derrière
+Ce qui informe est à plat. Les explications sont repliées derrière
 des « ? ». Couleurs fixes pour les statuts ; pastilles des cinq mouvements. Les titres sont en Young Serif ou en Tomorrow,
 au choix. Aucune des deux n'a les troisièmes tons du pinyin : `fonts/pinyin-titres.woff2` et `fonts/pinyin-tomorrow.woff2`
 les ajoutent, assemblés avec leurs propres dessins. Les polices sont pour l'essai chargées depuis
@@ -73,9 +85,7 @@ Google Fonts : elles devront être copiées dans le projet avant la mise en lign
 |---|---|
 | `js/` | l'application (aucune étape de construction) |
 | `donnees/modeles.json` | les formulaires de saisie, leurs champs, la personne propriétaire et les groupes liés |
-| `donnees/vaisseaux.json` | les fiches des vaisseaux extraordinaires |
-| `donnees/syndromes.json` | produit par `python outils/exporter_syndromes.py` |
-| `outils/` | export des syndromes depuis l'Assistant (lecture seule) |
+| `outils/` | fabrication des polices d'appoint du pinyin |
 
 `donnees/` et `outils/` contiennent du contenu tiré des cours : ils sont exclus de git et ne doivent jamais
 aller dans un dépôt public. Ils ne sont donc sauvegardés que sur cet ordinateur.

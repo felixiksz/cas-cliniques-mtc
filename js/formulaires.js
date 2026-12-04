@@ -37,10 +37,10 @@ function pageUnFormulaire(page, id) {
     page.innerHTML = retour + `<h2>Modifier le formulaire ${bulle("Les séances déjà saisies gardent leurs rubriques.")}</h2><p class="meta">${esc(aQui(m))}${esc(modification(m))}</p>` +
       `<div class="carte"><label>Nom<input name="nom" value="${esc(etat.nom)}"></label><label>Quand l'utiliser<textarea name="quand" rows="2">${esc(etat.quand)}</textarea></label></div>` +
       etat.blocs.map((b, i) => `<div class="carte"><label>Rubrique<input data-nom="${i}" value="${esc(b.nom)}"></label>` +
-        `<div class="rang"><label class="case"><input type="checkbox" data-masque="${i}"${b.masquable ? " checked" : ""}> Masquable</label><span class="rang pousse">${fleches("bloc", i, 0, etat.blocs.length, "la rubrique " + b.nom)}<button type="button" class="danger" data-a="oterbloc" data-i="${i}">Retirer la rubrique</button></span></div>` +
+        `<div class="rang"><label class="case"><input type="checkbox" data-masque="${i}"${b.masquable ? " checked" : ""}> Masquable</label><span class="rang pousse">${fleches("bloc", i, 0, etat.blocs.length, "la rubrique " + b.nom)}${boutonIco("supprimer", "Retirer la rubrique", `data-a="oterbloc" data-i="${i}"`, "danger")}</span></div>` +
         b.champs.map((c, j) => {
           const d = Modeles.def(c);
-          return `<div class="ligne-champ"><div class="rang entre"><span>${Mouvements.champ(c)}<strong>${esc(d.nom)}</strong> <small>${TYPES[d.type]}</small></span><span class="rang">${fleches("champ", i, j, b.champs.length, d.nom)}<button type="button" class="danger" data-a="oter" data-i="${i}" data-j="${j}">Retirer</button></span></div>` +
+          return `<div class="ligne-champ"><div class="rang entre"><span>${Mouvements.champ(c)}<strong>${esc(d.nom)}</strong> <small>${TYPES[d.type]}</small></span><span class="rang">${fleches("champ", i, j, b.champs.length, d.nom)}${boutonIco("retirer", "Retirer le champ", `data-a="oter" data-i="${i}" data-j="${j}"`)}</span></div>` +
             `<details data-champ="${esc(c)}"${ouverts.has(c) ? " open" : ""}><summary>Consigne</summary><textarea data-consigne="${esc(c)}" rows="2" aria-label="Consigne : ${esc(d.nom)}">${esc(consigne(c))}</textarea></details></div>`;
         }).join("") + `<button type="button" class="ajout" data-a="ajouter" data-i="${i}">+ Ajouter un champ</button></div>`).join("") +
       `<p><button type="button" class="ajout" data-a="nouveaubloc">+ Ajouter une rubrique</button></p><p class="erreur"></p>` +

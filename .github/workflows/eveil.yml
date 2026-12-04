@@ -13,8 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # l'adresse du projet et sa clé « publishable », faites pour être publiques ; jamais la clé secrète
-      URL: ""
-      CLE: ""
+      URL: "https://yfscarbdpvbeqadloqbt.supabase.co"
+      CLE: "sb_publishable_KL-uEy671IawQlzA5Ko1yQ_neFoso4A"
     steps:
       - name: Une lecture dans la base
         run: |
