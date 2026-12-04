@@ -1,0 +1,79 @@
+"use strict";
+/* Deux cas d'essai inventés autour d'un même syndrome (dysharmonie entre le Foie et la Rate), un par formulaire. Ils ne
+   sont posés que là où ces deux formulaires existent (membres connectés, ou ordinateur qui a donnees/), et une seule
+   fois : supprimés, ils ne reviennent pas. */
+const Essais = {
+  FORMULAIRES: ["m1", "cinq"],
+
+  poser() {
+    const db = Store.db;
+    if (db.essais || !this.FORMULAIRES.every(id => Modeles.origine(id))) return;
+    this.retirerAncien();
+    db.cas.push(...this.cas(Store.moi));
+    db.essais = true;
+    Store.sauver();
+  },
+
+  /* l'ancien exemple (insomnie) disparaît s'il n'a pas servi ; autrement il reste, à supprimer à la main */
+  retirerAncien() {
+    const i = Store.db.cas.findIndex(c => c.id === "exemple"), c = Store.db.cas[i], t = c && c.contenu;
+    if (t && c.activite - c.date === 3600e3 && !Object.keys(t.hypotheses).length && t.seances.length === 2 && t.commentaires.length === 1) Store.db.cas.splice(i, 1);
+  },
+
+  cas(moi) {
+    const h = 3600e3, m = Date.now();
+    const seance = (id, delai, modele, champs) => ({ id, delai, modele, plan: Modeles.copie(Modeles.actuel(Modeles.origine(modele)).blocs), champs, ajouts: [], medias: [] });
+    const cas = (id, age, fiche, contenu) => ({ id, essai: true, auteur: moi, date: m - age - h, ...fiche, visibilite: { tous: true, membres: [], groupes: [] }, protege: null,
+      nb: contenu.commentaires.length, activite: m - age, activitePar: moi, vus: { [moi]: m }, contenu: { synthese: "", hypotheses: {}, masque: true, ...contenu } });
+
+    return [
+      cas("essai-suivi-simple", h, { titre: "Ventre ballonné et transit irrégulier sous tension (essai)", sexe: "Femme", age: "30-34 ans", statut: "suivi" }, {
+        motif: "Ballonnements et alternance de constipation et de selles molles depuis un an, plus marqués les semaines chargées.",
+        question: "Les douleurs d'avant les règles et les troubles du ventre relèvent-ils pour vous d'un même déséquilibre ?",
+        terrain: { mode_de_vie: "Travail sur écran avec des échéances serrées, repas pris vite, marche une fois par semaine.", consommation: "Pas de tabac. Un ou deux verres le week-end. Quatre cafés par jour.",
+          traitements: "Aucun.", antecedents: "Rien de notable ; examens digestifs sans anomalie.", alimentation: "Beaucoup de crudités et de laitages, petit-déjeuner souvent sauté.", grossesses: "Aucune." },
+        seances: [
+          seance("s1", "", "m1", {
+            histoire: "Début lors d'une prise de poste. Gêne d'abord occasionnelle, presque quotidienne depuis six mois.",
+            symptomes: "Soupirs fréquents, sensation de nœud sous le sternum, fatigue après les repas.", intensite: "7",
+            constitution: "Mince, épaules tendues.", pouls: "En corde, plus faible au guān droit.", langue: "Pâle, empreintes de dents, bords légèrement rouges, enduit blanc et mince.",
+            abdomen: "Tendu sous les côtes, mou et sensible autour de l'ombilic.",
+            digestion: "Peu d'appétit, vite rassasiée, ballonnements après les repas, borborygmes.", soif: "Peu de soif ; bouche un peu amère les jours de contrariété.",
+            selles: "Deux jours sans selles, puis selles molles. La douleur cède après la selle.", urines: "Claires, sans particularité.",
+            emotions: "Irritation contenue, rumine après les réunions, humeur changeante.", sommeil: "Endormissement difficile les soirs de tension, correct sinon.",
+            menstruations: "Cycle de 26 à 35 jours, seins tendus et douleur du bas-ventre avant les règles, quelques petits caillots.",
+            vertiges: "Vertiges brefs en se levant vite.", muscles: "Membres lourds en début d'après-midi, bleus faciles.",
+            bois: "Qì entravé : soupirs, nœud sous le sternum, règles précédées de douleur.", terre: "Rate affaiblie : fatigue après les repas, selles molles, empreintes de dents.",
+            diagnostic: "Dysharmonie entre le Foie et la Rate : stagnation du qì du Foie sur un vide de qì de la Rate.",
+            principe: "Faire circuler le qì du Foie, tonifier la Rate, harmoniser les deux.", canaux: "Zú juéyīn et zú tàiyīn, avec le zú yángmíng pour soutenir la Terre.",
+            points: "F3, F13, E36, Rt6, VB34, EC6.", prescription: "Base envisagée : Xiāo Yáo Sǎn.", dietetique: "Repas chauds à heures régulières ; moins de crudités, de laitages et de café.",
+            conseils: "Vingt minutes de marche par jour, étirement des flancs, quelques respirations lentes avant de manger.",
+            prochaine: "Revoir le transit, la douleur d'avant les règles et le sommeil." }),
+          seance("s2", "deux semaines après", "m1", {
+            histoire: "Ballonnements moins fréquents ; une semaine difficile a ramené la constipation.", intensite: "4",
+            pouls: "Toujours en corde, moins tendu.", langue: "Inchangée.", digestion: "Appétit un peu meilleur, ballonnements deux ou trois fois dans la semaine.",
+            selles: "Plus régulières, molles une fois sur trois.", emotions: "Soupire moins, se dit moins à fleur de peau.", sommeil: "Endormissement plus facile.",
+            menstruations: "Règles arrivées à 29 jours, douleur moindre, sans caillots.",
+            diagnostic: "Même tableau ; le qì du Foie circule mieux, la Rate reste à soutenir.", principe: "Poursuivre, en insistant sur la tonification de la Rate.",
+            points: "F3, E36, Rt3, Rt6, VB34." })],
+        commentaires: [{ id: "m1", auteur: moi, date: m - h, cible: "s1.langue", texte: "La rougeur des bords est discrète, visible surtout à la lumière du jour.", medias: [] }] }),
+
+      cas("essai-cinq-mouvements", 2 * h, { titre: "Douleurs au ventre et diarrhée avant les examens (essai)", sexe: "Homme", age: "18-24 ans", statut: "avis" }, {
+        motif: "Douleurs abdominales suivies de diarrhée avant les oraux et à chaque contrariété, depuis six mois.",
+        question: "Qu'est-ce qui s'est installé en premier selon vous : la fragilité du transit ou la réaction à la tension ?",
+        terrain: { mode_de_vie: "Études, travail tard le soir, course à pied abandonnée depuis les révisions.", consommation: "Boissons énergisantes pendant les révisions. Pas de tabac.",
+          traitements: "Un antispasmodique à la demande.", antecedents: "Gastro-entérite il y a deux ans, transit fragile depuis.", alimentation: "Déjeuner souvent sauté, repas froids pris tard." },
+        seances: [
+          seance("s1", "", "cinq", {
+            intensite: "6", signes_generaux: "Fatigue, somnolence après les repas, léger amaigrissement.",
+            bois: "Irritable, soupire beaucoup, tension dans les flancs, mâchoires serrées.", feu: "Sommeil agité la veille des examens, rares palpitations.",
+            terre: "Peu d'appétit, borborygmes, douleur autour de l'ombilic puis selles molles avec des aliments mal digérés ; soulagé après la selle.",
+            metal: "Voix basse, s'enrhume un peu plus qu'avant.", eau: "Rien de marquant ; pas de douleur lombaire.", canal: "Tension à la face latérale des jambes, sur le trajet du zú shàoyáng.",
+            pouls: "En corde à gauche, mou et faible au guān droit.", teint: "Pâle, un peu verdâtre autour de la bouche.", langue: "Pâle, légèrement gonflée, empreintes de dents, enduit blanc et mince.",
+            diagnostic: "Dysharmonie entre le Foie et la Rate : le Bois envahit une Terre déjà affaiblie.",
+            principe: "Apaiser le Foie, fortifier la Rate, arrêter la diarrhée.", canaux: "Zú juéyīn, zú tàiyīn et zú yángmíng.", points: "F3, F13, E25, E36, Rt3, VB34.",
+            prescription: "Base envisagée : Tòng Xiè Yào Fāng.", dietetique: "Reprendre un déjeuner chaud et cuit ; arrêter les boissons énergisantes, limiter le cru et le glacé.",
+            conseils: "Pauses de marche entre deux séances de révision, respiration abdominale avant les oraux.", reprise_rdv: "Oui" })],
+        commentaires: [] })];
+  }
+};

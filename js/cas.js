@@ -5,8 +5,9 @@ const peutVoir = c => c.auteur === Store.moi || c.visibilite.tous || c.visibilit
 const casVisibles = () => Store.db.cas.filter(c => peutVoir(c) && (!c.signale || c.auteur === Store.moi));
 const contenuDe = c => c.protege ? (Secret.ouverts.get(c.id) || {}).contenu : c.contenu;
 const cleDe = c => c.protege ? Secret.ouverts.get(c.id).cle : null;
-/* le cas d'exemple se lit comme le cas d'un autre, pour qu'on puisse y essayer le masquage */
-const revele = (c, t) => !t.masque || (c.auteur === Store.moi && c.id !== "exemple") || !!t.hypotheses[Store.moi];
+/* un cas d'essai se lit comme le cas d'un autre, même par qui l'a sous son nom, pour qu'on puisse y essayer le masquage */
+const estEssai = c => c.essai || c.id === "exemple";
+const revele = (c, t) => !t.masque || (c.auteur === Store.moi && !estEssai(c)) || !!t.hypotheses[Store.moi];
 async function sauverCas(c) {
   if (c.protege) { const o = Secret.ouverts.get(c.id); c.chiffre = await Secret.chiffrer(o.cle, o.contenu); }
   Store.sauver();
@@ -133,9 +134,9 @@ function pageDetail(page, id) {
     (vues.length > 1 ? `<div class="rang puces" role="group" aria-label="Affichage des séances"><button type="button" data-vue="cote">Évolution</button><button type="button" data-vue="une">Séance par séance</button></div>` : "") +
     `<div id="seances"></div>` +
     (auteur ? `<p><a class="bouton ajout" href="#/cas/${c.id}/seance">+ Ajouter une séance</a></p>` : "") +
-    (!ouvert ? `<form class="carte question" id="hypothese"><h3>Ton avis avant de voir le diagnostic</h3><p class="aide">${c.id === "exemple" ? "Propose ton diagnostic et ton traitement, comme le ferait un autre membre : ceux du cas s'affichent ensuite." : `Propose ton diagnostic et ton traitement : ceux de ${esc(Store.nom(c.auteur))} s'affichent ensuite.`}</p><textarea name="t" rows="4" placeholder="Ton diagnostic, ton raisonnement, ton traitement" aria-label="Ton avis"></textarea><p class="erreur"></p><button class="principal">Donner mon avis et voir</button></form>` :
+    (!ouvert ? `<form class="carte question" id="hypothese"><h3>Ton avis avant de voir le diagnostic</h3><p class="aide">${estEssai(c) ? "Propose ton diagnostic et ton traitement, comme le ferait un autre membre : ceux du cas s'affichent ensuite." : `Propose ton diagnostic et ton traitement : ceux de ${esc(Store.nom(c.auteur))} s'affichent ensuite.`}</p><textarea name="t" rows="4" placeholder="Ton diagnostic, ton raisonnement, ton traitement" aria-label="Ton avis"></textarea><p class="erreur"></p><button class="principal">Donner mon avis et voir</button></form>` :
       Object.keys(t.hypotheses).length ? `<div class="carte"><h3>Hypothèses du groupe</h3>${Object.entries(t.hypotheses).map(([qui, h]) => `<p><strong>${esc(Store.nom(qui))}</strong> : ${paragraphe(h.texte)}</p>`).join("")}` +
-        (c.id === "exemple" && t.hypotheses[moi] ? `<button type="button" id="remasquer">Masquer à nouveau</button>` : "") + `</div>` : "") +
+        (estEssai(c) && t.hypotheses[moi] ? `<button type="button" id="remasquer">Masquer à nouveau</button>` : "") + `</div>` : "") +
     `<h3>Commentaires</h3>${commentaires || `<p class="aide">Pas encore de commentaire.</p>`}` +
     `<form class="carte" id="commenter"><select name="cible" aria-label="Rubrique visée">${cibles.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select><textarea name="t" rows="3" placeholder="Ton commentaire" aria-label="Ton commentaire"></textarea><div id="cpieces"></div><p class="erreur"></p><button class="principal">Publier</button></form></div></div>`;
 

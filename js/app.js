@@ -108,6 +108,7 @@ Style.habiller();
   Store.charger(Modeles.proprietaire || { id: "invite", nom: "Invité" });
   Store.completer(Modeles);
   await Base.demarrer();
+  if (!Base.ouverte) Essais.poser();
   Style.reprendre();
   window.addEventListener("hashchange", async () => {
     /* en changeant de page, on redemande à la base ce qui a pu bouger */

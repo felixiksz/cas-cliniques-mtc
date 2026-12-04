@@ -1,7 +1,8 @@
 # Cas cliniques (prototype)
 
 Partage de cas cliniques pour un groupe de mentorat. Les comptes, les invitations et les groupes vivent dans une base en
-ligne ; les cas restent pour l'instant dans le navigateur (un seul cas, inventé, sert d'exemple).
+ligne ; les cas restent pour l'instant dans le navigateur. Deux cas d'essai inventés (`js/essais.js`), l'un avec « Suivi
+simple », l'autre avec « Cinq mouvements », apparaissent une fois ces formulaires disponibles.
 
 ## Lancer
 
@@ -67,8 +68,8 @@ annoncée à l'inscription.
 
 ## Diagnostic masqué
 
-L'auteur peut cocher « Masquer diagnostic et traitement » : chaque lecteur propose son hypothèse avant de les voir. Le cas
-d'exemple se comporte ainsi même pour qui l'a sous son profil, avec un bouton « Masquer à nouveau ».
+L'auteur peut cocher « Masquer diagnostic et traitement » : chaque lecteur propose son hypothèse avant de les voir. Les cas
+d'essai se comportent ainsi même pour qui les a sous son profil, avec un bouton « Masquer à nouveau ».
 
 Il n'y a pas de module de syndromes : le diagnostic s'écrit dans les champs des formulaires.
 

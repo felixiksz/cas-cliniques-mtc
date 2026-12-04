@@ -105,18 +105,8 @@ const Medias = {
   vider() { return this.tx("readwrite", s => s.clear()); }
 };
 
-/* un seul cas inventé, en exemple, au nom de la personne qui ouvre la plateforme (ou d'un profil « Invité ») */
+/* un appareil neuf : la personne qui ouvre la plateforme (ou un profil « Invité »), sans cas ; ceux d'essai viennent
+   avec les formulaires (essais.js) */
 function demonstration(qui) {
-  const h = 3600e3, m = Date.now();
-  const seance = (id, delai, champs) => ({ id, delai, modele: "libre", plan: Modeles.copie(SECOURS.modeles[0].blocs), champs, ajouts: [], medias: [] });
-  const exemple = { id: "exemple", auteur: qui.id, date: m - 2 * h, titre: "Insomnie avec réveils à 3 h (exemple)", sexe: "Femme", age: "45-49 ans", statut: "avis",
-    visibilite: { tous: true, membres: [], groupes: [] }, protege: null, nb: 1, activite: m - h, activitePar: qui.id, vus: { [qui.id]: m },
-    contenu: { motif: "Réveils à 3 h depuis six mois.", question: "Le traitement aide à l'endormissement mais pas aux réveils. Que changeriez-vous ?", synthese: "", hypotheses: {}, masque: true,
-      terrain: { mode_de_vie: "Travail de bureau, couchée vers minuit, peu d'activité.", consommation: "Pas de tabac. Un verre de vin le soir. Trois cafés par jour.", traitements: "Aucun traitement en cours.", antecedents: "Migraines dans la jeunesse." },
-      seances: [
-        seance("s1", "", { notes: "Endormissement long, réveil à 3 h. Bouche sèche, irritabilité, bouffées de chaleur.", pouls: "Fin, en corde.", langue: "Rouge, peu d'enduit.",
-          diagnostic: "Vide de yīn du Foie avec montée du yáng.", principe: "Nourrir le yīn, abaisser le yáng. Points : F3, Rn3, Rt6, C7." }),
-        seance("s2", "une semaine après", { notes: "Endormissement plus facile, réveils inchangés." })],
-      commentaires: [{ id: "m1", auteur: qui.id, date: m - h, cible: "s1.langue", texte: "La pointe est plus rouge que le reste.", medias: [] }] } };
-  return { moi: qui.id, champs: [], membres: [{ ...qui }], groupes: [], cas: [exemple] };
+  return { moi: qui.id, champs: [], membres: [{ ...qui }], groupes: [], cas: [] };
 }

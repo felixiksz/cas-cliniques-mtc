@@ -107,6 +107,7 @@ const Base = {
     db.invitations = Object.fromEntries(t.invitations.map(i => [i.jeton, { par: ici(i.par), groupe: i.groupe, date: Date.parse(i.cree), fin: Date.parse(i.expire), coupe: i.coupe }]));
     this.poserFormulaires(formulaires.map(f => ({ id: f.id, origine: f.origine, version: f.version, groupe: f.groupe, auteur: f.auteur && ici(f.auteur),
       modifiePar: f.modifie_par && ici(f.modifie_par), date: f.modifie && Date.parse(f.modifie) })));
+    if (moi.actif) Essais.poser();
     Store.sauver();
   },
 
