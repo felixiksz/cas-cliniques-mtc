@@ -16,14 +16,27 @@ const SECOURS = {
 /* Un formulaire appartient à un groupe (ses membres l'utilisent et le modifient) ou à une personne (tout le monde l'utilise,
    elle seule le modifie). Les modifications sont enregistrées à part : on peut toujours revenir à la version d'origine. */
 const Modeles = {
-  liste: [], fixes: new Map(), terrain: [], communs: {}, proprietaire: null, groupes: [],
+  liste: [], fixes: new Map(), terrain: [], communs: {}, proprietaire: null, groupes: [], fichier: null,
   async charger() {
     let d;
     try { const r = await fetch("donnees/modeles.json"); if (!r.ok) throw new Error(r.status); d = await r.json(); }
     catch (e) { d = SECOURS; }
-    this.fixes = new Map(Object.entries(d.champs).map(([id, c]) => [id, { id, type: "long", aide: "", options: [], ...c }]));
-    this.terrain = d.terrain; this.communs = d.communs || {}; this.liste = d.modeles;
+    this.fichier = d;
+    this.composer();
+  },
+  /* les formulaires de ce que contient l'appareil, complétés par ceux de la base, que seuls les membres reçoivent */
+  composer(enLigne = []) {
+    const d = this.fichier, definir = champs => Object.entries(champs || {}).forEach(([id, c]) => this.fixes.set(id, { type: "long", aide: "", options: [], ...c, id }));
+    this.fixes = new Map(); definir(d.champs);
+    this.terrain = [...d.terrain]; this.communs = d.communs || {}; this.liste = [...d.modeles];
     this.proprietaire = d.proprietaire || null; this.groupes = d.groupes || [];
+    for (const f of enLigne) {
+      const o = f.origine, m = { id: f.id, nom: o.nom, quand: o.quand || "", blocs: o.blocs, auteur: f.auteur, groupe: f.groupe, enLigne: true };
+      definir(o.champs); definir((f.version || {}).champs);
+      for (const k of o.terrain || []) if (!this.terrain.includes(k)) this.terrain.push(k);
+      const i = this.liste.findIndex(x => x.id === f.id), libre = this.liste.findIndex(x => x.id === "libre");
+      if (i >= 0) this.liste[i] = m; else this.liste.splice(libre < 0 ? this.liste.length : libre, 0, m);
+    }
   },
   origine(id) { return this.liste.find(m => m.id === id); },
   copie: blocs => blocs.map(b => ({ id: b.id, nom: b.nom, masquable: !!b.masquable, champs: [...b.champs] })),

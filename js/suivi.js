@@ -82,26 +82,25 @@ function htmlTerrainDetache(c, t, boutonCommenter) {
   }).join("")}</dl></div>` : "";
 }
 
-/* une colonne par séance, une ligne par champ */
+/* l'évolution : une rubrique après l'autre, chaque champ avec sa valeur à chaque séance. En colonnes quand la place le
+   permet, les unes sous les autres sur un téléphone ; la page seule défile. */
 function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert }) {
   const diagnostic = v => {
     const d = valeurDe(v, "diagnostic");
     if (d) return `<span class="diag" title="${esc(d)}">${esc(d)}</span>`;
     return !ouvert && v.s.champs.diagnostic ? `<button type="button" class="discret" data-avis>Diagnostic masqué : donner mon avis</button>` : `<small>Diagnostic non renseigné</small>`;
   };
-  const n = vues.length;
-  const tete = vues.map(v => `<th scope="col"><span class="rang entre"><span>Séance ${v.n}</span>${v.cachee ? "" : boutonSeance(v.s)}</span>` +
-    (v.s.delai && !v.cachee ? `<small>${esc(v.s.delai)}</small>` : "") +
+  const num = v => `<span class="num">S${v.n}</span>`;
+  const tete = vues.map(v => `<div class="evo-seance"><div class="rang entre"><strong>Séance ${v.n}${v.s.delai && !v.cachee ? ` <small>${esc(v.s.delai)}</small>` : ""}</strong>${v.cachee ? "" : boutonSeance(v.s)}</div>` +
     (v.cachee ? `<small>Signalée, en attente de correction</small>` : diagnostic(v)) +
-    (v.s.signale && !v.cachee ? `<span class="alerte">Signalée : ${esc(v.s.signale.motif)}. Modifie-la pour la remettre en ligne.</span>` : "") + `</th>`).join("");
-  const corps = lignesCommunes(vues).map(b => {
-    const soin = b.id === "traitement" || b.id === "pharma" ? " soin" : "";
-    return `<tr class="bloc${soin}"><th colspan="${n + 1}" scope="colgroup"><span>${esc(b.nom)}</span></th></tr>` + b.champs.map(k => {
-      const d = Modeles.def(k);
-      return `<tr class="${soin.trim()}"><th scope="row">${Mouvements.champ(k)}${esc(d.nom)}${Epingles.bouton(c, t, k, d.nom)}</th>` +
-        vues.map((v, i) => valeurDe(v, k) ? `<td>${Champ.afficher(d, valeurDe(v, k))}${ecart(vues, i, k)}${boutonCommenter(`${v.s.id}.${k}`)}</td>` : `<td class="vide">—</td>`).join("") + `</tr>`;
-    }).join("");
-  }).join("");
-  const pieces = vues.some(v => !v.cachee && v.s.medias.length) ? `<tr class="bloc"><th colspan="${n + 1}" scope="colgroup"><span>Photos et notes vocales</span></th></tr><tr><th scope="row"></th>${vues.map(v => `<td>${v.cachee ? "" : htmlPieces(v.s.medias)}</td>`).join("")}</tr>` : "";
-  return `<div class="tableau"><table class="compare" style="--seances:${n}"><colgroup><col class="noms">${"<col>".repeat(n)}</colgroup><thead><tr><th scope="col">Champ ${bulle("Le traitement est en tête : sa réponse se lit dans les colonnes qui suivent.")}</th>${tete}</tr></thead><tbody>${corps}${pieces}</tbody></table></div>`;
+    (v.s.signale && !v.cachee ? `<span class="alerte">Signalée : ${esc(v.s.signale.motif)}. Modifie-la pour la remettre en ligne.</span>` : "") + `</div>`).join("");
+  const rangee = (nom, cellules) => `<div class="evo-champ"><div class="evo-nom">${nom}</div>${cellules}</div>`;
+  const cellule = (v, contenu, action = "") => contenu ? `<div class="evo-val">${num(v)}<div class="texte">${contenu}</div>${action}</div>` : `<div class="evo-val vide">${num(v)}<div class="texte">—</div></div>`;
+  const corps = lignesCommunes(vues).map(b => `<section class="evo-bloc${b.id === "traitement" || b.id === "pharma" ? " soin" : ""}"><h3>${esc(b.nom)}</h3>` + b.champs.map(k => {
+    const d = Modeles.def(k);
+    return rangee(`<span>${Mouvements.champ(k)}${esc(d.nom)}</span>${Epingles.bouton(c, t, k, d.nom)}`,
+      vues.map((v, i) => cellule(v, valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k)) + ecart(vues, i, k) : "", valeurDe(v, k) ? boutonCommenter(`${v.s.id}.${k}`) : "")).join(""));
+  }).join("") + `</section>`).join("");
+  const pieces = vues.some(v => !v.cachee && v.s.medias.length) ? `<section class="evo-bloc"><h3>Photos et notes vocales</h3>${rangee("", vues.map(v => cellule(v, v.cachee || !v.s.medias.length ? "" : htmlPieces(v.s.medias))).join(""))}</section>` : "";
+  return `<div class="evolution${vues.length > 4 ? " nombreuses" : ""}" style="--seances:${vues.length}"><div class="evo-tete"><div class="evo-coin">${bulle("Le traitement est en tête : sa réponse se lit dans les séances qui suivent.")}</div>${tete}</div>${corps}${pieces}</div>`;
 }

@@ -119,14 +119,17 @@ html[data-theme] {
 
 /* ---------- caractères en place ---------- */
 html[data-theme] body { font-family: var(--f-texte); }
-html[data-theme] h1, html[data-theme] h2, html[data-theme] h3, html[data-theme] .epingle summary { font-family: var(--f-titre); font-weight: 400; }
+html[data-theme] h1, html[data-theme] h2, html[data-theme] h3, html[data-theme] .epingle summary, html[data-theme] .rubrique { font-family: var(--f-titre); font-weight: 400; }
+html[data-theme] .rubrique { font-size: 1.05rem; color: var(--encre); }
+html[data-theme] .evo-bloc.soin { border-color: var(--pop); }
+html[data-theme] .evo-seance { border-left-color: var(--pop); }
 html[data-theme] h1 { font-size: 1.6rem; color: var(--accent); } html[data-theme] h2 { font-size: 1.35rem; } html[data-theme] h3 { font-size: 1.1rem; }
 html[data-theme] button, html[data-theme] .bouton, html[data-theme] nav, html[data-theme] #sous-menu { font-family: var(--f-ui); }
 html[data-theme] .meta, html[data-theme] small:not(.indice), html[data-theme] .badge, html[data-theme] .version, html[data-theme] .ecart, html[data-theme] .epingle-champ .num { font-family: var(--f-repere); }
 html[data-theme] .meta, html[data-theme] small:not(.indice) { font-size: .8rem; }
 
 /* ---------- formes rondes ---------- */
-html[data-theme] .carte, html[data-theme] .tableau, html[data-theme] .duo { border-radius: 20px; }
+html[data-theme] .carte, html[data-theme] .duo { border-radius: 20px; }
 html[data-theme] .carte { padding: 14px 18px; }
 html[data-theme] dialog { border-radius: 24px; }
 html[data-theme] input, html[data-theme] select { border-radius: 999px; padding-inline: 15px; }
@@ -180,7 +183,6 @@ html[data-theme] #sous-menu a.actif { background: var(--pop); border-color: var(
   html[data-theme] nav { position: sticky; top: 0; z-index: 20; }
   html[data-theme] .dossier > aside { top: calc(var(--haut) + 8px); }
   html[data-theme] .epingle { max-height: calc(100vh - var(--haut) - 16px); }
-  html[data-theme] .tableau { max-height: calc(100vh - var(--haut) - 16px); scroll-margin-top: calc(var(--haut) + 8px); }
   html[data-theme] .duo-tete { top: var(--haut); }
 }
 

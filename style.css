@@ -39,8 +39,8 @@ a.cas { color: inherit; text-decoration: none; } a.cas:hover { border-color: var
 /* page d'un cas : le panneau épinglé reste en haut à gauche, ou en haut sur un petit écran */
 body.large header, body.large .demo, body.large main, body.large #sous-menu { max-width: 1600px; }
 .dossier > aside { position: sticky; top: 0; z-index: 5; }
-.epingle { max-height: 36vh; overflow-y: auto; overscroll-behavior: contain; background: var(--alerte-fond); box-shadow: 0 6px 12px -8px rgba(0,0,0,.45); }
-.epingle summary { font-size: 1.02rem; }
+.epingle { max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; background: var(--alerte-fond); box-shadow: 0 6px 12px -8px rgba(0,0,0,.45); }
+.epingle summary { font-size: 1.02rem; } .epingle summary small { color: inherit; opacity: .8; margin-left: 4px; }
 .epingle dl { font-size: .88rem; }
 /* les icônes d'un champ épinglé se rangent à droite de son titre ; la valeur prend toute la largeur dessous */
 .epingle-champ { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: center; border-top: 1px solid var(--trait); padding: 4px 0 6px; margin-top: 4px; overflow-wrap: anywhere; }
@@ -56,27 +56,50 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
   .dossier > aside { top: 8px; align-self: start; }
   .epingle { max-height: calc(100vh - 16px); }
 }
-/* séances côte à côte */
-.tableau { overflow: auto; max-height: calc(100vh - 16px); border: 1px solid var(--trait); border-radius: 12px; background: var(--carte); margin-bottom: 10px; }
-table.compare { table-layout: fixed; width: 100%; min-width: calc(150px + var(--seances) * 220px); border-collapse: separate; border-spacing: 0; border: 0; }
-.compare col.noms { width: 150px; }
-.compare th, .compare td { border: 0; border-right: 1px solid var(--trait); border-bottom: 1px solid var(--trait); background: var(--carte); }
-.compare thead th { position: sticky; top: 0; z-index: 2; background: var(--fond); }
-.compare thead th small { display: block; }
-.compare thead th .diag { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-weight: 400; font-size: .86rem; line-height: 1.35; margin-top: 3px; }
-.compare thead th .alerte { display: block; margin-top: 4px; font-weight: 400; }
-.compare tbody th[scope=row] { position: sticky; left: 0; z-index: 1; font-size: .86rem; }
-.compare thead th:first-child { left: 0; z-index: 3; }
-.compare tr.bloc th { background: var(--fond); color: var(--doux); }
-.compare tr.bloc th span { position: sticky; left: 8px; }
-.compare tr.soin th, .compare tr.soin td { background: var(--accent-fond); }
-.compare td.vide { color: var(--doux); }
-.compare .medias img { max-height: 200px; }
+/* les séances : l'évolution champ par champ, ou une séance à la fois. La mise en page suit la place disponible */
+.suite { container-type: inline-size; }
+.evolution { margin-bottom: 14px; }
+.evo-tete, .evo-champ { display: grid; grid-template-columns: 160px repeat(var(--seances), minmax(0, 1fr)); }
+.evo-tete { position: sticky; top: var(--haut, 0px); z-index: 4; background: var(--fond); padding: 6px 1px 8px; }
+.evo-coin { padding: 8px 14px; }
+.evo-seance { min-width: 0; padding: 6px 12px; border-left: 3px solid var(--accent); }
+.evo-seance strong small { display: block; }
+.evo-seance .diag { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: .88rem; line-height: 1.4; margin-top: 4px; overflow-wrap: anywhere; }
+.evo-seance .alerte { display: block; margin-top: 4px; }
+.evo-bloc { background: var(--carte); border: 1px solid var(--trait); border-radius: 18px; margin-bottom: 12px; overflow: clip; }
+.evo-bloc > h3 { margin: 0; padding: 11px 14px 9px; border-bottom: 1px solid var(--trait); }
+.evo-bloc.soin { border-width: 2px; border-color: var(--accent); }
+.evo-champ + .evo-champ { border-top: 1px solid var(--trait); }
+.evo-nom { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; padding: 11px 6px 11px 14px; font-size: .82rem; font-weight: 600; line-height: 1.4; color: var(--doux); }
+.evo-val { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 10px 8px 10px 12px; border-left: 1px solid var(--trait); line-height: 1.55; }
+.evo-val > .texte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.evo-val.vide { color: var(--doux); }
+.evo-val > .num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.evo-val .medias img { max-height: 200px; }
 .ecart { display: inline-block; font-size: .76rem; padding: 0 6px; border-radius: 6px; border: 1px solid var(--trait); color: var(--doux); }
-@media (max-width: 759px) {
-  .tableau { max-height: 52vh; }
-  table.compare { min-width: calc(110px + var(--seances) * 190px); }
-  .compare col.noms { width: 110px; }
+.rubrique { margin: 18px 0 0; }
+.fiche > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 2px 14px; padding: 10px 0; border-top: 1px solid var(--trait); }
+.fiche dt { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; align-content: flex-start; margin: 0; font-size: .82rem; color: var(--doux); }
+.fiche dt .actions { display: flex; }
+.fiche dd { line-height: 1.55; overflow-wrap: anywhere; }
+/* plus de quatre séances sur un grand écran : des colonnes de largeur fixe, qui défilent de côté */
+@container (min-width: 621px) {
+  .evolution.nombreuses { overflow-x: auto; }
+  .nombreuses :is(.evo-tete, .evo-champ) { grid-template-columns: 150px repeat(var(--seances), 210px); width: max-content; }
+  .nombreuses .evo-bloc { width: max-content; }
+  .nombreuses .evo-tete { position: static; }
+}
+@container (max-width: 620px) {
+  .evo-tete { display: block; position: static; padding: 0; margin-bottom: 12px; }
+  .evo-coin { display: none; }
+  .evo-seance { margin-bottom: 8px; }
+  .evo-seance strong small { display: inline; margin-left: 4px; }
+  .evo-champ { display: block; padding: 9px 0; }
+  .evo-nom { padding: 0 8px 2px 14px; }
+  .evo-val { border-left: 0; padding: 4px 8px 4px 14px; }
+  .evo-val.vide { display: none; }
+  .evo-val > .num { position: static; width: auto; height: auto; overflow: visible; clip-path: none; flex: 0 0 auto; min-width: 28px; margin-top: 2px; border-radius: 6px; background: var(--accent-fond); color: var(--encre); font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; }
+  .fiche > div { display: block; }
 }
 .retenir { background: var(--bien-fond); }
 .meta, .aide, small { color: var(--doux); font-size: .84rem; font-weight: 400; }
@@ -193,5 +216,4 @@ p.partie { margin: 4px 0; font-size: .76rem; font-weight: 700; color: var(--doux
 .bulle .trace { width: 15px; height: 15px; vertical-align: -3px; }
 .ico .n { position: absolute; top: 0; right: -2px; min-width: 15px; padding: 0 3px; border-radius: 8px; background: var(--pop, var(--accent)); color: var(--sur-pop, var(--carte)); font-size: .64rem; font-weight: 700; line-height: 15px; }
 .actions-cas { margin-bottom: 8px; } .actions-cas > .rang { gap: 2px; } .actions-cas > .bulle { width: 100%; }
-dt .ico, .compare th .ico, .compare td .ico { width: 26px; height: 26px; }
-.compare td .ico { float: right; margin-left: 4px; }
+dt .ico, .evo-nom .ico, .evo-val .ico { width: 26px; height: 26px; }

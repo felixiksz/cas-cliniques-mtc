@@ -77,7 +77,8 @@ function pageCas(page) {
 }
 
 /* ---------- un cas ---------- */
-let epingleOuvert = true, coteACote = true;
+/* sur un téléphone, le panneau épinglé commence replié : il ne prend qu'une ligne */
+let epingleOuvert = matchMedia("(min-width: 760px)").matches, coteACote = true;
 function pageDetail(page, id) {
   const c = Store.cas(id), moi = Store.moi;
   if (!c || !casVisibles().includes(c)) { page.innerHTML = `<p>${c && c.signale && peutVoir(c) ? "Ce cas a été signalé : il est masqué jusqu'à ce que son auteur le corrige." : "Ce cas n'existe pas ou ne t'est pas ouvert."}</p><p><a href="#/cas">Retour aux cas</a></p>`; return; }
@@ -111,7 +112,7 @@ function pageDetail(page, id) {
   const boutonSeance = s => auteur ? lienIco("modifier", "Modifier la séance", `#/cas/${c.id}/seance/${s.id}`) : boutonIco("signaler", "Signaler la séance", `data-signaler-seance="${s.id}"`);
   const uneParUne = () => vues.map(v => {
     if (v.cachee) return `<div class="carte aide">Séance ${v.n} signalée, en attente de correction par son auteur.</div>`;
-    const s = v.s, blocs = v.blocs.map(b => `<h4>${esc(b.nom)}</h4><dl>${b.champs.map(k => { const d = Modeles.def(k); return `<dt>${Mouvements.champ(k)}${esc(d.nom)} ${boutonCommenter(`${s.id}.${k}`)}${Epingles.bouton(c, t, k, d.nom)}</dt><dd>${Champ.afficher(d, s.champs[k])}</dd>`; }).join("")}</dl>`).join("");
+    const s = v.s, blocs = v.blocs.map(b => `<h4 class="rubrique">${esc(b.nom)}</h4><dl class="fiche">${b.champs.map(k => { const d = Modeles.def(k); return `<div><dt><span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="actions">${boutonCommenter(`${s.id}.${k}`)}${Epingles.bouton(c, t, k, d.nom)}</span></dt><dd>${Champ.afficher(d, s.champs[k])}</dd></div>`; }).join("")}</dl>`).join("");
     return `<section class="carte"><div class="rang entre"><h3>Séance ${v.n}${s.delai ? ` <small>${esc(s.delai)}</small>` : ""}</h3>${boutonSeance(s)}</div>` +
       `<p class="meta">Formulaire : ${esc(Modeles.get(s.modele).nom)}</p>` +
       (s.signale ? `<p class="alerte">Séance signalée : ${esc(s.signale.motif)}. Modifie-la pour la remettre en ligne.</p>` : "") + blocs + htmlPieces(s.medias) + `</section>`;
@@ -124,12 +125,12 @@ function pageDetail(page, id) {
       `<div class="rang fin">${m.auteur === moi ? boutonIco("modifier", "Modifier mon commentaire", `data-com="corriger" data-m="${m.id}"`) + boutonIco("supprimer", "Supprimer mon commentaire", `data-com="effacer" data-m="${m.id}"`) : boutonIco("signaler", "Signaler ce commentaire", `data-com="signaler" data-m="${m.id}"`)}</div></div>`).join("");
 
   page.innerHTML = tete +
-    `<div class="dossier"><aside><details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)}</summary><div id="panneau"></div></details></aside><div class="suite">` +
+    `<div class="dossier"><aside><details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)} <small>terrain et repères</small></summary><div id="panneau"></div></details></aside><div class="suite">` +
     `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Archive.note(t) +
     (t.synthese ? `<div class="carte retenir"><h3>Ce qu'on retient</h3><p>${paragraphe(t.synthese)}</p></div>` : "") +
     (t.question ? `<div class="carte question"><h3>Question au groupe</h3><p>${paragraphe(t.question)}</p></div>` : "") +
     `<div class="carte"><h3>Motif de consultation</h3><p>${paragraphe(t.motif)}</p></div><div id="detache"></div>` +
-    (vues.length > 1 ? `<div class="rang puces" role="group" aria-label="Affichage des séances"><button type="button" data-vue="cote">Séances côte à côte</button><button type="button" data-vue="une">Une par une</button></div>` : "") +
+    (vues.length > 1 ? `<div class="rang puces" role="group" aria-label="Affichage des séances"><button type="button" data-vue="cote">Évolution</button><button type="button" data-vue="une">Séance par séance</button></div>` : "") +
     `<div id="seances"></div>` +
     (auteur ? `<p><a class="bouton ajout" href="#/cas/${c.id}/seance">+ Ajouter une séance</a></p>` : "") +
     (!ouvert ? `<form class="carte question" id="hypothese"><h3>Ton avis avant de voir le diagnostic</h3><p class="aide">${c.id === "exemple" ? "Propose ton diagnostic et ton traitement, comme le ferait un autre membre : ceux du cas s'affichent ensuite." : `Propose ton diagnostic et ton traitement : ceux de ${esc(Store.nom(c.auteur))} s'affichent ensuite.`}</p><textarea name="t" rows="4" placeholder="Ton diagnostic, ton raisonnement, ton traitement" aria-label="Ton avis"></textarea><p class="erreur"></p><button class="principal">Donner mon avis et voir</button></form>` :

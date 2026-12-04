@@ -11,6 +11,8 @@ function pageFormulaires(page) {
       `<p class="meta">${esc(aQui(m))}${esc(modification(m))}</p></div>`).join("");
 }
 
+const enregistrerEnLigne = (id, version) => Base.faire(() => Base.table(`formulaires?id=eq.${encodeURIComponent(id)}`, "PATCH", { version }));
+
 function pageUnFormulaire(page, id) {
   const origine = Modeles.origine(id), retour = `<p><a href="#/formulaires">‹ Formulaires</a></p>`;
   if (!origine || !Modeles.accede(origine)) { page.innerHTML = retour + `<p>Ce formulaire n'existe pas ou ne t'est pas ouvert.</p>`; return; }
@@ -59,15 +61,21 @@ function pageUnFormulaire(page, id) {
     else if (a === "ajouter") { const c = await choisirChamp(new Set(etat.blocs.flatMap(x => x.champs))); if (!c) return; b.champs.push(c); }
     else if (a === "origine") {
       if (!await demander({ titre: "Revenir à la version d'origine ?", texte: "Toutes les modifications de ce formulaire seront annulées.", ok: "Revenir" })) return;
-      delete Store.db.formulaires[id]; Store.sauver(); pageUnFormulaire(page, id); return;
+      delete (Store.db.formulaires || {})[id]; Store.sauver();
+      if (origine.enLigne && !await tenter(() => enregistrerEnLigne(id, null))) return;
+      pageUnFormulaire(page, id); return;
     } else if (a === "enregistrer") {
       const erreur = $(".erreur", page);
       if (!etat.nom || etat.blocs.some(x => !x.nom)) { erreur.textContent = "Le formulaire et chaque rubrique doivent avoir un nom."; return; }
       if (!etat.blocs.some(x => x.champs.length)) { erreur.textContent = "Le formulaire n'a aucun champ."; return; }
       const trouves = identifiants([etat.nom, etat.quand, ...etat.blocs.map(x => x.nom), ...Object.values(etat.aides)]);
       if (trouves.length) { erreur.textContent = "À retirer : " + trouves.join(", "); return; }
-      (Store.db.formulaires = Store.db.formulaires || {})[id] = { ...etat, modifiePar: Store.moi, date: Date.now() };
-      Store.sauver(); location.hash = "#/formulaires"; toast("Formulaire enregistré."); return;
+      if (origine.enLigne) {
+        /* la définition des champs voyage avec le formulaire : les autres membres n'ont pas forcément ceux qu'on a créés ici */
+        const champs = Object.fromEntries(etat.blocs.flatMap(x => x.champs).map(c => { const { id: _, signale, auteur, date, retire, ...d } = Modeles.def(c); return [c, d]; }));
+        if (!await tenter(() => enregistrerEnLigne(id, { ...etat, champs }))) return;
+      } else { (Store.db.formulaires = Store.db.formulaires || {})[id] = { ...etat, modifiePar: Store.moi, date: Date.now() }; Store.sauver(); }
+      location.hash = "#/formulaires"; toast("Formulaire enregistré."); return;
     }
     rendre();
   };

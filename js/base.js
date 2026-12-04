@@ -73,20 +73,22 @@ const Base = {
   async demarrer() {
     this.ouverte = localStorage.getItem(this.OUVERTE) === "oui";
     try {
-      if (this.connecte) { this.ouverte = true; await this.rafraichir(); }
+      if (this.connecte) { this.ouverte = true; Modeles.composer(Store.db.formulairesEnLigne || []); await this.rafraichir(); }
       else if (!this.ouverte) this.noterOuverte(await this.rpc("etat") === true);
     } catch (e) { if (this.connecte || e.code === "session") toast(this.message(e)); }
   },
   async rafraichir() {
     this.lu = Date.now();
-    this.appliquer(await this.rpc("tableau"));
+    const [t, formulaires] = await Promise.all([this.rpc("tableau"),
+      this.table("formulaires?select=*&order=rang", "GET").catch(e => { if (e.status === 404) return []; throw e; })]);
+    this.appliquer(t, formulaires);
   },
   /* une action, puis la page repart de ce que dit la base */
   async faire(action) { const r = await action(); await this.rafraichir(); return r; },
 
   /* ce que la base permet de voir prend la forme attendue par le reste du site. Sur l'appareil où tout a commencé, la
      première personne connectée garde son identifiant local : ses cas et ses formulaires restent les siens. */
-  appliquer(t) {
+  appliquer(t, formulaires = []) {
     const s = this.session;
     if (!s) return;
     const moi = t.membres.find(m => m.id === s.uid);
@@ -103,7 +105,18 @@ const Base = {
     if (moi.developpeuse) for (const g of Modeles.groupes) if (!db.groupes.some(x => x.id === g.id)) db.groupes.push({ id: g.id, nom: g.nom, createur: db.moi, membres: [db.moi], aCreer: true });
     db.demandes = t.demandes.map(d => ({ id: d.id, membre: ici(d.membre), groupe: d.groupe, date: Date.parse(d.cree) }));
     db.invitations = Object.fromEntries(t.invitations.map(i => [i.jeton, { par: ici(i.par), groupe: i.groupe, date: Date.parse(i.cree), fin: Date.parse(i.expire), coupe: i.coupe }]));
+    this.poserFormulaires(formulaires.map(f => ({ id: f.id, origine: f.origine, version: f.version, groupe: f.groupe, auteur: f.auteur && ici(f.auteur),
+      modifiePar: f.modifie_par && ici(f.modifie_par), date: f.modifie && Date.parse(f.modifie) })));
     Store.sauver();
+  },
+
+  /* les formulaires reçus sont gardés sur l'appareil pour les fois sans réseau ; leurs modifications viennent de la base */
+  poserFormulaires(liste) {
+    const db = Store.db, modifies = db.formulaires = db.formulaires || {};
+    for (const [id, v] of Object.entries(modifies)) if (v.enLigne) delete modifies[id];
+    for (const f of liste) if (f.version) modifies[f.id] = { ...f.version, enLigne: true, modifiePar: f.modifiePar, date: f.date };
+    db.formulairesEnLigne = liste;
+    Modeles.composer(liste);
   },
 
   async entrer(session) { this.garder(session); this.noterOuverte(true); await this.rafraichir(); Style.reprendre(); },
@@ -120,7 +133,7 @@ const Base = {
   },
   oublier() {
     localStorage.removeItem(this.SESSION);
-    if (Store.db) { Store.db.demandes = []; Store.db.invitations = {}; Store.sauver(); }
+    if (Store.db) { Store.db.demandes = []; Store.db.invitations = {}; this.poserFormulaires([]); Store.sauver(); }
     Secret.ouverts.clear();
   }
 };

@@ -15,8 +15,9 @@ Puis ouvrir http://localhost:8794. Un seul profil par appareil.
 
 ## La page d'un cas
 
-À gauche (en haut sur téléphone), le genre, l'âge et les champs épinglés restent visibles. Dès deux séances, elles
-s'affichent côte à côte, traitement en tête. Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
+À gauche (en haut sur téléphone, replié sur une ligne), le genre, l'âge et les champs épinglés restent à portée. Dès
+deux séances, la vue « Évolution » donne chaque champ séance par séance, traitement en tête : en colonnes sur un grand
+écran, les unes sous les autres sur un téléphone, sans zone qui défile à part. Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
 
 ## Formulaires de saisie
 
@@ -107,8 +108,12 @@ fonctionne comme avant ; ensuite on n'y entre plus sans se connecter.
 Conséquences : les adresses e-mail ne sont pas vérifiées (l'entrée se joue à l'invitation puis à la confirmation) ; un
 mot de passe oublié se remplace à la main (`supabase/mot_de_passe_oublie.sql`).
 
+Formulaires : `supabase/003_formulaires.sql` crée leur table (lecture par les membres, ou par ceux du groupe ;
+modification par l'auteur, ou par le groupe). Leur contenu n'est pas dans le dépôt : sur l'ordinateur qui a
+`donnees/`, `python donnees/mettre_en_ligne.py` écrit `donnees/mes_formulaires.sql`, à coller dans le SQL Editor.
+
 La développeuse, connectée sur l'appareil qui a `donnees/modeles.json`, peut créer en ligne le groupe lié à des
-formulaires (page Groupes). Les formulaires eux-mêmes, les cas et les messages ne sont pas encore dans la base.
+formulaires (page Groupes). Les cas et les messages ne sont pas encore dans la base.
 
 Un projet gratuit est mis en pause après une semaine sans activité : `.github/workflows/eveil.yml` y fait une lecture
 tous les deux jours, dans la table créée par `supabase/001_eveil.sql`. GitHub suspend les tâches programmées d'un dépôt
@@ -116,8 +121,8 @@ public resté 60 jours sans modification : il faut alors les réactiver dans l'o
 
 ## Pour la mise en ligne
 
-- Reste à mettre dans la base : les cas (contenu chiffré sur l'appareil), les formulaires (leur contenu ne doit plus être
-  servi en fichier public), les messages, la jauge de place.
+- Reste à mettre dans la base : les cas (contenu chiffré sur l'appareil), les formulaires des groupes, les champs
+  partagés, les messages, la jauge de place.
 - Données de santé : aucun nom, aucun métier, pas de bilan médical.
 - Accord de leur auteur obtenu pour une partie des formulaires dans cette interface ; à vérifier pour les autres contenus de cours.
 - Bouton « Partager ce cas » depuis l'Assistant.
