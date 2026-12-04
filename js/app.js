@@ -67,21 +67,14 @@ function router() {
   window.scrollTo(0, 0);
 }
 
-function remplirPersonnes() {
-  $("#moi").innerHTML = Store.db.membres.map(m => `<option value="${m.id}"${m.id === Store.moi ? " selected" : ""}>${esc(m.nom)}${m.attente ? " (en attente)" : ""}</option>`).join("");
-}
-
 /* avant le premier affichage : le dernier style utilisé dans ce navigateur */
 Style.habiller();
 
 (async () => {
-  Store.charger();
   await Promise.all([Syndromes.charger(), Modeles.charger()]);
+  Store.charger(Modeles.proprietaire || { id: "invite", nom: "Invité" });
   Store.completer(Modeles);
   Style.reprendre();
-  remplirPersonnes();
-  $("#moi").onchange = e => { Store.db.moi = e.target.value; Store.sauver(); Secret.ouverts.clear(); router(); };
-  $("#raz").onclick = async () => { if (await demander({ titre: "Réinitialiser le prototype ?", texte: "Tout ce que tu as saisi dans ce prototype sera effacé.", ok: "Réinitialiser" })) Store.raz(); };
   window.addEventListener("hashchange", router);
   router();
 })();

@@ -1,0 +1,22 @@
+# Le projet Supabase gratuit est mis en pause après une semaine sans activité : on y fait une vraie lecture tous les deux jours.
+name: Garder la base éveillée
+
+on:
+  schedule:
+    - cron: "17 5 */2 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  eveil:
+    runs-on: ubuntu-latest
+    env:
+      # l'adresse du projet et sa clé « publishable », faites pour être publiques ; jamais la clé secrète
+      URL: ""
+      CLE: ""
+    steps:
+      - name: Une lecture dans la base
+        run: |
+          if [ -z "$URL" ] || [ -z "$CLE" ]; then echo "La base n'est pas encore reliée."; exit 0; fi
+          curl --fail-with-body --silent --show-error --retry 3 --retry-delay 30 --max-time 60 "$URL/rest/v1/eveil?select=id&limit=1" -H "apikey: $CLE"

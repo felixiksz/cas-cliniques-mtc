@@ -29,7 +29,7 @@ function pageContact(page) {
     return;
   }
   if (!Modeles.proprietaire) { page.innerHTML = `<h2>Contacter la développeuse</h2><p class="aide">L'envoi de messages n'est pas encore actif dans cette version.</p>`; return; }
-  page.innerHTML = `<h2>Contacter la développeuse ${bulle("Un problème, une idée, une question sur la plateforme. N'écris rien sur les personnes soignées. Maquette : le message reste dans ce navigateur ; pour le lire, choisis la développeuse dans « Voir comme ».")}</h2>` +
+  page.innerHTML = `<h2>Contacter la développeuse ${bulle("Un problème, une idée, une question sur la plateforme. N'écris rien sur les personnes soignées.")}</h2>` +
     `<form class="carte" id="message"><label>Sujet<select name="sujet">${Contact.SUJETS.map(s => `<option>${s}</option>`).join("")}</select></label><label>Message<textarea name="t" rows="6"></textarea></label><p class="erreur"></p><button class="principal">Envoyer</button></form>`;
   $("#message").onsubmit = e => {
     e.preventDefault();

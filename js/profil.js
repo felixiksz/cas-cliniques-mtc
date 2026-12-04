@@ -29,10 +29,32 @@ const Style = {
   }
 };
 
-/* le nom sous lequel chacun apparaît : jamais vide, jamais celui d'une autre personne */
-const champPseudo = v => `<label>Pseudonyme<input name="pseudo" maxlength="30" autocomplete="off" value="${esc(v)}"></label>`;
-const refusPseudo = (nom, moi) => !nom ? "Indique un pseudonyme." :
-  Store.db.membres.some(m => m.id !== moi && normaliser(m.nom) === normaliser(nom)) ? "Ce pseudonyme est déjà pris : ajoute une initiale." : "";
+/* le nom sous lequel chacun apparaît : le prénom seul, et jamais deux fois le même */
+const champPseudo = v => `<p class="alerte">Ton prénom uniquement : n'écris pas ton nom de famille.</p><label>Prénom<input name="pseudo" maxlength="30" autocomplete="off" value="${esc(v)}"></label><p class="refus-prenom" aria-live="polite"></p>`;
+const prenomPris = (nom, moi) => Store.db.membres.some(m => m.id !== moi && normaliser(m.nom).trim() === normaliser(nom).trim());
+/* le même prénom, ou le premier de « Prénom 2 », « Prénom 3 »… qui soit libre */
+function prenomLibre(nom, moi) {
+  if (!prenomPris(nom, moi)) return nom;
+  const base = (nom[0].toUpperCase() + nom.slice(1)).replace(/\s+\d+$/, "");
+  let n = 2;
+  while (prenomPris(`${base} ${n}`, moi)) n++;
+  return `${base} ${n}`;
+}
+function refusPrenom(nom, moi) {
+  if (!nom) return { texte: "Indique ton prénom." };
+  const [premier, ...suite] = nom.split(/\s+/);
+  if (suite.some(m => !/^\d+$/.test(m))) return { texte: "Il semble y avoir un nom de famille. Garde seulement ton prénom (un prénom composé s'écrit avec un trait d'union).", propose: prenomLibre(premier, moi) };
+  return prenomPris(nom, moi) ? { texte: `« ${nom} » est déjà pris.`, propose: prenomLibre(nom, moi) } : null;
+}
+/* affiche le refus sous le champ, avec le prénom proposé à la place ; vrai si le prénom convient */
+function verifierPrenom(form, moi) {
+  const zone = $(".refus-prenom", form), refus = refusPrenom(form.pseudo.value.trim(), moi);
+  zone.innerHTML = !refus ? "" : esc(refus.texte) + (refus.propose ? ` <button type="button" data-propose="${esc(refus.propose)}">Prendre « ${esc(refus.propose)} »</button>` : "");
+  const b = $("button", zone);
+  if (b) b.onclick = () => { form.pseudo.value = b.dataset.propose; zone.innerHTML = ""; form.pseudo.focus(); };
+  return !refus;
+}
+const surveillerPrenom = (form, moi) => { form.pseudo.oninput = () => { if (form.pseudo.value.trim()) verifierPrenom(form, moi); else $(".refus-prenom", form).innerHTML = ""; }; };
 
 /* deux ou trois mots sur soi, lus par les autres membres */
 const champPresentation = v => `<label>Quelques mots sur toi (facultatif)<textarea name="presentation" rows="3" maxlength="400" placeholder="Année d'études et école, cabinet, ville…">${esc(v)}</textarea></label>`;
@@ -40,18 +62,17 @@ const champPresentation = v => `<label>Quelques mots sur toi (facultatif)<textar
 function pageProfil(page) {
   const moi = Store.membre(Store.moi), s = Style.actuel();
   const rond = (nom, v) => `<input type="radio" name="${nom}" value="${v}"${s[nom] === v ? " checked" : ""}>`;
-  page.innerHTML = `<h2>Mon profil ${bulle("Un nouveau pseudonyme s'affiche partout, y compris sur tes anciens cas et commentaires.")}</h2><form class="carte" id="profil">${champPseudo(moi.nom)}${champPresentation(moi.presentation || "")}<p class="erreur"></p><button class="principal">Enregistrer</button></form>` +
+  page.innerHTML = `<h2>Mon profil ${bulle("Un nouveau prénom s'affiche partout, y compris sur tes anciens cas et commentaires.")}</h2><form class="carte" id="profil">${champPseudo(moi.nom)}${champPresentation(moi.presentation || "")}<button class="principal">Enregistrer</button></form>` +
     `<h3>Mon style ${bulle("Il ne change que ton affichage. Le choix s'applique tout de suite.")}</h3><form id="style"><label class="case"><input type="checkbox" name="inverse"${s.inverse ? " checked" : ""}> <span>Inverser les couleurs (le fond prend la couleur vive)</span></label>` +
     Style.PALETTES.map(([titre, l]) => `<fieldset class="carte"><legend>Couleurs : ${titre.toLowerCase()}</legend><div class="choix-liste">${l.map(([v, n]) =>
       `<label class="choix" data-palette="${v}"${s.inverse ? " data-inverse" : ""}>${rond("palette", v)}<span class="echantillon" aria-hidden="true"><i></i><i></i><i></i></span><span>${n}</span></label>`).join("")}</div></fieldset>`).join("") +
     `<fieldset class="carte"><legend>Caractères</legend><div class="choix-liste">${Style.POLICES.map(([v, n]) =>
       `<label class="choix police" data-polices="${v}">${rond("polices", v)}<span><span class="specimen-titre">Insomnie à 3 h</span><span class="specimen">Langue rouge, pouls fin. Wèi qì.</span><small>${n}</small></span></label>`).join("")}</div></fieldset></form>`;
+  surveillerPrenom($("#profil"), moi.id);
   $("#profil").onsubmit = e => {
     e.preventDefault();
-    const nom = e.target.pseudo.value.trim(), refus = refusPseudo(nom, moi.id);
-    $("#profil .erreur").textContent = refus;
-    if (refus) return;
-    moi.nom = nom; moi.presentation = e.target.presentation.value.trim(); Store.sauver(); remplirPersonnes(); toast("Profil enregistré.");
+    if (!verifierPrenom(e.target, moi.id)) return;
+    moi.nom = e.target.pseudo.value.trim(); moi.presentation = e.target.presentation.value.trim(); Store.sauver(); toast("Profil enregistré.");
   };
   $("#style").onchange = e => {
     const inverser = e.target.name === "inverse";

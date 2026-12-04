@@ -79,6 +79,7 @@ table.compare { table-layout: fixed; width: 100%; min-width: calc(150px + var(--
 .retenir { background: var(--bien-fond); }
 .meta, .aide, small { color: var(--doux); font-size: .84rem; font-weight: 400; }
 .erreur { color: #c0392b; font-size: .86rem; margin: 4px 0; } .erreur:empty { display: none; }
+.refus-prenom { color: var(--danger); font-size: .86rem; font-weight: 600; margin: 0 0 8px; } .refus-prenom:empty { display: none; }
 .alerte { background: var(--alerte-fond); color: var(--alerte); padding: 8px 10px; border-radius: 8px; font-size: .9rem; }
 .badge { font-size: .76rem; padding: 2px 9px; border-radius: 8px; white-space: nowrap; }
 .badge.avis { background: var(--avis); color: var(--avis-sur); } .badge.suivi { background: var(--suivi); color: var(--suivi-sur); } .badge.clos { background: var(--clos); color: var(--clos-sur); } .badge.type { background: var(--accent-fond); color: var(--encre); }

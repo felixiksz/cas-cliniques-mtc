@@ -1,7 +1,7 @@
 # Cas cliniques (prototype)
 
 Partage de cas cliniques pour un groupe de mentorat. À ce stade, c'est une maquette qui fonctionne :
-les cas sont inventés et tout reste dans le navigateur. Rien n'est en ligne, il n'y a pas de vrais comptes.
+un seul cas, inventé, sert d'exemple et tout reste dans le navigateur. Rien n'est en ligne, il n'y a pas de vrais comptes.
 
 ## Lancer
 
@@ -11,7 +11,7 @@ Dans le dossier du projet :
 python -m http.server 8794
 ```
 
-Puis ouvrir http://localhost:8794. « Voir comme » change de membre, « Réinitialiser » remet les cas d'exemple.
+Puis ouvrir http://localhost:8794. Un seul profil par appareil.
 
 ## La page d'un cas
 
@@ -28,8 +28,8 @@ les séances déjà saisies gardent leurs rubriques.
 
 Le salon ouvert reçoit les cas ouverts à tout le monde ; chaque groupe a le sien. On crée un compte par un lien
 d'invitation (30 jours, désactivable), puis un membre confirme l'accès. Tout membre peut inviter et confirmer, dans la
-communauté comme dans ses groupes, sans limite de nombre. Qui a invité qui n'est affiché nulle part. Dans la maquette,
-un lien ne fonctionne que dans le même navigateur.
+communauté comme dans ses groupes, sans limite de nombre. Qui a invité qui n'est affiché nulle part. Les invitations
+sont fermées jusqu'à la base en ligne (`Invitations.ouvertes`).
 
 ## Menu, recherche, comparaison, contact
 
@@ -82,7 +82,13 @@ aller dans un dépôt public. Ils ne sont donc sauvegardés que sur cet ordinate
 
 Sans `donnees/modeles.json`, seul le formulaire « Saisie libre » est proposé.
 
-## Pour la mise en ligne (pas commencée)
+## Base en ligne (en préparation)
+
+Supabase, offre gratuite. Un projet gratuit est mis en pause après une semaine sans activité : `.github/workflows/eveil.yml`
+y fait une lecture tous les deux jours, dans la table créée par `supabase/001_eveil.sql`. GitHub suspend les tâches
+programmées d'un dépôt public resté 60 jours sans modification : il faut alors les réactiver dans l'onglet Actions.
+
+## Pour la mise en ligne
 
 - Base partagée avec comptes et cooptation à la place de `js/store.js` (offre gratuite envisagée). Les droits sur les
   formulaires devront être vérifiés par la base, et leur contenu ne plus être servi en fichier public.

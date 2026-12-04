@@ -5,11 +5,42 @@ const CLE = "cas-cliniques-prototype-v2";
 
 const Store = {
   db: null,
-  charger() {
+  charger(qui) {
     try { this.db = JSON.parse(localStorage.getItem(CLE)); } catch (e) { this.db = null; }
-    if (!this.db) { this.db = demonstration(); this.sauver(); }
+    if (!this.db) { this.db = demonstration(qui); this.sauver(); }
     if (!this.db.champs) this.db.champs = [];
+    this.epurer(qui);
+    /* un appareil, une personne */
+    const moi = this.membre(qui.id) ? qui.id : this.db.membres[0].id;
+    if (this.db.moi !== moi) { this.db.moi = moi; this.sauver(); }
     this.db.membres.forEach(m => { if (m.attente && !(this.db.demandes || []).some(d => d.membre === m.id)) delete m.attente; });
+  },
+  /* la période d'essai avait quatre profils inventés, un groupe et trois cas à eux, et permettait de créer des comptes
+     d'essai : on les retire une fois, sans toucher au reste (une copie de l'état d'avant reste dans le navigateur) */
+  epurer(qui) {
+    const db = this.db, essais = new Set(["claire", "marc", "ines", "karim", ...db.membres.filter(m => m.invitePar).map(m => m.id)]), essai = id => essais.has(id);
+    if (!db.membres.some(m => essai(m.id))) return;
+    try { localStorage.setItem(CLE + "-avant-epuration", JSON.stringify(db)); } catch (e) {}
+    const neuf = demonstration(qui), repreneur = id => essai(id) ? qui.id : id;
+    db.membres = db.membres.filter(m => !essai(m.id));
+    if (!db.membres.some(m => m.id === qui.id)) db.membres.unshift(neuf.membres[0]);
+    db.cas = [...neuf.cas, ...db.cas.filter(c => !["c1", "c2", "c3", "exemple"].includes(c.id) && !essai(c.auteur))];
+    db.cas.forEach(c => {
+      c.visibilite.membres = c.visibilite.membres.filter(id => !essai(id));
+      c.visibilite.groupes = c.visibilite.groupes.filter(g => g !== "g1");
+      if (c.contenu) c.contenu.commentaires = c.contenu.commentaires.filter(m => !essai(m.auteur));
+    });
+    db.groupes = db.groupes.filter(g => g.id !== "g1");
+    db.groupes.forEach(g => { g.membres = g.membres.filter(id => !essai(id)); g.createur = repreneur(g.createur); });
+    const ecrits = JSON.stringify([db.cas, db.formulaires || {}]);
+    db.champs = db.champs.filter(c => !essai(c.auteur) || ecrits.includes(`"${c.id}"`));
+    db.champs.forEach(c => { c.auteur = repreneur(c.auteur); });
+    for (const k of Object.keys(db.idees || {})) db.idees[k] = db.idees[k].filter(i => !essai(i.auteur));
+    db.messages = (db.messages || []).filter(m => !essai(m.auteur));
+    db.demandes = (db.demandes || []).filter(d => !essai(d.membre));
+    for (const [jeton, i] of Object.entries(db.invitations || {})) if (essai(i.par)) delete db.invitations[jeton];
+    db.moi = repreneur(db.moi);
+    this.sauver();
   },
   /* ce que déclarent les formulaires : la personne à qui est la plateforme, et les groupes auxquels des formulaires sont liés */
   completer({ proprietaire, groupes }) {
@@ -23,7 +54,6 @@ const Store = {
     try { localStorage.setItem(CLE, JSON.stringify(this.db)); }
     catch (e) { toast("Enregistrement impossible : mémoire du navigateur pleine."); throw e; }
   },
-  async raz() { localStorage.removeItem(CLE); await Medias.vider(); location.hash = "#/cas"; location.reload(); },
   get moi() { return this.db.moi; },
   membre(id) { return this.db.membres.find(m => m.id === id); },
   nom(id) { return (this.membre(id) || { nom: "Membre parti" }).nom; },
@@ -73,53 +103,19 @@ const Medias = {
   vider() { return this.tx("readwrite", s => s.clear()); }
 };
 
-/* cas inventés */
-function demonstration() {
-  const h = 3600e3, m = Date.now();
-  const cas = (id, auteur, il_y_a, titre, sexe, age, statut, visibilite, contenu, nb = 0) =>
-    ({ id, auteur, date: m - il_y_a, titre, sexe, age, statut, visibilite, protege: null, contenu, nb, activite: m - il_y_a, activitePar: auteur, vus: {} });
-  const tous = { tous: true, membres: [], groupes: [] };
-  const base = o => ({ question: "", motif: "", terrain: {}, masque: false, syndromes: [], seances: [], commentaires: [], hypotheses: {}, synthese: "", ...o });
-  const seance = (id, delai, champs, modele = "m1", ajouts = []) => ({ id, delai, modele, champs, ajouts, medias: [] });
-  return {
-    moi: "ines",
-    champs: [
-      { id: "x-demo1", nom: "Moment le plus difficile", type: "multi", aide: "", options: ["Matin", "Après-midi", "Soir", "Nuit"], auteur: "claire", date: m - 30 * h },
-      { id: "x-demo2", nom: "Gêne au quotidien", type: "echelle", aide: "0 : aucune. 10 : ne peut plus rien faire.", options: [], auteur: "marc", date: m - 28 * h }
-    ],
-    membres: [
-      { id: "claire", nom: "Claire", presentation: "En troisième année. S'intéresse au sommeil." },
-      { id: "marc", nom: "Marc", presentation: "En cabinet depuis quelques années, surtout des douleurs." },
-      { id: "ines", nom: "Inès" },
-      { id: "karim", nom: "Karim" }
-    ],
-    groupes: [{ id: "g1", nom: "Promotion du mardi", createur: "claire", membres: ["claire", "ines", "karim"] }],
-    cas: [
-      cas("c1", "claire", 2 * h, "Insomnie avec réveils à 3 h", "Femme", "45-49 ans", "avis", tous, base({
-        motif: "Réveils à 3 h depuis six mois.",
-        terrain: { mode_de_vie: "Travail de bureau, couchée vers minuit, peu d'activité.", consommation: "Pas de tabac. Un verre de vin le soir. Trois cafés par jour.", traitements: "Aucun traitement en cours.", antecedents: "Migraines dans la jeunesse." }, question: "Le traitement aide à l'endormissement mais pas aux réveils. Que changeriez-vous ?",
-        masque: true, syndromes: ["organes/foie_vide_yin"],
-        seances: [
-          seance("s1", "", { "x-demo1": "Nuit", histoire: "Bouche sèche, irritabilité, bouffées de chaleur.", sommeil: "Endormissement long, réveil à 3 h.", langue: "Rouge, peu d'enduit.", pouls: "Fin, en corde.",
-            diagnostic: "Vide de yīn du Foie avec montée du yáng.", principe: "Nourrir le yīn, abaisser le yáng.", points: "F3, Rn3, Rt6, C7." }, "m1", [{ c: "x-demo1", bloc: "histoire" }]),
-          seance("s2", "une semaine après", { sommeil: "Endormissement plus facile, réveils inchangés." })],
-        commentaires: [
-          { id: "m1", auteur: "marc", date: m - h, cible: "s1.langue", texte: "La pointe est-elle plus rouge que le reste ?", medias: [] },
-          { id: "m2", auteur: "claire", date: m - h / 2, cible: "s1.langue", texte: "Oui, avec quelques points rouges.", medias: [] }]
-      }), 2),
-      cas("c2", "marc", 26 * h, "Douleur d'épaule après une chute", "Homme", "60-64 ans", "suivi", tous, base({
-        motif: "Épaule droite douloureuse depuis une chute.",
-        terrain: { consommation: "Cinq cigarettes par jour.", traitements: "Traitement contre l'hypertension.", antecedents: "Fracture du poignet droit ancienne." },
-        seances: [
-          seance("s1", "", { ai_type: "Douleur localisée", ai_localisation: "Face latérale, aggravée par l'élévation du bras.", "x-demo2": "7", pouls: "En corde.", diagnostic: "Stase de qì et de sang dans les canaux de l'épaule.", principe: "Faire circuler le qì et le sang dans les canaux de l'épaule.", points: "Points locaux et un point à distance." }, "m3", [{ c: "x-demo2", bloc: "histoire" }]),
-          seance("s2", "cinq jours après", { ai_localisation: "Amplitude meilleure, douleur nocturne persistante.", "x-demo2": "4", pouls: "Moins tendu.", diagnostic: "Stase en voie de résolution, sang à soutenir.", principe: "Poursuivre, et soutenir le sang pour la nuit." }, "m3", [{ c: "x-demo2", bloc: "histoire" }])]
-      })),
-      cas("c3", "ines", 200 * h, "Ballonnements et fatigue", "Femme", "30-34 ans", "clos", { tous: false, membres: ["marc"], groupes: ["g1"] }, base({
-        motif: "Ventre gonflé après les repas, fatigue.", syndromes: ["organes/rate_vide_qi"],
-        synthese: "Les repas tièdes et réguliers ont compté autant que les séances.",
-        seances: [seance("s1", "", { digestion: "Ballonnements après les repas, selles molles.", langue: "Pâle, bords dentelés.", diagnostic: "Vide de qì de la Rate." })]
-      }))
-    ],
-    idees: {}
-  };
+/* un seul cas inventé, en exemple, au nom de la personne qui ouvre la plateforme (ou d'un profil « Invité ») */
+function demonstration(qui) {
+  const h = 3600e3, m = Date.now(), s = "organes/foie_vide_yin";
+  const seance = (id, delai, champs) => ({ id, delai, modele: "libre", plan: Modeles.copie(SECOURS.modeles[0].blocs), champs, ajouts: [], medias: [] });
+  const exemple = { id: "exemple", auteur: qui.id, date: m - 2 * h, titre: "Insomnie avec réveils à 3 h (exemple)", sexe: "Femme", age: "45-49 ans", statut: "avis",
+    visibilite: { tous: true, membres: [], groupes: [] }, protege: null, nb: 1, activite: m - h, activitePar: qui.id, vus: { [qui.id]: m },
+    contenu: { motif: "Réveils à 3 h depuis six mois.", question: "Le traitement aide à l'endormissement mais pas aux réveils. Que changeriez-vous ?", synthese: "", hypotheses: {}, masque: true,
+      terrain: { mode_de_vie: "Travail de bureau, couchée vers minuit, peu d'activité.", consommation: "Pas de tabac. Un verre de vin le soir. Trois cafés par jour.", traitements: "Aucun traitement en cours.", antecedents: "Migraines dans la jeunesse." },
+      syndromes: Syndromes.parId.has(s) ? [s] : [],
+      seances: [
+        seance("s1", "", { notes: "Endormissement long, réveil à 3 h. Bouche sèche, irritabilité, bouffées de chaleur.", pouls: "Fin, en corde.", langue: "Rouge, peu d'enduit.",
+          diagnostic: "Vide de yīn du Foie avec montée du yáng.", principe: "Nourrir le yīn, abaisser le yáng. Points : F3, Rn3, Rt6, C7." }),
+        seance("s2", "une semaine après", { notes: "Endormissement plus facile, réveils inchangés." })],
+      commentaires: [{ id: "m1", auteur: qui.id, date: m - h, cible: "s1.langue", texte: "La pointe est plus rouge que le reste.", medias: [] }] } };
+  return { moi: qui.id, champs: [], membres: [{ ...qui }], groupes: [], cas: [exemple], idees: {} };
 }
