@@ -52,12 +52,20 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
 .epingle-champ .actions { grid-column: 2; grid-row: 1; display: flex; align-self: start; }
 .epingle-champ .actions .ico { width: 28px; height: 28px; }
 .epingle-champ .num { font-size: .74rem; font-weight: 700; color: var(--doux); margin-right: 2px; }
+/* la demande d'aide reste sous les yeux, au-dessus du panneau, surlignée en jaune fluo quelle que soit la palette */
+.aide-demandee { background: #f4ff1f; color: #16152e; border-radius: 12px; padding: 9px 14px 10px; margin: 0 0 8px; max-height: 18vh; overflow-y: auto; overflow-wrap: anywhere; }
+.dossier .aide-demandee h3 { margin: 0 0 2px; font-size: .95rem; color: inherit; } .aide-demandee p { margin: 0; }
+/* ce que la recherche y trouve s'écrit à l'envers, pour se voir sur le jaune */
+.aide-demandee mark { background: #16152e; color: #f4ff1f; } .aide-demandee mark.ici { outline-color: #16152e; }
 .suite { min-width: 0; }
 .suite > .carte, .suite > .com, .suite > #detache, .suite > #hypothese { max-width: 900px; }
+@media (max-width: 759px) { .dossier > aside { background: var(--fond); padding-top: 6px; } }
 @media (min-width: 760px) {
   .dossier { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 16px; }
-  .dossier > aside { top: 8px; align-self: start; }
+  .dossier > aside { top: 8px; align-self: start; display: flex; flex-direction: column; max-height: calc(100vh - var(--haut, 0px) - 16px); }
+  .aide-demandee { flex: 0 0 auto; max-height: 36vh; }
   .epingle { max-height: calc(100vh - 16px); }
+  .dossier > aside > .epingle { min-height: 0; }
 }
 /* les séances : l'évolution champ par champ, ou une séance à la fois. La mise en page suit la place disponible */
 .suite { container-type: inline-size; }

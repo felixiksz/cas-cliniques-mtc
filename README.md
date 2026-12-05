@@ -75,7 +75,7 @@ La loupe cherche dans tout ce que le membre a le droit de voir (pas dans les mes
 privés entre membres, sans qu'aucune adresse soit montrée ; on écrit aussi depuis la page Membres. Un compte en attente ne
 peut écrire qu'à la développeuse. Chacun efface de son côté. Pas de notification hors du site. Le
 comparateur a deux places par membre : « Comparer » sur un cas remplit la place libre, sinon remplace le cas choisi depuis
-le plus longtemps. Version : 1.1 bêta (dans `index.html`).
+le plus longtemps. Version : 1.2 (dans `index.html`).
 
 ## Messages chiffrés
 

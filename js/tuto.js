@@ -21,7 +21,7 @@ const Tuto = {
       essai && { page: "#/cas", cible: [`#page a.cas[href="${cas}"]`, "#page .salons"], titre: "Ouvre un cas",
         texte: "Voici un cas d'essai, inventé. Touche-le, ou « Suivant »." },
       essai && { page: cas, cible: ["#page .epingle"], avant: panneau(true), titre: "Informations épinglées",
-        texte: "Le terrain et ce qui compte restent ici pendant la lecture. Sur téléphone, touche le bandeau pour l'ouvrir ou le replier." },
+        texte: "Le terrain et ce qui compte restent ici pendant la lecture. Sur téléphone, touche le bandeau pour l'ouvrir ou le replier. Au-dessus, en jaune, la demande d'aide reste elle aussi sous les yeux." },
       essai && essai.contenu && essai.contenu.seances.length > 1 && { page: cas, cible: ["#page [aria-label='Affichage des séances']"], avant: panneau(false), titre: "Suivre l'évolution",
         texte: "« Évolution » met les séances côte à côte, champ par champ. « Séance par séance » les montre une à une." },
       essai && { page: cas, cible: ["#seances [data-cible]"], avant: panneau(false), titre: "Commenter et épingler un champ",
@@ -113,7 +113,9 @@ const Tuto = {
       if (!fixe) {
         cible.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
         const r = cible.getBoundingClientRect(), libre = innerHeight - this.bulle.offsetHeight - 20;
-        window.scrollBy({ top: r.top - Math.max(14, (libre - r.height) / 2), behavior: "instant" });
+        /* sur téléphone, la zone épinglée d'un cas couvre le haut de l'écran */
+        const zone = innerWidth < 760 && $("#page .dossier > aside"), haut = zone && !zone.contains(cible) ? zone.offsetHeight : 0;
+        window.scrollBy({ top: r.top - haut - Math.max(14, (libre - haut - r.height) / 2), behavior: "instant" });
       }
     }
     const r = cible.getBoundingClientRect(), m = 6;
