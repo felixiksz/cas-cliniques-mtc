@@ -126,6 +126,10 @@ Il n'y a pas de module de syndromes : le diagnostic s'écrit dans les champs des
 
 ## Apparence
 
+L'icône du site (`icone.png`, celle de l'onglet et de l'écran d'accueil d'un téléphone) est une radiographie de cage
+thoracique, recadrée d'une image fournie par la développeuse. C'est une image plutôt qu'un émoji, pour qu'elle soit la
+même sur tous les appareils.
+
 Chaque membre choisit sa palette et ses caractères (`js/profil.js`) ; par défaut Encre et mandarine, Young Serif et Onest. Quinze palettes, dont quatre toujours sombres, tirées des planches de couleurs choisies pour le projet. Chacune peut être inversée (le fond prend la couleur vive).
 Ce qui informe est à plat. Les explications sont repliées derrière
 des « ? ». Couleurs fixes pour les statuts ; pastilles des cinq mouvements. Les titres sont en Young Serif ou en Tomorrow,
