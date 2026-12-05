@@ -105,13 +105,14 @@ function pageProfil(page) {
   const moi = Store.membre(Store.moi), s = Style.actuel();
   const rond = (nom, v) => `<input type="radio" name="${nom}" value="${v}"${s[nom] === v ? " checked" : ""}>`;
   page.innerHTML = `<h2>Mon profil ${bulle("Un nouveau prénom s'affiche partout, y compris sur tes anciens cas et commentaires.")}</h2><form class="carte" id="profil">${champPseudo(moi.nom)}${champPresentation(moi.presentation || "")}<p class="erreur" aria-live="polite"></p><button class="principal">Enregistrer</button></form>` +
-    (Base.connecte ? `<form class="carte" id="passe"><h3>Mon mot de passe</h3><label>Mot de passe actuel<input name="actuel" type="password" autocomplete="current-password"></label>${champsNouveauPasse()}<p class="erreur" aria-live="polite"></p><button class="principal">Changer le mot de passe</button></form><p><button type="button" id="sortir">Se déconnecter</button></p>` : "") +
-    `<h3>Mon style ${bulle("Il ne change que ton affichage. Le choix s'applique tout de suite.")}</h3><form id="style"><label class="case"><input type="checkbox" name="inverse"${s.inverse ? " checked" : ""}> <span>Inverser les couleurs (le fond prend la couleur vive)</span></label>` +
+    (Base.connecte ? `<form class="carte" id="passe"><h3>Mon mot de passe</h3><label>Mot de passe actuel<input name="actuel" type="password" autocomplete="current-password"></label>${champsNouveauPasse()}<p class="erreur" aria-live="polite"></p><button class="principal">Changer le mot de passe</button></form><p><button type="button" id="sortir">Se déconnecter</button></p>` : "") + Place.htmlJauge() +
+    `<h3>Affichage ${bulle("Ces réglages ne changent que ce que tu vois. Le choix s'applique tout de suite.")}</h3><form id="style"><label class="case"><input type="checkbox" name="inverse"${s.inverse ? " checked" : ""}> <span>Inverser les couleurs (le fond prend la couleur vive)</span></label>` +
     Style.PALETTES.map(([titre, l]) => `<fieldset class="carte"><legend>Couleurs : ${titre.toLowerCase()}</legend><div class="choix-liste">${l.map(([v, n]) =>
       `<label class="choix" data-palette="${v}"${s.inverse ? " data-inverse" : ""}>${rond("palette", v)}<span class="echantillon" aria-hidden="true"></span><span>${n}</span></label>`).join("")}</div></fieldset>`).join("") +
     `<fieldset class="carte"><legend>Caractères</legend><label class="case"><input type="checkbox" name="bionique"${s.bionique ? " checked" : ""}> <span>Lecture bionique (le début de chaque mot en gras)</span></label>` +
     `<p>Langue pâle avec des empreintes de dents ; ballonnements après les repas et soupirs fréquents.</p><div class="choix-liste">${Style.POLICES.map(([v, n]) =>
       `<label class="choix police" data-polices="${v}">${rond("polices", v)}<span><span class="specimen-titre">Insomnie à 3 h</span><span class="specimen">Langue rouge, pouls fin. Wèi qì.</span><small>${n}</small></span></label>`).join("")}</div></fieldset></form>`;
+  Place.brancher(page, () => pageProfil(page));
   surveillerPrenom($("#profil"), moi.id);
   envoi($("#profil"), async f => {
     if (!verifierPrenom(f, moi.id)) return;

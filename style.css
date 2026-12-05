@@ -109,6 +109,10 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
 .erreur { color: #c0392b; font-size: .86rem; margin: 4px 0; } .erreur:empty { display: none; }
 .refus-prenom { color: var(--danger); font-size: .86rem; font-weight: 600; margin: 0 0 8px; } .refus-prenom:empty { display: none; }
 .alerte { background: var(--alerte-fond); color: var(--alerte); padding: 8px 10px; border-radius: 8px; font-size: .9rem; }
+/* la place des photos et vocaux : une barre, un repère à 70 % */
+.jauge { position: relative; height: 12px; border: 1px solid var(--trait); border-radius: 8px; background: var(--accent-fond); overflow: hidden; }
+.jauge span { display: block; height: 100%; background: var(--accent); } .jauge i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--encre); opacity: .55; }
+.alerte-place { border: 2px solid var(--alerte); } .alerte-place p { margin: 4px 0; } .alerte-place ul { margin: 4px 0; padding-left: 20px; }
 .badge { font-size: .76rem; padding: 2px 9px; border-radius: 8px; white-space: nowrap; }
 .badge.avis { background: var(--avis); color: var(--avis-sur); } .badge.suivi { background: var(--suivi); color: var(--suivi-sur); } .badge.clos { background: var(--clos); color: var(--clos-sur); } .badge.type { background: var(--accent-fond); color: var(--encre); }
 .etiquette { font-size: .76rem; padding: 2px 8px; border-radius: 8px; background: var(--accent-fond); color: var(--accent); text-decoration: none; }

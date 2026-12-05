@@ -105,6 +105,47 @@ function zoneChamps(zone, { modele = null, plan = null, valeurs = {}, ajouts = [
 /* ---------- bibliothèque ---------- */
 const champsPartages = () => Store.db.champs.filter(c => !c.retire && !c.signale);
 
+/* En ligne (supabase/008_champs_place.sql), les champs créés sont ceux de tous les membres ; sinon ils restent sur
+   l'appareil, et partent à la première visite une fois la base prête. */
+const Champs = {
+  get enLigne() { return Base.connecte && !!Store.db.champsEnLigne; },
+  recevoir(liste, ici) {
+    const db = Store.db;
+    db.champsEnLigne = !!liste;
+    if (!liste) return;
+    const recus = liste.map(c => ({ aide: "", options: [], ...c.definition, id: c.id, auteur: c.auteur ? ici(c.auteur) : null, date: Date.parse(c.cree), retire: c.retire,
+      signale: c.signale ? { ...c.signale, par: ici(c.signale.par) } : null, enLigne: true }));
+    db.champs = [...recus, ...db.champs.filter(c => !c.enLigne && !recus.some(x => x.id === c.id))];
+  },
+  poser(c) { return Base.rpc("poser_champ", { identifiant: c.id, definition: { nom: c.nom, type: c.type, aide: c.aide, options: c.options } }); },
+  async envoyerLocaux() {
+    if (!this.enLigne || !actif(Store.moi)) return;
+    for (const c of Store.db.champs.filter(c => !c.enLigne && c.auteur === Store.moi)) {
+      try {
+        await this.poser(c);
+        if (c.retire) await Base.rpc("retirer_champ", { identifiant: c.id, oui: true });
+        c.enLigne = true;
+      } catch (e) { console.error(e); }
+    }
+    Store.sauver();
+  },
+  /* créer ou corriger : l'appareil ne change que si la base a reçu */
+  async enregistrer(c) {
+    if (this.enLigne) { await this.poser(c); c.enLigne = true; }
+    const i = Store.db.champs.findIndex(x => x.id === c.id);
+    if (i < 0) Store.db.champs.push(c); else Store.db.champs[i] = c;
+    Store.sauver();
+  },
+  async retirer(c) {
+    if (this.enLigne) await Base.rpc("retirer_champ", { identifiant: c.id, oui: !c.retire });
+    c.retire = !c.retire; Store.sauver();
+  },
+  async signaler(c, s) {
+    if (this.enLigne) await Base.rpc("signaler_champ", { identifiant: c.id, motif: s.motif });
+    c.signale = s; Store.sauver();
+  }
+};
+
 /* fenêtre « ajouter un champ » ; rend l'identifiant choisi ou créé, ou null */
 function choisirChamp(exclus) {
   const d = $("#dlg");
@@ -133,10 +174,10 @@ function choisirChamp(exclus) {
 function editerChamp(c, nomPropose = "") {
   const d = $("#dlg");
   d.innerHTML = `<form><h2>${c ? "Modifier le champ" : "Nouveau champ"} ${bulle("Il sera proposé à tous les membres. N'y mets rien qui concerne une personne en particulier.")}</h2>` +
-    `<label>Nom du champ<input name="nom" value="${esc(c ? c.nom : nomPropose)}"></label>` +
+    `<label>Nom du champ<input name="nom" maxlength="80" value="${esc(c ? c.nom : nomPropose)}"></label>` +
     `<label>Type de saisie<select name="type"${c ? " disabled" : ""}>${Object.entries(TYPES).map(([k, n]) => `<option value="${k}"${c && c.type === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` +
-    `<label data-options hidden>Choix proposés, un par ligne<textarea name="options" rows="4">${esc(c ? c.options.join("\n") : "")}</textarea></label>` +
-    `<label>Aide à la saisie (facultatif)<textarea name="aide" rows="2" placeholder="Ce qu'il faut observer ou demander">${esc(c ? c.aide : "")}</textarea></label>` +
+    `<label data-options hidden>Choix proposés, un par ligne<textarea name="options" rows="4" maxlength="1500">${esc(c ? c.options.join("\n") : "")}</textarea></label>` +
+    `<label>Aide à la saisie (facultatif)<textarea name="aide" rows="2" maxlength="600" placeholder="Ce qu'il faut observer ou demander">${esc(c ? c.aide : "")}</textarea></label>` +
     `<p class="erreur"></p><div class="rang fin"><button type="button" data-a="non">Annuler</button><button class="principal">${c ? "Enregistrer" : "Créer le champ"}</button></div></form>`;
   const f = $("form", d), montrer = () => { $("[data-options]", d).hidden = !aListe(f.type.value); };
   f.type.onchange = montrer; montrer();
@@ -144,8 +185,10 @@ function editerChamp(c, nomPropose = "") {
     const finir = v => { d.close(); resoudre(v); };
     $("[data-a=non]", d).onclick = () => finir(null);
     d.oncancel = () => resoudre(null);
-    f.onsubmit = e => {
+    let enCours = false;
+    f.onsubmit = async e => {
       e.preventDefault();
+      if (enCours) return;
       const erreur = $(".erreur", d), nom = f.nom.value.trim(), type = f.type.value, aide = f.aide.value.trim();
       const options = aListe(type) ? [...new Set(f.options.value.split("\n").map(x => x.replace(/·/g, "-").trim()).filter(Boolean))] : [];
       if (!nom) { erreur.textContent = "Donne un nom au champ."; return; }
@@ -153,10 +196,12 @@ function editerChamp(c, nomPropose = "") {
       if (aListe(type) && options.length < 2) { erreur.textContent = "Propose au moins deux choix."; return; }
       const trouves = identifiants([nom, aide, ...options]);
       if (trouves.length) { erreur.textContent = "À retirer : " + trouves.join(", "); return; }
-      if (c) { Object.assign(c, { nom, aide, options }); delete c.signale; }
-      else { c = { id: "x-" + uid(), nom, type, aide, options, auteur: Store.moi, date: Date.now() }; Store.db.champs.push(c); }
-      Store.sauver();
-      finir(c.id);
+      const neuf = c ? { ...c, nom, aide, options } : { id: "x-" + uid(), nom, type, aide, options, auteur: Store.moi, date: Date.now() };
+      delete neuf.signale;
+      enCours = true;
+      try { await Champs.enregistrer(neuf); }
+      catch (x) { if (!(x instanceof ErreurBase)) console.error(x); enCours = false; erreur.textContent = Base.message(x); return; }
+      finir(neuf.id);
     };
     d.showModal();
     f.nom.focus();
@@ -178,8 +223,8 @@ function pageChamps(page) {
   $$("[data-a]", page).forEach(b => b.onclick = async () => {
     const c = Store.db.champs.find(x => x.id === b.dataset.id);
     if (b.dataset.a === "modifier") { if (!await editerChamp(c)) return; }
-    else if (b.dataset.a === "retirer") { c.retire = !c.retire; if (c.retire) toast("Retiré de la liste. Les cas qui l'utilisent le gardent."); }
-    else { const s = await signalement(); if (!s) return; c.signale = s; }
-    Store.sauver(); pageChamps(page);
+    else if (b.dataset.a === "retirer") { if (await tenter(() => Champs.retirer(c)) && c.retire) toast("Retiré de la liste. Les cas qui l'utilisent le gardent."); }
+    else { const s = await signalement(); if (!s) return; await tenter(() => Champs.signaler(c, s)); }
+    pageChamps(page);
   });
 }

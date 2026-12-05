@@ -93,7 +93,9 @@ const Partage = {
   /* le contenu de l'auteur, complété par ce que chacun a ajouté */
   async assembler(c, contenu) {
     const e = this.etats.get(c.id), t = { ...contenu, commentaires: [], hypotheses: {} };
-    const archivees = new Set((t.archive || {}).pieces || []), signalements = [], signaux = new Map();
+    /* les pièces retirées : archivées par l'auteur, ou effacées de la base faute de place */
+    const effacees = Place.effacees(c.id), archivees = new Set([...(t.archive || {}).pieces || [], ...effacees]), signalements = [], signaux = new Map();
+    if (effacees.size) t.seances = t.seances.map(s => ({ ...s, medias: s.medias.filter(p => !effacees.has(p.id)) }));
     delete c.signale;
     for (const a of e.apports) {
       let d;

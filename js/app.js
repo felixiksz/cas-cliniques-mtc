@@ -59,7 +59,7 @@ function pageMembres(page) {
 }
 
 /* Champs se range sous Formulaires, Groupes sous Membres */
-const SOUS_MENUS = { formulaires: [["formulaires", "Formulaires de saisie"], ["champs", "Champs partagés"]], membres: [["membres", "Membres"], ["groupes", "Groupes"], ["profil", "Mon profil et mon style", "profil"]] };
+const SOUS_MENUS = { formulaires: [["formulaires", "Formulaires de saisie"], ["champs", "Champs partagés"]], membres: [["membres", "Membres"], ["groupes", "Groupes"], ["profil", "Mon profil et affichage", "profil"]] };
 const RANGEMENT = { champs: "formulaires", groupes: "membres", profil: "membres", invitation: "membres" };
 const SECTIONS = ["formulaires", "membres", "recherche", "comparer", "contact"];
 function menus(page0) {

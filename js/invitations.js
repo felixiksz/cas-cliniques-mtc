@@ -129,7 +129,7 @@ async function pageInvitation(page, jeton) {
   }
   page.innerHTML = `<h2>Invitation</h2><p>${i.fondation ? "Création du premier compte, celui de la développeuse." : `Invitation à rejoindre ${i.groupe ? `le groupe <strong>${esc(i.nom)}</strong>` : "la communauté"}. Un membre confirmera ensuite ton accès.`}</p>` +
     `<form class="carte" id="compte" novalidate><h3>Créer un compte ${bulle("Ton adresse sert seulement à te connecter : les autres membres ne la voient pas, et aucun e-mail n'est envoyé. Le prénom se change ensuite dans ton profil.")}</h3>${champPseudo("")}` +
-    `<label>Adresse e-mail<input name="mail" type="email" autocomplete="username"></label>${champsNouveauPasse()}${champPresentation("")}<p class="erreur" aria-live="polite"></p><button class="principal">Créer mon compte</button></form>` +
+    `<label>Adresse e-mail<input name="mail" type="email" autocomplete="username"></label>${champsNouveauPasse()}${champPresentation("")}<p class="aide">La place pour les photos et notes vocales est limitée. ${bulle(Place.REGLE)}</p><p class="erreur" aria-live="polite"></p><button class="principal">Créer mon compte</button></form>` +
     (i.fondation ? "" : `<p class="aide">Tu as déjà un compte ? Connecte-toi : tu reviendras sur cette invitation.</p>` + carteConnexion());
   const form = $("#compte");
   surveillerFormat(form);

@@ -104,25 +104,30 @@ const Base = {
   },
   /* de quoi savoir si ce qui est affiché a changé */
   empreinte() { const db = Store.db; return JSON.stringify([db.moi, db.membres, db.groupes, db.demandes, db.invitations, db.formulairesEnLigne, db.oublis, db.courrier, db.courrierActif, db.chiffrement, db.cles, db.cas.length,
-    db.casEnLigne, Partage.attente, Object.values(db.distant || {}).map(r => [r.id, r.tampon])]); },
+    db.casEnLigne, Partage.attente, Object.values(db.distant || {}).map(r => [r.id, r.tampon]), db.champs, db.place]); },
   async rafraichir() {
     this.lu = Date.now();
     /* tant que le texte SQL correspondant n'a pas été exécuté, la base ignore la demande */
     const absent = e => { if (e.status === 404) return []; throw e; };
     const sinon = e => { if (e.status === 404) return null; throw e; };
-    const [t, formulaires, courrier, cles, cas] = await Promise.all([this.rpc("tableau"), this.table("formulaires?select=*&order=rang", "GET").catch(absent),
-      this.rpc("mes_messages").catch(sinon), this.rpc("cles_publiques").catch(sinon), this.rpc("mes_cas", { connus: Partage.connus() }).catch(sinon)]);
+    const [t, formulaires, courrier, cles, cas, champs, place] = await Promise.all([this.rpc("tableau"), this.table("formulaires?select=*&order=rang", "GET").catch(absent),
+      this.rpc("mes_messages").catch(sinon), this.rpc("cles_publiques").catch(sinon), this.rpc("mes_cas", { connus: Partage.connus() }).catch(sinon),
+      this.table("champs?select=*&order=cree", "GET").catch(sinon), this.rpc("place").catch(() => null)]);
     const moi = this.session && t.membres.find(m => m.id === this.session.uid);
     const oublis = moi && moi.actif && moi.developpeuse ? await this.rpc("oublis_recus").catch(absent) : [];
-    this.appliquer(t, formulaires, oublis, courrier, cles);
-    if (this.session) await Partage.recevoir(cas);
+    this.appliquer(t, formulaires, oublis, courrier, cles, champs);
+    if (!this.session) return;
+    /* avant les cas : ceux dont des pièces ont été effacées doivent le savoir en s'ouvrant */
+    Place.recevoir(place);
+    await Partage.recevoir(cas);
+    await Promise.all([Champs.envoyerLocaux(), Place.noterClos()]).catch(e => console.error(e));
   },
   /* une action, puis la page repart de ce que dit la base */
   async faire(action) { const r = await action(); await this.rafraichir(); return r; },
 
   /* ce que la base permet de voir prend la forme attendue par le reste du site. Sur l'appareil où tout a commencé, la
      première personne connectée garde son identifiant local : ses cas et ses formulaires restent les siens. */
-  appliquer(t, formulaires = [], oublis = [], courrier = null, cles = null) {
+  appliquer(t, formulaires = [], oublis = [], courrier = null, cles = null, champs = null) {
     const s = this.session;
     if (!s) return;
     const moi = t.membres.find(m => m.id === s.uid);
@@ -141,6 +146,7 @@ const Base = {
     db.invitations = Object.fromEntries(t.invitations.map(i => [i.jeton, { par: ici(i.par), groupe: i.groupe, date: Date.parse(i.cree), fin: Date.parse(i.expire), coupe: i.coupe }]));
     this.poserFormulaires(formulaires.map(f => ({ id: f.id, origine: f.origine, version: f.version, groupe: f.groupe, auteur: f.auteur && ici(f.auteur),
       modifiePar: f.modifie_par && ici(f.modifie_par), date: f.modifie && Date.parse(f.modifie) })));
+    Champs.recevoir(champs, ici);
     db.oublis = oublis.map(o => ({ membre: o.membre, prenom: o.prenom, adresse: o.adresse, date: Date.parse(o.cree) }));
     for (const m of Object.keys(db.provisoires || {})) if (!db.oublis.some(o => o.membre === m)) delete db.provisoires[m];
     db.courrierActif = courrier !== null;
@@ -191,7 +197,7 @@ const Base = {
     localStorage.removeItem(this.SESSION);
     Coffre.fermer(s && s.uid);
     Partage.fermer();
-    if (Store.db) { Object.assign(Store.db, { demandes: [], invitations: {}, oublis: [], provisoires: {}, courrier: [] }); this.poserFormulaires([]); Store.sauver(); }
+    if (Store.db) { Object.assign(Store.db, { demandes: [], invitations: {}, oublis: [], provisoires: {}, courrier: [], place: null, champsEnLigne: false, champs: (Store.db.champs || []).filter(c => !c.enLigne) }); this.poserFormulaires([]); Store.sauver(); }
     Secret.ouverts.clear();
   }
 };

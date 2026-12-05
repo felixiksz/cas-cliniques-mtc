@@ -20,8 +20,7 @@ Les droits restent vérifiés par la base ; le chiffrement ajoute que même la b
 - Un cas protégé par mot de passe le reste : le mot de passe protège la clé de son contenu.
 - Dans le navigateur ne sont gardées que les formes chiffrées (texte dans la mémoire du navigateur, limitée à quelques
   mégaoctets : à déplacer avant d'avoir des centaines de cas).
-- Les pièces vont dans le stockage de Supabase (1 Go gratuit, 5 Mo par pièce). La jauge et les préavis ne sont pas
-  encore programmés.
+- Les pièces vont dans le stockage de Supabase (1 Go gratuit, 5 Mo par pièce) ; voir « Archivage et place ».
 
 ## Lancer
 
@@ -57,7 +56,7 @@ qui n'attend rien d'autre le supprime.
 
 ## Menu, recherche, comparaison, contact
 
-Menu : Cas, Formulaires (sous-menu : champs partagés), Membres (sous-menu : groupes, et une icône pour mon profil et mon style).
+Menu : Cas, Formulaires (sous-menu : champs partagés), Membres (sous-menu : groupes, et une icône pour mon profil et l'affichage).
 La loupe, la comparaison et l'enveloppe forment une petite barre discrète, fixée en bas à droite de toutes les pages.
 La loupe cherche dans tout ce que le membre a le droit de voir (pas dans les messages). L'enveloppe réunit les messages
 privés entre membres, sans qu'aucune adresse soit montrée ; on écrit aussi depuis la page Membres. Un compte en attente ne
@@ -90,7 +89,7 @@ jaune fluo, quelle que soit la palette (`Surligne`, dans `js/recherche.js`). La 
 
 ## Lecture bionique
 
-Réglage de « Mon style », propre à chacun : le début de chaque mot du texte qu'on lit passe en gras (`Bionique`, dans
+Réglage de « Affichage », propre à chacun : le début de chaque mot du texte qu'on lit passe en gras (`Bionique`, dans
 `js/profil.js`). Les titres, les repères, les boutons et les cases de saisie ne changent pas.
 
 ## Boutons et icônes
@@ -104,10 +103,18 @@ est pâle tant qu'il n'y en a pas ; ensuite elle porte leur nombre, et un appui 
 L'auteur archive un cas dans un seul fichier HTML (`js/archive.js`) : textes, photos et notes vocales, imprimable en PDF
 (sans les sons). Il peut ensuite retirer de la plateforme les pièces contenues dans le fichier ; les textes restent.
 
-Règle retenue pour la base en ligne, pas encore programmée : les textes restent ; une jauge montre la place occupée ; à
-70 %, les auteurs des cas clos ou inactifs depuis 12 mois sont prévenus et ont 60 jours pour archiver ; passé ce délai,
-photos et vocaux sont effacés en commençant par les plus anciens, seulement jusqu'à repasser sous 70 %. La règle est
-annoncée à l'inscription.
+Dans la base (`js/place.js`, après `supabase/008_champs_place.sql`) : les textes restent ; une jauge sur « Mon profil »
+montre la place occupée ; à 70 %, les auteurs des cas clos ou inactifs depuis 12 mois voient un préavis sur le site et
+ont 60 jours pour archiver ; passé ce délai, la développeuse peut effacer leurs photos et vocaux d'un bouton, en
+commençant par les plus anciens, seulement jusqu'à repasser sous 70 %. Rien ne s'efface sans ce geste, et la base
+n'autorise que ces pièces-là. La règle est annoncée à l'inscription. Les préavis se posent quand un membre ouvre le
+site ; il n'y a pas d'e-mail. Le statut d'un cas étant chiffré, l'appareil de son auteur indique à la base s'il est clos.
+
+## Champs partagés
+
+Après `supabase/008_champs_place.sql`, les champs créés par les membres sont enregistrés dans la base (en clair : ce ne
+sont que des intitulés). Chacun corrige ou retire les siens ; tout membre peut signaler celui d'un autre. Les champs
+déjà créés sur un appareil partent à la visite suivante.
 
 ## Diagnostic masqué
 
@@ -162,7 +169,9 @@ redessinée que si quelque chose a changé et qu'on ne s'en est pas encore servi
 
 Formulaires : `supabase/003_formulaires.sql` crée leur table (lecture par les membres, ou par ceux du groupe ;
 modification par l'auteur, ou par le groupe). Leur contenu n'est pas dans le dépôt : sur l'ordinateur qui a
-`donnees/`, `python donnees/mettre_en_ligne.py` écrit `donnees/mes_formulaires.sql`, à coller dans le SQL Editor.
+`donnees/`, `python donnees/mettre_en_ligne.py` écrit `donnees/mes_formulaires.sql`, à coller dans le SQL Editor. En
+nommant des formulaires de groupe (`python donnees/mettre_en_ligne.py m2 m3 m4`), le texte crée aussi le groupe en ligne
+et y joint `008_champs_place.sql`.
 
 La développeuse, connectée sur l'appareil qui a `donnees/modeles.json`, peut créer en ligne le groupe lié à des
 formulaires (page Groupes). Les messages demandent `supabase/005_messages.sql`, puis `006_chiffrement.sql` ; les cas,
@@ -174,8 +183,6 @@ public resté 60 jours sans modification : il faut alors les réactiver dans l'o
 
 ## Pour la mise en ligne
 
-- Reste à mettre dans la base : les formulaires des groupes, les champs partagés (un cas emporte déjà la définition des
-  champs qu'il emploie), la jauge de place.
 - Avant de vrais cas : confirmation juridique sur l'hébergement de données de santé (HDS).
 - Données de santé : aucun nom, aucun métier, pas de bilan médical.
 - Accord de leur auteur obtenu pour une partie des formulaires dans cette interface ; à vérifier pour les autres contenus de cours.
