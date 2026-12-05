@@ -57,8 +57,8 @@ qui n'attend rien d'autre le supprime.
 ## Menu, recherche, comparaison, contact
 
 Menu : Cas, Formulaires (sous-menu : champs partagés), Membres (sous-menu : groupes, et une icône pour mon profil et l'affichage).
-En bas de chaque page, un lien vers le jeu Connections MTC.
-La loupe, la comparaison et l'enveloppe forment une petite barre discrète, fixée en bas à droite de toutes les pages.
+La loupe, la comparaison, l'enveloppe et un dé (le jeu Connections MTC, dans un nouvel onglet) forment une petite barre
+discrète, fixée en bas à droite de toutes les pages.
 La loupe cherche dans tout ce que le membre a le droit de voir (pas dans les messages). L'enveloppe réunit les messages
 privés entre membres, sans qu'aucune adresse soit montrée ; on écrit aussi depuis la page Membres. Un compte en attente ne
 peut écrire qu'à la développeuse. Chacun efface de son côté. Pas de notification hors du site. Le
@@ -145,6 +145,11 @@ Google Fonts : elles devront être copiées dans le projet avant la mise en lign
 aller dans un dépôt public. Ils ne sont donc sauvegardés que sur cet ordinateur.
 
 Sans `donnees/modeles.json`, seul le formulaire « Saisie libre » est proposé.
+
+## Publier
+
+Dans `index.html`, les feuilles de style et les scripts portent un repère `?v=…` : le changer avant chaque publication,
+sinon un navigateur peut garder d'anciens fichiers avec la nouvelle page.
 
 ## Base en ligne
 
