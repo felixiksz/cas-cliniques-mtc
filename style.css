@@ -16,7 +16,9 @@ nav a.actif { background: var(--encre); color: var(--fond); }
 body.dehors :is(nav, #sous-menu, .icones, .demo) { display: none; }
 .demo[hidden] { display: none; }
 .demo label { display: inline-flex; gap: 6px; align-items: center; margin: 0; } .demo select { width: auto; margin: 0; }
-main { padding-top: 6px; padding-bottom: 74px; }
+main { padding-top: 6px; padding-bottom: 10px; }
+/* en bas de chaque page, au-dessus de la place que prend la barre flottante */
+.pied { max-width: 760px; margin: 0 auto; padding: 14px 16px 74px; text-align: center; font-size: .84rem; }
 button, .bouton { font: inherit; font-size: .9rem; padding: 7px 12px; border: 1px solid var(--trait); border-radius: 8px; background: var(--carte); color: var(--encre); cursor: pointer; text-decoration: none; display: inline-block; margin: 0; }
 button:hover, .bouton:hover { border-color: var(--doux); }
 .principal { background: var(--encre); color: var(--fond); border-color: var(--encre); }
