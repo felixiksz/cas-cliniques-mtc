@@ -13,7 +13,7 @@ function quand(t) {
   if (min < 60) return `il y a ${min} min`;
   if (min < 1440) return `il y a ${Math.round(min / 60)} h`;
   const j = Math.round(min / 1440);
-  return j < 31 ? `il y a ${j} jour${j > 1 ? "s" : ""}` : new Date(t).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  return j < 31 ? `il y a ${j} jour${j > 1 ? "s" : ""}` : "en " + new Date(t).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 }
 
 function toast(message) {
@@ -82,7 +82,7 @@ function demander({ titre, texte = "", html = "", champ = null, valeur = "", ok 
   const d = $("#dlg");
   d.innerHTML = `<form method="dialog"><h2>${esc(titre)}</h2>${texte ? `<p class="aide">${esc(texte)}</p>` : ""}${html}` +
     (champ === "zone" ? `<textarea name="v" rows="4" aria-label="${esc(titre)}">${esc(valeur)}</textarea>` : champ ? `<input name="v" type="${champ}" aria-label="${esc(titre)}">` : "") +
-    `<p class="erreur"></p><div class="rang fin"><button value="non" type="button" data-non>${esc(non)}</button><button class="principal${/^(Supprimer|Refuser|Désactiver|Retirer|Réinitialiser)/.test(ok) ? " danger" : ""}">${esc(ok)}</button></div></form>`;
+    `<p class="erreur"></p><div class="rang fin"><button value="non" type="button" data-non>${esc(non)}</button><button class="principal${/^(Supprimer|Refuser|Désactiver|Retirer|Réinitialiser|Quitter)/.test(ok) ? " danger" : ""}">${esc(ok)}</button></div></form>`;
   return new Promise(resoudre => {
     const finir = v => { d.close(); resoudre(v); };
     $("[data-non]", d).onclick = () => finir(null);
@@ -99,6 +99,6 @@ function demander({ titre, texte = "", html = "", champ = null, valeur = "", ok 
 }
 
 async function signalement() {
-  const motif = await demander({ titre: "Signaler", texte: "Le contenu sera masqué tout de suite, jusqu'à ce que son auteur le corrige.", champ: "text", ok: "Signaler" });
+  const motif = await demander({ titre: "Signaler", texte: "Indique pourquoi. Le contenu sera masqué tout de suite, jusqu'à sa correction.", champ: "text", ok: "Signaler" });
   return motif ? { par: Store.moi, motif, date: Date.now() } : null;
 }

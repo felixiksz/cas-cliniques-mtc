@@ -1,12 +1,12 @@
 "use strict";
 /* Les formulaires de saisie : les consulter, et les modifier quand on en a le droit. */
-const de = nom => /^[aeiouyéèh]/i.test(nom) ? `d'${nom}` : `de ${nom}`;
+const de = nom => nom === "Membre parti" ? "d'un ancien membre" : /^([aàâäeéèêëiîïoôöuùûüœæh]|y(?![aàâeéèêioôu]))/i.test(nom) ? `d'${nom}` : `de ${nom}`;
 const aQui = m => m.prive ? "Privé : visible par toi seulement" : m.groupe ? `Groupe ${(Store.db.groupes.find(g => g.id === m.groupe) || { nom: "inconnu" }).nom}`
   : m.auteur ? `Formulaire ${de(Store.nom(m.auteur))}, ouvert à tous` : "Ouvert à tous";
 const modification = m => m.modifiePar ? ` · modifié par ${Store.nom(m.modifiePar)} ${quand(m.date)}` : "";
 
 function pageFormulaires(page) {
-  page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Un formulaire privé n'est vu que par son auteur. Les autres sont ouverts à tous.")}</h2>` +
+  page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Un formulaire privé n'est vu que par la personne qui l'a créé. Les autres sont ouverts à tous.")}</h2>` +
     Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><span class="rang"><a class="bouton" href="#/formulaires/${m.id}">Voir</a>${Modeles.modifiable(m) ? lienIco("modifier", `Modifier ${m.nom}`, `#/formulaires/${m.id}/modifier`) : ""}</span></div>` +
       `<p class="meta">${esc(aQui(m))}${esc(modification(m))}</p></div>`).join("");
 }
@@ -14,7 +14,7 @@ function pageFormulaires(page) {
 /* le formulaire tel qu'il se présente à la saisie : ses cases peuvent s'essayer, rien n'est gardé */
 const htmlApercu = (blocs, aides) => `<div class="apercu">${blocs.map(b => `<details class="carte" open><summary>${esc(b.nom)}${b.masquable ? ` <small>masquable</small>` : ""}</summary>` +
   `${b.champs.map(c => Champ.html(c in aides ? { ...Modeles.def(c), aide: aides[c] } : Modeles.def(c))).join("") || `<p class="aide">Aucun champ.</p>`}</details>`).join("")}</div>`;
-const AVIS_APERCU = `<p class="aide">Aperçu de la saisie : tu peux essayer les cases, rien n'est enregistré.</p>`;
+const AVIS_APERCU = `<p class="aide">Aperçu de la saisie : tu peux essayer les champs, rien n'est enregistré.</p>`;
 
 const enregistrerEnLigne = (id, version) => Base.faire(() => Base.table(`formulaires?id=eq.${encodeURIComponent(id)}`, "PATCH", { version }));
 
@@ -45,7 +45,7 @@ function pageUnFormulaire(page, id, modifier) {
         b.champs.map((c, j) => {
           const d = Modeles.def(c);
           return `<div class="ligne-champ"><div class="rang entre"><span>${Mouvements.champ(c)}<strong>${esc(d.nom)}</strong> <small>${TYPES[d.type]}</small></span><span class="rang">${fleches("champ", i, j, b.champs.length, d.nom)}${boutonIco("retirer", "Retirer le champ", `data-a="oter" data-i="${i}" data-j="${j}"`)}</span></div>` +
-            `<details data-champ="${esc(c)}"${ouverts.has(c) ? " open" : ""}><summary>Consigne</summary><textarea data-consigne="${esc(c)}" rows="2" aria-label="Consigne : ${esc(d.nom)}">${esc(consigne(c))}</textarea></details></div>`;
+            `<details data-champ="${esc(c)}"${ouverts.has(c) ? " open" : ""}><summary>Aide à la saisie</summary><textarea data-consigne="${esc(c)}" rows="2" aria-label="Aide à la saisie : ${esc(d.nom)}">${esc(consigne(c))}</textarea></details></div>`;
         }).join("") + `<button type="button" class="ajout" data-a="ajouter" data-i="${i}">+ Ajouter un champ</button></div>`).join("") +
       `<p><button type="button" class="ajout" data-a="nouveaubloc">+ Ajouter une rubrique</button></p><p class="erreur"></p>` +
       `<div class="rang"><button type="button" class="principal" data-a="enregistrer">Enregistrer</button><button type="button" data-a="apercu">Aperçu</button><a class="bouton" href="#/formulaires">Annuler</a>${m.modifiePar ? `<button type="button" class="pousse" data-a="origine">Revenir à la version d'origine</button>` : ""}</div>`;

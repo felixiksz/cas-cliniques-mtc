@@ -201,6 +201,10 @@ nav { align-items: center; }
 a.icone { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--doux); }
 a.icone:hover { color: var(--accent); background: var(--accent-fond); }
 a.icone.actif { background: var(--accent); color: var(--carte); }
+/* la goutte de soutien : plus petite que les autres, immobile */
+.icones a.goutte { color: var(--danger); }
+.icones a.goutte svg { width: 14px; height: 14px; }
+#dlg .montants { flex-wrap: wrap; align-items: center; }
 .icone svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .compte { position: absolute; top: -5px; right: -5px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--danger); color: var(--danger-sur); font-size: .7rem; line-height: 18px; text-align: center; }
 #sous-menu { display: flex; flex-wrap: wrap; gap: 8px; max-width: 760px; margin: 10px auto 0; padding: 0 16px; }

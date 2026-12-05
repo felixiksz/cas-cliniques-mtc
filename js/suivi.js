@@ -70,7 +70,7 @@ function htmlPanneau(c, t, ouvert, boutonCommenter) {
   });
   const tout = [...terrain, ...suivis].join("");
   return (tout ? `<dl>${tout}</dl>` : `<p class="aide">Rien d'épinglé pour l'instant.</p>`) +
-    `<p>${bulle(`${ico("commenter")} commenter · ${ico("epingler")} épingler ici · ${ico("desepingler")} désépingler.<br>${c.auteur === Store.moi ? "Tes choix valent pour tous ceux qui ouvrent ce cas." : "Tes choix ne changent que ton affichage."}`)}</p>`;
+    `<p>${bulle(`${ico("commenter")} commenter · ${ico("epingler")} épingler ici · ${ico("desepingler")} désépingler.<br>${c.auteur === Store.moi ? "Ce que tu épingles ou désépingles vaut pour toutes les personnes qui ouvrent ce cas." : "Ce que tu épingles ou désépingles ne change que ton affichage."}`)}</p>`;
 }
 
 /* le terrain désépinglé reste lisible dans le cas */
@@ -78,7 +78,7 @@ function htmlTerrainDetache(c, t, boutonCommenter) {
   const l = Modeles.champsTerrain(t.ajoutsTerrain, t.terrain).filter(k => t.terrain[k] && !Epingles.est(c, t, `terrain.${k}`));
   return l.length ? `<div class="carte"><h3>Autres informations de terrain</h3><dl>${l.map(k => {
     const d = Modeles.def(k);
-    return `<dt>${esc(d.nom)} ${boutonCommenter(`terrain.${k}`)}${Epingles.bouton(c, t, `terrain.${k}`, d.nom)}</dt><dd>${Champ.afficher(d, t.terrain[k])}</dd>`;
+    return `<div class="champ-terrain"><dt>${esc(d.nom)} ${boutonCommenter(`terrain.${k}`)}${Epingles.bouton(c, t, `terrain.${k}`, d.nom)}</dt><dd>${Champ.afficher(d, t.terrain[k])}</dd></div>`;
   }).join("")}</dl></div>` : "";
 }
 
@@ -93,7 +93,7 @@ function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert }) {
   const num = v => `<span class="num">S${v.n}</span>`;
   const tete = vues.map(v => `<div class="evo-seance"><div class="rang entre"><strong>Séance ${v.n}${v.s.delai && !v.cachee ? ` <small>${esc(v.s.delai)}</small>` : ""}</strong>${v.cachee ? "" : boutonSeance(v.s)}</div>` +
     (v.cachee ? `<small>Signalée, en attente de correction</small>` : diagnostic(v)) +
-    (v.s.signale && !v.cachee ? `<span class="alerte">Signalée : ${esc(v.s.signale.motif)}. Modifie-la pour la remettre en ligne.</span>` : "") + `</div>`).join("");
+    (v.s.signale && !v.cachee ? `<span class="alerte">Signalée : ${esc(v.s.signale.motif)}. Modifie-la pour qu'elle redevienne visible.</span>` : "") + `</div>`).join("");
   const rangee = (nom, cellules) => `<div class="evo-champ"><div class="evo-nom">${nom}</div>${cellules}</div>`;
   const cellule = (v, contenu, action = "") => contenu ? `<div class="evo-val">${num(v)}<div class="texte">${contenu}</div>${action}</div>` : `<div class="evo-val vide">${num(v)}<div class="texte">—</div></div>`;
   const corps = lignesCommunes(vues).map(b => `<section class="evo-bloc${b.id === "traitement" || b.id === "pharma" ? " soin" : ""}"><h3>${esc(b.nom)}</h3>` + b.champs.map(k => {
@@ -102,5 +102,5 @@ function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert }) {
       vues.map((v, i) => cellule(v, valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k)) + ecart(vues, i, k) : "", valeurDe(v, k) ? boutonCommenter(`${v.s.id}.${k}`) : "")).join(""));
   }).join("") + `</section>`).join("");
   const pieces = vues.some(v => !v.cachee && v.s.medias.length) ? `<section class="evo-bloc"><h3>Photos et notes vocales</h3>${rangee("", vues.map(v => cellule(v, v.cachee || !v.s.medias.length ? "" : htmlPieces(v.s.medias))).join(""))}</section>` : "";
-  return `<div class="evolution${vues.length > 4 ? " nombreuses" : ""}" style="--seances:${vues.length}"><div class="evo-tete"><div class="evo-coin">${bulle("Le traitement est en tête : sa réponse se lit dans les séances qui suivent.")}</div>${tete}</div>${corps}${pieces}</div>`;
+  return `<div class="evolution${vues.length > 4 ? " nombreuses" : ""}" style="--seances:${vues.length}"><div class="evo-tete"><div class="evo-coin">${bulle("Le traitement est placé en tête : on voit ses effets dans les séances suivantes.")}</div>${tete}</div>${corps}${pieces}</div>`;
 }

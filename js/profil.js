@@ -101,7 +101,7 @@ const surveillerPrenom = (form, moi) => { form.pseudo.oninput = () => { if (form
 const surveillerFormat = form => { form.pseudo.oninput = () => montrerRefus(form, form.pseudo.value.trim() ? refusFormat(prenomNet(form.pseudo.value)) : null); };
 
 /* deux ou trois mots sur soi, lus par les autres membres */
-const champPresentation = v => `<label>Quelques mots sur toi (facultatif)<textarea name="presentation" rows="3" maxlength="400" placeholder="Année d'études et école, cabinet, ville…">${esc(v)}</textarea></label>`;
+const champPresentation = v => `<label>Quelques mots sur toi (facultatif)<textarea name="presentation" rows="3" maxlength="400" placeholder="Ton parcours, ton cabinet, ta ville…">${esc(v)}</textarea></label>`;
 
 function pageProfil(page) {
   const moi = Store.membre(Store.moi), s = Style.actuel();

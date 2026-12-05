@@ -98,5 +98,5 @@ const SUSPECTS = [
 ];
 function identifiants(textes) {
   const t = textes.filter(Boolean).join("\n");
-  return SUSPECTS.flatMap(([re, quoi]) => (t.match(re) || []).map(x => `${quoi} : « ${x} »`));
+  return SUSPECTS.flatMap(([re, quoi]) => (t.match(re) || []).map(x => `${quoi} « ${x} »`));
 }

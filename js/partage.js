@@ -11,6 +11,7 @@ const Partage = {
   medias: new Map(),     // id d'une pièce -> { cas, mime }
   manquantes: [],        // les clés que cette personne peut remettre à d'autres
   attente: 0,            // les cas reçus dont la clé n'est pas encore arrivée
+  attenteMiennes: 0,     // parmi eux, les miens : après « Repartir à neuf », rien ne dit s'ils se rouvriront
   envois: new Set(),     // les cas en cours d'envoi : ce qui arrive de la base ne les touche pas avant la fin
   get actif() { return !!(Base.connecte && Store.db.casEnLigne); },
   ici(uid) { const m = Store.db.membres.find(x => x.uid === uid); return m ? m.id : uid; },
@@ -39,17 +40,18 @@ const Partage = {
   /* ouvre ce que l'appareil a reçu */
   async reprendre() {
     const rangs = Object.values(Store.db.distant || {});
-    if (!rangs.length || !await Coffre.pret()) { this.attente = rangs.length; return this.poser([]); }
+    if (!rangs.length || !await Coffre.pret()) { this.attente = rangs.length; this.attenteMiennes = 0; return this.poser([]); }
     const ouverts = [];
-    let attente = 0;
+    let attente = 0, miennes = 0;
     for (const r of rangs) {
       const deja = Store.cas(r.id), e = this.etats.get(r.id);
       if (this.envois.has(r.id)) continue;
       if (deja && deja.enligne && e && e.tampon === r.tampon) { ouverts.push(deja); continue; }
       try { ouverts.push(await this.ouvrir(r)); }
-      catch (x) { attente++; }
+      catch (x) { attente++; if (r.auteur === (Base.session || {}).uid) miennes++; }
     }
     this.attente = attente;
+    this.attenteMiennes = miennes;
     this.poser(ouverts);
   },
   /* un cas déjà à l'écran garde ses objets : la page qui les tient voit les nouvelles valeurs */
@@ -232,7 +234,7 @@ const Partage = {
     const moi = Store.moi, t = contenuDe(c), passe = c.protege ? Secret.ouverts.get(c.id).cle : null;
     if (c.visibilite.groupes.some(g => (Store.db.groupes.find(x => x.id === g) || {}).aCreer)) { toast("Crée d'abord ce groupe en ligne, sur la page Groupes."); return null; }
     const membres = c.visibilite.membres.filter(id => (Store.membre(id) || {}).uid), groupes = c.visibilite.groupes.filter(g => Store.db.groupes.some(x => x.id === g));
-    if (!c.visibilite.tous && !membres.length && !groupes.length) { toast("Choisis d'abord qui peut voir ce cas (modifier le cas)."); return null; }
+    if (!c.visibilite.tous && !membres.length && !groupes.length) { toast("Choisis d'abord qui peut voir ce cas, avec « Modifier le cas »."); return null; }
     const qui = c.visibilite.tous ? "tous les membres" : "les personnes et groupes choisis";
     if (!await demander({ titre: "Mettre ce cas en ligne ?", texte: `Il sera chiffré, puis visible par ${qui}. La copie en ligne remplacera celle de cet appareil.`, ok: "Mettre en ligne" })) return null;
     const id = uid(), copie = JSON.parse(JSON.stringify(t)), neuf = { ...c, id, enligne: true, visibilite: { tous: c.visibilite.tous, membres, groupes }, vus: {}, protege: null };
@@ -278,7 +280,7 @@ const Partage = {
   },
 
   fermer() {
-    this.etats.clear(); this.champs.clear(); this.medias.clear(); this.manquantes = []; this.attente = 0;
+    this.etats.clear(); this.champs.clear(); this.medias.clear(); this.manquantes = []; this.attente = 0; this.attenteMiennes = 0;
     if (Store.db) { Store.db.distant = {}; Store.db.casEnLigne = false; Store.db.cas = Store.db.cas.filter(c => !c.enligne); }
   }
 };

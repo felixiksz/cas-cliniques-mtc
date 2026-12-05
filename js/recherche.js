@@ -152,7 +152,7 @@ function resultats(q) {
     ajouter("Cas", lus.filter(([, textes]) => textes.length && tient(textes)).map(([c, textes]) => ligne(`#/cas/${c.id}`, c.titre, textes)));
   }
   if (voulu("Commentaires")) ajouter("Commentaires", cas.flatMap(c => commentairesVisibles(c).map(m => [c, m, [["Commentaire", m.texte], ["Auteur", Store.nom(m.auteur)]]])).filter(x => tient(x[2]))
-    .map(([c, m]) => ligne(`#/cas/${c.id}`, c.titre, [[`Commentaire de ${Store.nom(m.auteur)}`, m.texte], ["Auteur", Store.nom(m.auteur)]])));
+    .map(([c, m]) => ligne(`#/cas/${c.id}`, c.titre, [[`Commentaire ${de(Store.nom(m.auteur))}`, m.texte], ["Auteur", Store.nom(m.auteur)]])));
 
   if (voulu("Formulaires")) {
     const formulaires = Modeles.disponibles().map(m => [m, [["Formulaire", m.quand || m.nom], ["Nom", m.nom], ["Rubriques et champs", m.blocs.flatMap(b => [b.nom, ...b.champs.map(k => Modeles.def(k).nom)]).join(" · ")]]]);
@@ -172,11 +172,11 @@ function criteresPoses(f) {
   const liste = (k, texte) => f[k].forEach(v => l.push([texte(v), () => { f[k] = f[k].filter(x => x !== v); }]));
   seul("mode", v => MODES[v], "tous");
   seul("sans", v => `Sans : ${v}`);
-  seul("rubrique", v => `Dans : ${v}`);
+  seul("rubrique", v => `Dans : ${v.replace(/\s*:$/, "")}`);
   liste("types", v => v);
   seul("salon", v => (salons().find(s => s.id === v) || { nom: v }).nom);
   seul("auteur", v => `Par ${Store.nom(v)}`);
-  seul("ageMin", v => `Âge : dès ${v}`);
+  seul("ageMin", v => `Âge : à partir de ${v}`);
   seul("ageMax", v => `Âge : jusqu'à ${v}`);
   seul("depuis", v => DEPUIS[v]);
   seul("modele", v => Modeles.get(v).nom);
@@ -196,9 +196,9 @@ function voletFiltres(f) {
   const formulaires = [...employes].filter(id => Modeles.origine(id)).map(id => [id, Modeles.get(id).nom]);
   const memes = l => l.map(v => [v, v]);
   return `<p class="partie">Les mots</p><div class="grille">${choix("mode", "Correspondance", Object.entries(MODES))}` +
-    `<label>Sans ces mots<input name="sans" autocomplete="off" value="${esc(f.sans)}"></label>${choix("rubrique", "Dans une rubrique des cas", memes(rubriques()), "Toutes")}</div>` +
+    `<label>Sans ces mots<input name="sans" autocomplete="off" value="${esc(f.sans)}"></label>${choix("rubrique", "Dans un champ des cas", memes(rubriques()), "Toutes")}</div>` +
     cases("types", "Montrer seulement", memes(TYPES_RESULTATS)) +
-    `<p class="partie">Les cas ${bulle("Dans une même liste, les choix s'additionnent ; d'une liste à l'autre, ils se combinent. Un cas protégé non ouvert ne répond pas aux critères qui portent sur son contenu.")}</p>` +
+    `<p class="partie">Les cas ${bulle("Plusieurs choix dans une même liste élargissent la recherche ; des choix dans des listes différentes la resserrent. Un cas protégé non ouvert ne répond pas aux critères qui portent sur son contenu.")}</p>` +
     `<div class="grille">${choix("salon", "Salon", salons().map(s => [s.id, s.nom]), "Tous")}${choix("auteur", "Déposé par", auteurs, "Tout le monde")}${choix("depuis", "Date de dépôt", Object.entries(DEPUIS), "Peu importe")}` +
     `${choix("ageMin", "Âge à partir de", memes(AGES), "Peu importe")}${choix("ageMax", "Âge jusqu'à", memes(AGES), "Peu importe")}${choix("modele", "Formulaire utilisé", formulaires, "Peu importe")}${choix("echanges", "Commentaires", Object.entries(ECHANGES), "Peu importe")}</div>` +
     cases("statut", "Statut", Object.entries(STATUTS)) + cases("sexe", "Genre", memes(SEXES)) + cases("pieces", "Pièces jointes aux séances", Object.entries(PIECES));
@@ -212,17 +212,17 @@ function pageRecherche(page, sansCurseur) {
   const rendre = () => {
     const poses = criteresPoses(f);
     $(".avance .nb", page).textContent = poses.length || "";
-    $("#actifs").innerHTML = poses.map(([texte], i) => `<button type="button" data-oter="${i}" aria-label="Retirer ${esc(texte)}">${esc(texte)} ×</button>`).join("") +
-      (poses.length ? `<button type="button" class="discret" data-vider>tout effacer</button>` : "");
+    $("#actifs").innerHTML = poses.map(([texte], i) => `<button type="button" data-oter="${i}" aria-label="Retirer le filtre : ${esc(texte)}">${esc(texte)} ×</button>`).join("") +
+      (poses.length ? `<button type="button" class="discret" data-vider>Tout effacer</button>` : "");
     const q = Recherche.q.trim(), surCas = filtresCas(f);
     $("#voir").textContent = "Voir les résultats";
-    if (q.length < 2 && !surCas) { $("#res").innerHTML = `<p class="aide">Deux lettres au moins, ou un critère sur les cas.</p>`; return; }
+    if (q.length < 2 && !surCas) { $("#res").innerHTML = `<p class="aide">Tape au moins deux lettres, ou choisis un filtre dans « Les cas ».</p>`; return; }
     const r = resultats(q), pluriel = n => n > 1 ? "s" : "", total = r.sections.reduce((n, s) => n + s.lignes.length, 0);
     $("#voir").textContent = total ? `Voir ${total > 1 ? `les ${total} résultats` : "le résultat"}` : "Aucun résultat";
     $("#res").innerHTML = (surCas ? `<p class="aide">Avec des critères sur les cas, la recherche se limite ${f.rubrique ? "aux cas" : "aux cas et à leurs commentaires"}.</p>` : "") +
       (r.sections.map(s => `<h3>${s.nom} <small>${s.lignes.length}</small></h3>${s.lignes.join("")}`).join("") || `<p class="aide">Rien ne correspond.</p>`) +
-      (r.illisibles ? `<p class="aide">${r.illisibles} cas protégé${pluriel(r.illisibles)} écarté${pluriel(r.illisibles)} : ces critères ne peuvent pas ${r.illisibles > 1 ? "les" : "le"} lire.</p>` : "") +
-      (r.fermes ? `<p class="aide">${r.fermes} cas protégé${pluriel(r.fermes)} non ouvert${pluriel(r.fermes)} : seuls le titre et la fiche sont cherchés.</p>` : "");
+      (r.illisibles ? `<p class="aide">${r.illisibles} cas protégé${pluriel(r.illisibles)} écarté${pluriel(r.illisibles)} : non ouvert${pluriel(r.illisibles)}, ${r.illisibles > 1 ? "ils ne peuvent" : "il ne peut"} pas répondre à ces critères.</p>` : "") +
+      (r.fermes ? `<p class="aide">${r.fermes} cas protégé${pluriel(r.fermes)} non ouvert${pluriel(r.fermes)} : la recherche n'y porte que sur le titre, le genre, l'âge et le nom de la personne qui a déposé le cas.</p>` : "");
   };
   const lire = e => {
     const c = e.target;

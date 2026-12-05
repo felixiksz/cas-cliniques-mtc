@@ -28,7 +28,7 @@ const Photo = {
   /* fenêtre de recadrage ; rend le fichier allégé ou null */
   async preparer(fichier) {
     const image = await this.charger(fichier), d = $("#dlg-photo");
-    d.innerHTML = `<h2>Recadrer la photo ${bulle("Trace un cadre avec le doigt ou la souris. Rien qui permette de reconnaître la personne.")}</h2>` +
+    d.innerHTML = `<h2>Recadrer la photo ${bulle("Trace un cadre avec le doigt ou la souris. Ne garde rien qui permette de reconnaître la personne.")}</h2>` +
       `<canvas></canvas><div class="rang fin"><button type="button" data-a="non">Annuler</button><button type="button" data-a="tout">Garder toute l'image</button><button type="button" class="principal" data-a="cadre">Garder le cadre</button></div><p class="erreur"></p>`;
     d.showModal();
     const c = $("canvas", d), largeur = Math.min(520, window.innerWidth - 72), k = Math.min(largeur / image.naturalWidth, (window.innerHeight * 0.55) / image.naturalHeight, 1);
@@ -81,10 +81,10 @@ const Voix = {
 function zonePieces(zone, existantes = []) {
   const nouvelles = [], retirees = [];
   let gardees = [...existantes], arreter = null;
-  zone.innerHTML = `<div class="rang"><label class="bouton ajout">+ Photo<input type="file" accept="image/*" hidden></label><button type="button" class="ajout" data-voix>+ Note vocale</button>${bulle("Pas de visage ni de document nominatif. Ne nomme personne dans une note vocale (2 minutes au plus).")}</div><ul class="pieces"></ul>`;
+  zone.innerHTML = `<div class="rang"><label class="bouton ajout">+ Photo<input type="file" accept="image/*" hidden></label><button type="button" class="ajout" data-voix>+ Note vocale</button>${bulle("Pas de visage ni de document nominatif. Note vocale : 2 minutes au plus, sans nommer personne.")}</div><ul class="pieces"></ul>`;
   const lister = () => {
-    $(".pieces", zone).innerHTML = gardees.map((p, i) => `<li>${p.type === "photo" ? "Photo" : "Note vocale"} déjà jointe ${boutonIco("retirer", "Retirer cette pièce", `data-g="${i}"`)}</li>`).join("") +
-      nouvelles.map((p, i) => `<li><span>${esc(p.info)}</span>${p.type === "photo" ? `<img alt="Aperçu" src="${p.url}">` : `<audio controls src="${p.url}"></audio>`}${boutonIco("retirer", "Retirer cette pièce", `data-n="${i}"`)}</li>`).join("");
+    $(".pieces", zone).innerHTML = gardees.map((p, i) => `<li>${p.type === "photo" ? "Photo" : "Note vocale"} déjà jointe ${boutonIco("retirer", p.type === "photo" ? "Retirer cette photo" : "Retirer cette note vocale", `data-g="${i}"`)}</li>`).join("") +
+      nouvelles.map((p, i) => `<li><span>${esc(p.info)}</span>${p.type === "photo" ? `<img alt="Aperçu" src="${p.url}">` : `<audio controls src="${p.url}"></audio>`}${boutonIco("retirer", p.type === "photo" ? "Retirer cette photo" : "Retirer cette note vocale", `data-n="${i}"`)}</li>`).join("");
     $$("[data-g]", zone).forEach(b => b.onclick = () => { retirees.push(...gardees.splice(+b.dataset.g, 1)); lister(); });
     $$("[data-n]", zone).forEach(b => b.onclick = () => { nouvelles.splice(+b.dataset.n, 1); lister(); });
   };
@@ -107,7 +107,7 @@ function zonePieces(zone, existantes = []) {
         nouvelles.push({ type: "voix", blob, duree, url: URL.createObjectURL(blob), info: `${duree} s, ${poids(blob.size)}` });
         lister();
       });
-    } catch (err) { toast("Micro indisponible ou refusé."); }
+    } catch (err) { toast("Micro indisponible, ou accès refusé."); }
   };
   lister();
   return {

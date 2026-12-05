@@ -50,7 +50,7 @@ const Oublis = {
     return `<h3>Mots de passe oubliés ${bulle("N'envoie le mot de passe provisoire qu'à l'adresse affichée. Si une demande te paraît suspecte, retire-la sans rien faire.")}</h3>` +
       l.map(o => `<div class="carte question"><p class="meta"><strong>${esc(o.prenom)}</strong> · ${quand(o.date)}</p><p>${esc(o.adresse)}</p>` +
         `<ol class="etapes"><li><button type="button" data-copier="${esc(o.membre)}">Copier la commande</button><details><summary>Voir la commande</summary><textarea readonly rows="6" aria-label="Commande à coller dans Supabase">${esc(this.commande(o.membre))}</textarea></details></li>` +
-        `<li><a class="bouton" href="${this.EDITEUR}" target="_blank" rel="noopener">Ouvrir le SQL Editor ↗</a><p class="aide">Colle la commande, clique « Run » : le résultat doit afficher cette adresse.</p></li>` +
+        `<li><a class="bouton" href="${this.EDITEUR}" target="_blank" rel="noopener">Ouvrir le SQL Editor ↗</a><p class="aide">Colle la commande, clique sur « Run » : le résultat doit afficher cette adresse.</p></li>` +
         `<li><a class="bouton" href="${esc(this.courriel(o))}">Préparer l'e-mail</a></li>` +
         `<li><button type="button" data-retirer-oubli="${esc(o.membre)}">Retirer la demande</button></li></ol></div>`).join("");
   },
@@ -60,21 +60,21 @@ const Oublis = {
       catch (e) { const d = b.parentElement.querySelector("details"); d.open = true; $("textarea", d).select(); }
     });
     $$("[data-retirer-oubli]", zone).forEach(b => b.onclick = async () => {
-      if (!await demander({ titre: "Retirer cette demande ?", texte: "Fais-le une fois l'e-mail envoyé, ou pour l'écarter.", ok: "Retirer" })) return;
+      if (!await demander({ titre: "Retirer cette demande ?", texte: "À faire une fois l'e-mail envoyé, ou pour écarter la demande.", ok: "Retirer" })) return;
       if (await tenter(() => Base.faire(() => Base.rpc("retirer_oubli", { m: b.dataset.retirerOubli })))) refaire();
     });
   }
 };
 
-const aideMessages = () => bulle("Messages chiffrés de bout en bout : seuls toi et la personne pouvez les lire, avec votre mot de passe. Un mot de passe oublié fait perdre les anciens messages. On les découvre en ouvrant le site, sans notification. N'écris rien sur les personnes soignées.");
+const aideMessages = () => bulle("Messages chiffrés de bout en bout : seuls toi et la personne à qui tu écris pouvez les lire. Si tu oublies ton mot de passe, les anciens sont perdus. Pas de notification : les nouveaux apparaissent quand tu ouvres le site. N'écris rien sur les personnes soignées.");
 
 /* ce qu'on peut montrer d'un message une fois déchiffré */
-const clairDe = m => { const c = Coffre.clairs.get(m.id) || {}; return c.perdu ? "Chiffré avec une ancienne clé : illisible." : c.texte || "…"; };
+const clairDe = m => { const c = Coffre.clairs.get(m.id) || {}; return c.perdu ? "Illisible : ce message date d'avant ta réinitialisation." : c.texte || "…"; };
 const dAvant = m => (Coffre.clairs.get(m.id) || {}).avant;
 
 /* l'appareil n'a pas encore la clé : le mot de passe, une fois */
 function pageActivation(page, refaire) {
-  page.innerHTML = `<h2>Messages ${aideMessages()}</h2>${Oublis.html()}<form class="carte question" id="activer" novalidate><h3>Activer sur cet appareil</h3><p>${Partage.actif ? "Les cas et les messages sont chiffrés" : "Les messages sont chiffrés"}. Pour les lire et en écrire ici, entre ton mot de passe une fois.</p><p class="alerte">${RAPPEL_PASSE}</p>` +
+  page.innerHTML = `<h2>${Partage.actif ? "Cas et messages" : "Messages"} ${aideMessages()}</h2>${Oublis.html()}<form class="carte question" id="activer" novalidate><h3>Activer sur cet appareil</h3><p>${Partage.actif ? "Les cas et les messages sont chiffrés" : "Les messages sont chiffrés"}. Pour les lire et en écrire ici, entre ton mot de passe une fois.</p><p class="alerte">${RAPPEL_PASSE}</p>` +
     `<label>Ton mot de passe<input name="passe" type="password" autocomplete="current-password"></label>` +
     `<div id="perdu" hidden><label>Ancien mot de passe, si tu t'en souviens<input name="ancien" type="password" autocomplete="off"></label><p><button type="button" class="danger" id="repartir">Repartir sans les anciens messages</button></p></div>` +
     `<p class="erreur" aria-live="polite"></p><button class="principal">Activer</button></form>`;
@@ -85,12 +85,12 @@ function pageActivation(page, refaire) {
     await Base.verifier(passe);
     if (await (ancien ? Coffre.retrouver(ancien, passe) : Coffre.ouvrir(passe)) === "ouvert") { await Base.rafraichir().catch(() => {}); return refaire(); }
     $("#perdu").hidden = false;
-    return ancien ? "Cet ancien mot de passe n'ouvre pas tes messages." : "Tes messages sont fermés par un autre mot de passe, sans doute celui d'avant son remplacement.";
+    return ancien ? "Cet ancien mot de passe n'ouvre pas tes messages." : "Tes messages sont protégés par un autre mot de passe, sans doute ton ancien. Saisis-le ci-dessus, ou repars sans les anciens messages.";
   });
   $("#repartir").onclick = async () => {
     const passe = form.passe.value;
     if (!passe) { $(".erreur", form).textContent = "Indique ton mot de passe actuel."; return; }
-    if (!await demander({ titre: "Repartir à neuf ?", texte: "Les messages reçus et envoyés jusqu'ici ne seront plus lisibles pour toi.", ok: "Réinitialiser" })) return;
+    if (!await demander({ titre: "Repartir à neuf ?", texte: "Les messages reçus et envoyés jusqu'ici ne seront plus lisibles pour toi. Les cas se rouvriront quand un autre membre qui y a accès passera sur le site ; un cas que personne d'autre ne pouvait ouvrir sera perdu.", ok: "Réinitialiser" })) return;
     if (await tenter(async () => { await Base.verifier(passe); await Coffre.creer(passe); await Base.rafraichir(); })) refaire();
   };
   Oublis.brancher(page, refaire);
@@ -133,19 +133,19 @@ function pageConversation(page, qui, refaire) {
   if (!fil.length && !peut) { location.hash = "#/contact"; return; }
   page.innerHTML = `<p><a href="#/contact">‹ Messages</a></p><h2>${esc(Contact.nom(qui))} ${aideMessages()}</h2>` +
     fil.map(m => `<div class="com${m.de === Store.moi ? " mien" : ""}"><p class="meta"><strong>${m.de === Store.moi ? "Moi" : esc(Contact.nom(qui))}</strong> · ${quand(m.date)}${m.a === Store.moi && !m.lu ? " · nouveau" : ""}${dAvant(m) ? " · envoyé avant le chiffrement" : ""}</p><p>${paragraphe(clairDe(m))}</p>` +
-      `<div class="rang fin">${boutonIco("supprimer", "Effacer ce message de mon côté", `data-effacer="${esc(m.id)}"`, "danger")}</div></div>`).join("") +
+      `<div class="rang fin">${boutonIco("supprimer", "Supprimer ce message de mon côté", `data-effacer="${esc(m.id)}"`, "danger")}</div></div>`).join("") +
     (peut ? `<form class="carte" id="message"><textarea name="t" rows="4" maxlength="2000" placeholder="Ton message" aria-label="Ton message"></textarea><p class="erreur" aria-live="polite"></p><button class="principal">Envoyer</button></form>` : `<p class="aide">On ne peut plus écrire à cette personne.</p>`);
   if (peut) envoi($("#message"), async f => {
     const message = f.t.value.trim();
     if (!message) return "Écris ton message d'abord.";
     const membre = Store.membre(qui), cle = await Coffre.cleDe(qui);
-    if (!cle) return "Cette personne n'a pas encore activé les messages chiffrés : elle le fera depuis l'enveloppe.";
+    if (!cle) return "Cette personne ne peut pas encore recevoir de message : elle doit d'abord ouvrir « Messages » et activer le chiffrement.";
     const scelle = await Coffre.sceller(cle, message);
     await Base.faire(() => Base.rpc("ecrire", { destinataire: membre ? membre.uid : null, message: scelle }));
     toast("Message envoyé."); refaire();
   });
   $$("[data-effacer]", page).forEach(b => b.onclick = async () => {
-    if (!await demander({ titre: "Effacer ce message ?", texte: "Il disparaît de ton côté ; l'autre personne le garde.", ok: "Supprimer" })) return;
+    if (!await demander({ titre: "Supprimer ce message ?", texte: "Il disparaît de ton côté ; l'autre personne le garde.", ok: "Supprimer" })) return;
     if (await tenter(() => Base.faire(() => Base.rpc("effacer_message", { m: b.dataset.effacer })))) refaire();
   });
   /* ouvrir la conversation, c'est la lire */

@@ -192,7 +192,7 @@ function editerChamp(c, nomPropose = "") {
       const erreur = $(".erreur", d), nom = f.nom.value.trim(), type = f.type.value, aide = f.aide.value.trim();
       const options = aListe(type) ? [...new Set(f.options.value.split("\n").map(x => x.replace(/·/g, "-").trim()).filter(Boolean))] : [];
       if (!nom) { erreur.textContent = "Donne un nom au champ."; return; }
-      if ([...champsPartages(), ...Modeles.champsDisponibles()].some(x => (!c || x.id !== c.id) && normaliser(x.nom) === normaliser(nom))) { erreur.textContent = "Un champ porte déjà ce nom : choisis-le dans la liste."; return; }
+      if ([...champsPartages(), ...Modeles.champsDisponibles()].some(x => (!c || x.id !== c.id) && normaliser(x.nom) === normaliser(nom))) { erreur.textContent = "Un champ porte déjà ce nom : utilise-le, ou choisis un autre nom."; return; }
       if (aListe(type) && options.length < 2) { erreur.textContent = "Propose au moins deux choix."; return; }
       const trouves = identifiants([nom, aide, ...options]);
       if (trouves.length) { erreur.textContent = "À retirer : " + trouves.join(", "); return; }
@@ -212,7 +212,7 @@ function pageChamps(page) {
   const moi = Store.moi, liste = Store.db.champs.filter(c => !c.retire || c.auteur === moi);
   page.innerHTML = `<div class="rang entre"><h2>Champs partagés ${bulle("Les champs créés par les membres. Chacun peut les ajouter à ses séances ou aux informations épinglées d'un cas.")}</h2><button class="ajout" id="creer">+ Créer un champ</button></div>` +
     (liste.map(c => {
-      if (c.signale && c.auteur !== moi) return `<div class="carte aide">Champ signalé, en attente de correction par son auteur.</div>`;
+      if (c.signale && c.auteur !== moi) return `<div class="carte aide">Champ signalé, en attente de correction.</div>`;
       return `<div class="carte"><div class="rang entre"><span><strong>${esc(c.nom)}</strong> ${bulle(esc(c.aide))}</span><span class="badge type">${TYPES[c.type]}</span></div>` +
         (c.options.length ? `<p>${c.options.map(esc).join(SEPARATEUR)}</p>` : "") +
         (c.signale ? `<p class="alerte">Signalé : ${esc(c.signale.motif)}. Corrige-le pour le proposer à nouveau.</p>` : "") +

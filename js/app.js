@@ -17,7 +17,7 @@ const Groupes = {
   async ajouter(g, membre) {
     if (Base.connecte) {
       try { return await Base.faire(() => Base.rpc("ajouter_au_groupe", { g: g.id, m: Store.membre(membre).uid })); }
-      catch (e) { if (e.status !== 404) throw e; return toast("Pas encore actif : le texte SQL 009 reste à exécuter."); }
+      catch (e) { if (e.status !== 404) throw e; return toast("L'ajout direct n'est pas encore activé : préviens la développeuse."); }
     }
     g.membres.push(membre); Store.sauver();
   },
@@ -56,7 +56,7 @@ function pageGroupes(page, editer) {
       (x.aCreer ? `<p class="aide">Ce groupe n'existe encore que sur cet appareil.</p><button type="button" class="ajout" data-en-ligne="${esc(x.id)}">Créer ce groupe en ligne</button>` : Invitations.html(x.id)) + `</div>`;
   };
   page.innerHTML = `<h2>Groupes ${bulle("Un groupe permet d'ouvrir un cas à plusieurs personnes d'un seul geste. On y entre par son lien d'invitation, puis un de ses membres confirme. La personne qui l'a créé peut aussi y ajouter directement un membre.")}</h2>` + Demandes.html() +
-    (miens.map(carte).join("") || `<p class="aide">Aucun groupe pour toi.</p>`) +
+    (miens.map(carte).join("") || `<p class="aide">Tu ne fais encore partie d'aucun groupe.</p>`) +
     `<form class="carte" id="g"><h3>${g ? "Modifier le groupe" : "Nouveau groupe"}</h3><label>Nom<input name="nom" maxlength="80" value="${esc(g ? g.nom : "")}"></label>` +
     (g ? g.membres.filter(m => m !== moi).map(m => `<div class="rang entre"><span>${esc(Store.nom(m))}</span>${boutonIco("retirer", `Retirer ${Store.nom(m)} du groupe`, `data-retirer="${esc(m)}"`, "danger")}</div>`).join("") : "") +
     `<p class="erreur" aria-live="polite"></p><button class="principal">${g ? "Enregistrer" : "Créer le groupe"}</button></form>`;
@@ -78,21 +78,21 @@ function pageGroupes(page, editer) {
   });
   const agir = (attribut, action) => $$(`[${attribut}]`, page).forEach(b => b.onclick = async () => { await tenter(() => action(b.getAttribute(attribut))); refaire(); });
   agir("data-en-ligne", id => Groupes.creer(Invitations.groupe(id).nom, id));
-  agir("data-x", async id => { if (await demander({ titre: "Supprimer ce groupe ?", texte: "Les cas ouverts à ce groupe ne le seront plus pour ses membres.", ok: "Supprimer" })) await Groupes.supprimer(Invitations.groupe(id)); });
-  agir("data-quitter", async id => { if (await demander({ titre: "Quitter ce groupe ?", texte: "Il faudra une nouvelle invitation pour y revenir.", ok: "Retirer" })) await Groupes.retirer(Invitations.groupe(id), moi); });
+  agir("data-x", async id => { if (await demander({ titre: "Supprimer ce groupe ?", texte: "Ses membres ne verront plus les cas qui leur étaient ouverts par ce groupe.", ok: "Supprimer" })) await Groupes.supprimer(Invitations.groupe(id)); });
+  agir("data-quitter", async id => { if (await demander({ titre: "Quitter ce groupe ?", texte: "Il faudra une nouvelle invitation pour y revenir.", ok: "Quitter" })) await Groupes.retirer(Invitations.groupe(id), moi); });
   agir("data-retirer", async m => { if (await demander({ titre: `Retirer ${Store.nom(m)} du groupe ?`, ok: "Retirer" })) await Groupes.retirer(g, m); });
 }
 
 function pageMembres(page) {
-  page.innerHTML = `<h2>Membres ${bulle("On entre sur invitation, puis un membre confirme l'accès. Chaque membre peut inviter, sans limite de nombre. Sous un nom figurent ses groupes, parmi ceux dont tu fais partie.")}</h2>` + Demandes.html() +
-    `<div class="carte" id="inviter"><h3>Inviter quelqu'un ${bulle(`Ce lien permet de créer un compte. Pour inviter dans un groupe, passe par <a href="#/groupes">Groupes</a>.`)}</h3>${Invitations.html(null)}</div>` +
+  page.innerHTML = `<h2>Membres ${bulle("On entre sur invitation, puis un membre confirme l'accès. Chaque membre peut inviter, sans limite de nombre. Sous chaque nom : les groupes de cette personne dont tu fais aussi partie.")}</h2>` + Demandes.html() +
+    `<div class="carte" id="inviter"><h3>Inviter quelqu'un ${bulle(`Un lien d'invitation permet de créer un compte. Pour inviter dans un groupe, passe par <a href="#/groupes">Groupes</a>.`)}</h3>${Invitations.html(null)}</div>` +
     `<div class="carte">${membresActifs().map(m => ligneMembre(m, true)).join("")}</div>`;
   Invitations.brancher(page, () => pageMembres(page));
   Demandes.brancher(page, () => pageMembres(page));
 }
 
 /* Champs se range sous Formulaires, Groupes sous Membres */
-const SOUS_MENUS = { formulaires: [["formulaires", "Formulaires de saisie"], ["champs", "Champs partagés"]], membres: [["membres", "Membres"], ["groupes", "Groupes"], ["profil", "Mon profil et affichage", "profil"]] };
+const SOUS_MENUS = { formulaires: [["formulaires", "Formulaires de saisie"], ["champs", "Champs partagés"]], membres: [["membres", "Membres"], ["groupes", "Groupes"], ["profil", "Mon profil et mon affichage", "profil"]] };
 const RANGEMENT = { champs: "formulaires", groupes: "membres", profil: "membres", invitation: "membres" };
 const SECTIONS = ["formulaires", "membres", "recherche", "comparer", "contact"];
 function menus(page0) {
@@ -137,7 +137,7 @@ function router() {
   else if (p[0] === "cas" && p[1]) p[2] === "modifier" ? pageFormulaire(page, p[1]) : p[2] === "seance" ? pageSeance(page, p[1], p[3], p[4] === "copie") : pageDetail(page, p[1]);
   else {
     pageCas(page);
-    if (Coffre.aActiver) page.insertAdjacentHTML("afterbegin", `<p class="carte question"><a href="#/contact">Activer le chiffrement sur cet appareil</a>, pour ${Partage.actif ? "les cas et les messages" : "les messages"} : ton mot de passe, une seule fois.</p>`);
+    if (Coffre.aActiver) page.insertAdjacentHTML("afterbegin", `<p class="carte question"><a href="#/contact">Activer le chiffrement sur cet appareil</a> pour lire ${Partage.actif ? "les cas et les messages" : "les messages"} : ton mot de passe te sera demandé une fois.</p>`);
   }
   window.scrollTo(0, 0);
   pageTouchee = false;
@@ -182,3 +182,17 @@ Style.habiller();
   if (!Base.connecte || Base.connue) router();
   await actualiser(() => Base.demarrer());
 })();
+
+/* ---------- la goutte, en bas : une petite fenêtre, puis PayPal dans un nouvel onglet ; rien ne s'ouvre tout seul ---------- */
+const SOUTIEN = "https://paypal.me/emesepap1";
+function soutenir() {
+  const d = $("#dlg");
+  const montant = (texte, suite = "") => `<a class="bouton" href="${SOUTIEN}${suite}" target="_blank" rel="noopener">${texte}</a>`;
+  d.innerHTML = `<h2>Soutenir la développeuse</h2><p>J'ai conçu ce site dans un esprit d'entraide. Toute contribution est bienvenue et me permettra de nourrir mon sang pendant le développement d'autres outils.</p>` +
+    `<div class="rang montants">${[3, 5, 10].map(n => montant(`${n}&nbsp;€`, `/${n}EUR`)).join("")}${montant("Montant libre")}<button type="button" class="discret" data-non>Non, désolé</button></div>`;
+  d.oncancel = null;
+  $("[data-non]", d).onclick = () => d.close();
+  $$("a", d).forEach(a => a.onclick = () => setTimeout(() => d.close()));
+  d.showModal();
+}
+$(".icones .goutte").onclick = e => { e.preventDefault(); soutenir(); };

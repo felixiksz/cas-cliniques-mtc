@@ -52,7 +52,7 @@ function pageComparer(page) {
     if (terrain.length) corps += bloc("Terrain") + terrain.map(k => ligne(esc(Modeles.def(k).nom), si(x => x.t.terrain[k] ? Champ.afficher(Modeles.def(k), x.t.terrain[k]) : ""))).join("");
 
     corps += bloc("Séance comparée") + ligne("Séance", si(x => !x.vues.length ? "" : x.vues.length === 1 ? "Séance 1" :
-      `<select data-seance="${x.c.id}" aria-label="Séance de ${esc(x.c.titre)}">${x.vues.map((v, n) => `<option value="${n}"${n === x.n ? " selected" : ""}>Séance ${v.n}${v.s.delai && !v.cachee ? `, ${esc(v.s.delai)}` : ""}</option>`).join("")}</select>`));
+      `<select data-seance="${x.c.id}" aria-label="Séance à comparer : ${esc(x.c.titre)}">${x.vues.map((v, n) => `<option value="${n}"${n === x.n ? " selected" : ""}>Séance ${v.n}${v.s.delai && !v.cachee ? `, ${esc(v.s.delai)}` : ""}</option>`).join("")}</select>`));
     corps += ligne("", si(x => x.vue && x.vue.cachee ? `<span class="meta">Séance signalée, en attente de correction.</span>` : x.ouvert ? "" : `<span class="meta">Diagnostic et traitement masqués.</span>`));
     const vues = cotes.map(x => x.vue || { s: { champs: {}, medias: [] }, blocs: [] });
     corps += lignesCommunes(vues).map(b => bloc(b.nom) + b.champs.map(k => { const d = Modeles.def(k); return ligne(Mouvements.champ(k) + esc(d.nom), vues.map(v => valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k)) : ""), b.id === "traitement" || b.id === "pharma" ? "soin" : ""); }).join("")).join("");
@@ -62,7 +62,7 @@ function pageComparer(page) {
 
   document.body.classList.add("large");
   const pris = choisis.filter(Boolean).length;
-  page.innerHTML = `<div class="rang entre"><h2>Comparer deux cas ${bulle("Sur la page d'un cas, « Comparer » l'ajoute ici, à la place libre. Quand les deux places sont prises, le nouveau cas remplace celui choisi depuis le plus longtemps.")}</h2>${pris ? `<button type="button" data-vider>Vider</button>` : ""}</div>` +
+  page.innerHTML = `<div class="rang entre"><h2>Comparer deux cas ${bulle("Sur la page d'un cas, « Comparer » l'ajoute ici, à la place libre. Quand les deux places sont prises, le nouveau cas remplace celui des deux que tu as choisi en premier.")}</h2>${pris ? `<button type="button" data-vider>Vider</button>` : ""}</div>` +
     (liste.length < 2 ? `<p class="aide">Il faut au moins deux cas visibles pour comparer.</p>` :
       `<div class="duo"><div class="duo-ligne duo-tete"><div class="duo-nom"></div>${cotes.map(entete).join("")}</div>${corps || `<p class="aide">Choisis les deux cas à mettre côte à côte.</p>`}</div>`);
   $$(".duo-val", page).forEach(z => { const c = cotes[+z.dataset.cote].c; if (c) afficherPieces(z, cleDe(c)); });

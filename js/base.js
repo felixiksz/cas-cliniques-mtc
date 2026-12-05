@@ -11,7 +11,7 @@ const Base = {
   SESSION: "cas-cliniques-session",
   OUVERTE: "cas-cliniques-base-ouverte",
   MESSAGES: {
-    reseau: "La base ne répond pas. Vérifie ta connexion, puis réessaie.",
+    reseau: "Le serveur ne répond pas. Vérifie ta connexion Internet, puis réessaie.",
     invalid_credentials: "Adresse ou mot de passe incorrect.",
     user_already_exists: "Un compte existe déjà avec cette adresse : connecte-toi.",
     email_exists: "Un compte existe déjà avec cette adresse : connecte-toi.",
@@ -19,20 +19,20 @@ const Base = {
     same_password: "C'est déjà ton mot de passe.",
     email_address_invalid: "Cette adresse e-mail est refusée.",
     validation_failed: "Adresse ou mot de passe non valable.",
-    email_not_confirmed: "La base attend une confirmation par e-mail : préviens la développeuse.",
-    signup_disabled: "Les inscriptions sont fermées dans la base : préviens la développeuse.",
+    email_not_confirmed: "Le compte attend une confirmation par e-mail : préviens la développeuse.",
+    signup_disabled: "Les inscriptions sont fermées pour le moment : préviens la développeuse.",
     over_request_rate_limit: "Trop d'essais à la suite : attends quelques minutes.",
-    over_email_send_rate_limit: "La base veut envoyer un e-mail et ne le peut plus : préviens la développeuse.",
-    unexpected_failure: "La base a refusé le compte : l'invitation n'est peut-être plus valable, ou le prénom vient d'être pris.",
+    over_email_send_rate_limit: "L'envoi d'e-mails est bloqué : préviens la développeuse.",
+    unexpected_failure: "Compte refusé : l'invitation n'est peut-être plus valable, ou le prénom vient d'être pris.",
     session: "Ta connexion a expiré : reconnecte-toi.",
     pas_ton_passe: "Ce n'est pas ton mot de passe actuel.",
-    sans_cle: "Active d'abord le chiffrement sur cet appareil : l'enveloppe, en bas à droite.",
+    sans_cle: "Active d'abord le chiffrement sur cet appareil : ouvre « Messages » (icône en forme d'enveloppe, en bas à droite).",
     piece: "Une photo ou une note vocale n'a pas pu être lue sur cet appareil.",
-    Duplicate: "Cette pièce est déjà dans la base.",
-    PT409: "Ce cas a changé sur un autre appareil : il vient d'être rechargé, recommence.",
+    Duplicate: "Ce fichier est déjà en ligne.",
+    PT409: "Ce cas a été modifié depuis un autre appareil et vient d'être rechargé : refais ta modification.",
     23505: "Ce nom vient d'être pris.",
-    23514: "Ce nom n'est pas accepté.",
-    P0001: "La base refuse : le lien n'est plus valable, ou tu n'as pas ce droit."
+    23514: "Refusé : un nom n'est pas accepté, ou un texte est trop long.",
+    P0001: "Action refusée : le lien n'est plus valable, tu n'as pas ce droit, ou la page n'est plus à jour."
   },
   ouverte: false,      // vrai dès qu'un premier compte existe : on n'entre plus sans se connecter
   lu: 0,
@@ -40,7 +40,7 @@ const Base = {
 
   get session() { try { return JSON.parse(localStorage.getItem(this.SESSION)); } catch (e) { return null; } },
   get connecte() { return !!this.session; },
-  message(e) { return this.MESSAGES[e && e.code] || `La base a répondu par une erreur${e && e.status ? ` (${e.status})` : ""}.`; },
+  message(e) { return this.MESSAGES[e && e.code] || `Une erreur s'est produite${e && e.status ? ` (code ${e.status})` : ""}. Réessaie.`; },
 
   async appel(chemin, { methode = "GET", corps, jeton } = {}) {
     const arret = new AbortController(), minuterie = setTimeout(() => arret.abort(), 10000);

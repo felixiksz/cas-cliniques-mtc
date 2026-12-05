@@ -17,7 +17,7 @@ const Archive = {
         const url = await this.dataURL(b);
         dedans.add(p.id);
         if (p.type === "photo") h += `<img src="${url}" alt="Photo jointe">`;
-        else h += `<p class="meta">Note vocale ${++voix} (à écouter dans ce fichier ouvert à l'écran)</p><audio controls src="${url}"></audio>`;
+        else h += `<p class="meta">Note vocale ${++voix} (à écouter à l'écran : le son ne s'imprime pas)</p><audio controls src="${url}"></audio>`;
       }
       return h;
     };
@@ -63,13 +63,13 @@ const Archive = {
     if (c.protege && !await demander({ titre: "Archiver un cas protégé ?", texte: "Le fichier ne sera pas protégé par le mot de passe : garde-le en lieu sûr.", ok: "Créer le fichier" })) return false;
     const { html, nom, dedans, manquantes } = await this.fichier(c, t);
     this.telecharger(nom, html);
-    if (manquantes) toast(`${manquantes} pièce(s) absente(s) de cet appareil : elles ne sont pas dans le fichier.`);
+    if (manquantes) toast(manquantes > 1 ? `${manquantes} photos ou notes vocales n'ont pas pu être lues : elles manquent dans le fichier.` : "Une photo ou une note vocale n'a pas pu être lue : elle manque dans le fichier.");
     if (!dedans.size) { if (!manquantes) toast("Fichier enregistré."); return false; }
     const n = dedans.size, s = n > 1 ? "s" : "";
-    if (!await demander({ titre: "Retirer les photos et notes vocales ?", texte: `Ouvre d'abord « ${nom} » et vérifie qu'il est complet. Si tu retires ${n} pièce${s} de la plateforme, ce fichier en devient la seule copie : impossible de les récupérer autrement. Les textes et les commentaires restent.`, ok: "Retirer", non: "Les garder" })) return false;
+    if (!await demander({ titre: "Retirer les photos et notes vocales ?", texte: `Ouvre d'abord « ${nom} » et vérifie qu'il est complet. Si tu retires ${n > 1 ? `ces ${n} photos ou notes vocales` : "cette photo ou note vocale"} du site, ce fichier en devient la seule copie. Les textes et les commentaires restent.`, ok: "Retirer", non: "Les garder" })) return false;
     await this.retirer(c, t, dedans);
     return true;
   },
 
-  note: t => t.archive ? `<p class="meta">Photos et notes vocales archivées le ${new Date(t.archive.date).toLocaleDateString("fr-FR")} : ${t.archive.nb} pièce${t.archive.nb > 1 ? "s" : ""}, dans un fichier gardé par ${esc(Store.nom(t.archive.par))}.</p>` : ""
+  note: t => t.archive ? `<p class="meta">${t.archive.nb} photo${t.archive.nb > 1 ? "s ou notes vocales archivées" : " ou note vocale archivée"} le ${new Date(t.archive.date).toLocaleDateString("fr-FR")}, dans un fichier gardé par ${esc(Store.nom(t.archive.par))}.</p>` : ""
 };

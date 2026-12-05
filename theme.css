@@ -144,6 +144,12 @@ html[data-theme] .com { background: var(--carte); border: 1px solid var(--trait)
 html[data-theme] .suite > .com, html[data-theme] dialog .com { border-radius: 2px; border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--carte)); border-left: 6px solid var(--accent); }
 html[data-theme] #commenter { border-radius: 2px; border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--carte)); }
 html[data-theme] #commenter :is(select, textarea) { border-radius: 2px; }
+/* un commentaire qui vise un champ y mène ; le champ s'éclaire un instant */
+html[data-theme] .com[data-vers] { cursor: pointer; }
+html[data-theme] .com[data-vers]:hover { border-color: var(--accent); }
+html[data-theme] button.etiquette.vers { font-size: .76rem; font-weight: 600; padding: 2px 8px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html[data-theme] .vise { animation: vise 2.6s ease-out; scroll-margin-block: 120px; }
+@keyframes vise { 0%, 55% { box-shadow: 0 0 0 3px var(--pop); background-color: color-mix(in srgb, var(--pop) 30%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; background-color: transparent; } }
 html[data-theme] input, html[data-theme] select, html[data-theme] textarea { border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--carte)); }
 html[data-theme] :is(input, select, textarea):focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px; }
 
