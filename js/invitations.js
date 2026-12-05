@@ -65,14 +65,31 @@ const Demandes = {
 };
 
 function compterDemandes() {
-  const n = Demandes.aConfirmer().length;
-  $("nav > a[href='#/membres']").textContent = n ? `Membres (${n})` : "Membres";
+  const n = Demandes.aConfirmer().length, lien = $("nav > a[href='#/membres']"), dit = `${n} accès à confirmer`;
+  lien.innerHTML = n ? `Membres <span class="attente" title="${dit}">✷ ${n}</span>` : "Membres";
+  if (n) lien.setAttribute("aria-label", `Membres, ${dit}`); else lien.removeAttribute("aria-label");
 }
 
 const carteConnexion = () => `<form class="carte" id="connexion"><h3>Se connecter</h3><label>Adresse e-mail<input name="mail" type="email" autocomplete="username" required></label>` +
-  `<label>Mot de passe<input name="passe" type="password" autocomplete="current-password" required></label><p class="erreur" aria-live="polite"></p><button class="principal">Se connecter</button>` +
-  `<p class="aide">Mot de passe oublié : demande un mot de passe provisoire à la développeuse.</p></form>`;
-const brancherConnexion = ensuite => envoi($("#connexion"), async f => { await Base.connecter(f.mail.value.trim(), f.passe.value); ensuite(); });
+  `<label>Mot de passe<input name="passe" type="password" autocomplete="current-password" required></label><p class="erreur" aria-live="polite"></p><button class="principal">Se connecter</button></form>` +
+  `<p><button type="button" class="discret" id="oublie" aria-expanded="false">Mot de passe oublié ?</button></p>` +
+  `<form class="carte" id="oubli" novalidate hidden><h3>Mot de passe oublié</h3><p class="aide">La développeuse reçoit ta demande, puis t'envoie un mot de passe provisoire à cette adresse. Ce n'est pas immédiat.</p>` +
+  `<label>Adresse e-mail de ton compte<input name="mail" type="email" autocomplete="username"></label><p class="erreur" aria-live="polite"></p><button class="principal">Envoyer la demande</button></form>`;
+function brancherConnexion(ensuite) {
+  envoi($("#connexion"), async f => { await Base.connecter(f.mail.value.trim(), f.passe.value); ensuite(); });
+  const bouton = $("#oublie"), form = $("#oubli");
+  bouton.onclick = () => {
+    form.hidden = !form.hidden; bouton.setAttribute("aria-expanded", !form.hidden);
+    if (!form.hidden) { form.mail.value = form.mail.value || $("#connexion").mail.value.trim(); form.mail.focus(); }
+  };
+  envoi(form, async () => {
+    const adresse = form.mail.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(adresse)) return "Indique une adresse e-mail valide.";
+    try { await Base.rpc("demander_passe", { adresse }); }
+    catch (e) { if (e.status === 404) return "Cette demande n'est pas encore active : préviens la développeuse."; throw e; }
+    form.innerHTML = `<p role="status">Demande envoyée. Si un compte existe à cette adresse, tu y recevras un mot de passe provisoire.</p>`;
+  });
+}
 /* les deux champs d'un nouveau mot de passe : aucun e-mail ne permet de le retrouver, on le saisit deux fois */
 const champsNouveauPasse = () => `<label>Mot de passe (8 caractères au moins)<input name="passe" type="password" autocomplete="new-password"></label><label>Le même, une seconde fois<input name="encore" type="password" autocomplete="new-password"></label>`;
 const refusPasse = f => f.passe.value.length < 8 ? "Choisis un mot de passe d'au moins 8 caractères." : f.passe.value !== f.encore.value ? "Les deux mots de passe diffèrent." : "";
@@ -130,7 +147,8 @@ async function pageInvitation(page, jeton) {
 
 function pageAttente(page) {
   page.innerHTML = `<h2>Compte créé</h2><div class="carte question"><p>Un membre doit confirmer ton accès avant que tu puisses voir les cas. Préviens la personne qui t'a envoyé le lien.</p>` +
-    `<div class="rang"><button type="button" class="principal" id="verifier">Vérifier à nouveau</button><button type="button" id="sortir">Se déconnecter</button></div></div>`;
+    `<div class="rang"><button type="button" class="principal" id="verifier">Vérifier à nouveau</button><button type="button" id="sortir">Se déconnecter</button></div></div>` +
+    (Store.db.courrierActif ? `<p><a href="#/contact/dev">Écrire à la développeuse</a></p>` : "");
   $("#verifier").onclick = async () => { if (await tenter(() => Base.rafraichir())) { router(); if (!actif(Store.moi)) toast("Pas encore confirmé."); } };
   $("#sortir").onclick = async () => { await Base.deconnecter(); router(); };
 }

@@ -53,7 +53,7 @@ function pageGroupes(page, editer) {
 function pageMembres(page) {
   page.innerHTML = `<h2>Membres ${bulle("On entre sur invitation, puis un membre confirme l'accès. Chaque membre peut inviter, sans limite de nombre.")}</h2>` + Demandes.html() +
     `<div class="carte"><h3>Inviter quelqu'un ${bulle(`Ce lien permet de créer un compte. Pour inviter dans un groupe, passe par <a href="#/groupes">Groupes</a>.`)}</h3>${Invitations.html(null)}</div>` +
-    `<div class="carte">${membresActifs().map(m => `<div class="ligne-champ"><strong>${esc(m.nom)}</strong>${m.presentation ? `<p>${paragraphe(m.presentation)}</p>` : ""}</div>`).join("")}</div>`;
+    `<div class="carte">${membresActifs().map(m => `<div class="ligne-champ"><div class="rang entre"><strong>${esc(m.nom)}</strong>${Base.connecte && m.id !== Store.moi ? lienIco("ecrire", `Écrire à ${m.nom}`, `#/contact/${encodeURIComponent(m.id)}`) : ""}</div>${m.presentation ? `<p>${paragraphe(m.presentation)}</p>` : ""}</div>`).join("")}</div>`;
   Invitations.brancher(page, () => pageMembres(page));
   Demandes.brancher(page, () => pageMembres(page));
 }
@@ -85,7 +85,7 @@ function router() {
   Comparer.compter();
   if (p[0] === "invitation") pageInvitation(page, p[1]);
   else if (dehors) pageConnexion(page);
-  else if (p[0] === "contact") pageContact(page);
+  else if (p[0] === "contact") pageContact(page, p[1] && decodeURIComponent(p[1]));
   else if (!actif(Store.moi)) pageAttente(page);
   else if (p[0] === "recherche") pageRecherche(page);
   else if (p[0] === "comparer") pageComparer(page);
@@ -95,7 +95,7 @@ function router() {
   else if (p[0] === "groupes") pageGroupes(page, p[1]);
   else if (p[0] === "membres") pageMembres(page);
   else if (p[0] === "nouveau") pageFormulaire(page, undefined, p[1]);
-  else if (p[0] === "cas" && p[1]) p[2] === "modifier" ? pageFormulaire(page, p[1]) : p[2] === "seance" ? pageSeance(page, p[1], p[3]) : pageDetail(page, p[1]);
+  else if (p[0] === "cas" && p[1]) p[2] === "modifier" ? pageFormulaire(page, p[1]) : p[2] === "seance" ? pageSeance(page, p[1], p[3], p[4] === "copie") : pageDetail(page, p[1]);
   else pageCas(page);
   window.scrollTo(0, 0);
   pageTouchee = false;
@@ -131,8 +131,8 @@ Style.habiller();
   Style.reprendre();
   window.addEventListener("hashchange", () => {
     router();
-    /* en changeant de page, on redemande à la base ce qui a pu bouger */
-    if (Base.connecte && Date.now() - Base.lu > 30000) actualiser(() => Base.rafraichir().catch(() => {}));
+    /* en changeant de page, on redemande à la base ce qui a pu bouger ; plus volontiers du côté des messages */
+    if (Base.connecte && Date.now() - Base.lu > (location.hash.startsWith("#/contact") ? 5000 : 30000)) actualiser(() => Base.rafraichir().catch(() => {}));
   });
   /* la page s'affiche tout de suite, sauf à la toute première connexion d'un appareil */
   if (!Base.connecte || Base.connue) router();

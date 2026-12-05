@@ -20,6 +20,8 @@ Puis ouvrir http://localhost:8794. Un seul profil par appareil.
 deux séances, la vue « Évolution » donne chaque champ séance par séance, traitement en tête : en colonnes sur un grand
 écran, les unes sous les autres sur un téléphone, sans zone qui défile à part. Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
 
+L'auteur peut dupliquer une séance : la nouvelle s'ouvre remplie comme elle, à corriger ; photos et vocaux restent à leur date.
+
 ## Formulaires de saisie
 
 Un formulaire lié à un groupe (mentorat) n'est proposé qu'à ses membres, qui peuvent tous le modifier. Un formulaire
@@ -38,9 +40,11 @@ qui n'attend rien d'autre le supprime.
 
 Menu : Cas, Formulaires (sous-menu : champs partagés), Membres (sous-menu : groupes, mon profil et mon style).
 La loupe, la comparaison et l'enveloppe forment une petite barre discrète, fixée en bas à droite de toutes les pages.
-La loupe cherche dans tout ce que le membre a le droit de voir ; l'enveloppe écrit à la développeuse, qui lit les messages
-au même endroit, sans adresse publiée. Le comparateur a deux places par membre : « Comparer » sur un cas remplit la place
-libre, sinon remplace le cas choisi depuis le plus longtemps. Version : 1.1 bêta (dans `index.html`).
+La loupe cherche dans tout ce que le membre a le droit de voir (pas dans les messages). L'enveloppe réunit les messages
+privés entre membres, sans qu'aucune adresse soit montrée ; on écrit aussi depuis la page Membres. Un compte en attente ne
+peut écrire qu'à la développeuse. Chacun efface de son côté. Pas de chiffrement ni de notification hors du site. Le
+comparateur a deux places par membre : « Comparer » sur un cas remplit la place libre, sinon remplace le cas choisi depuis
+le plus longtemps. Version : 1.1 bêta (dans `index.html`).
 
 ## Recherche et filtres avancés
 
@@ -115,8 +119,12 @@ résultat affiche le lien qui crée le premier compte, celui de la développeuse
 fonctionne comme avant ; ensuite on n'y entre plus sans se connecter.
 
 Conséquences : les adresses e-mail ne sont pas vérifiées (l'entrée se joue à l'invitation puis à la confirmation) ; un
-mot de passe oublié se remplace à la main (`supabase/mot_de_passe_oublie.sql`). Chaque champ de mot de passe a un œil pour
-vérifier ce qu'on écrit.
+mot de passe oublié se remplace à la main. Chaque champ de mot de passe a un œil pour vérifier ce qu'on écrit.
+
+« Mot de passe oublié ? » (après avoir exécuté `supabase/004_mot_de_passe.sql`) : la personne saisit son adresse, la
+développeuse trouve la demande derrière l'enveloppe, avec la commande à coller dans le SQL Editor et un e-mail prêt à
+envoyer. Le site n'a lui-même aucun droit de changer le mot de passe de quelqu'un, et n'affiche aucune adresse de la
+développeuse. Pour son propre compte, ou sans demande, `supabase/mot_de_passe_oublie.sql` fait la même chose.
 
 La page s'affiche d'abord avec ce que l'appareil sait déjà, sans attendre la base ; quand celle-ci répond, la page n'est
 redessinée que si quelque chose a changé et qu'on ne s'en est pas encore servi.
@@ -126,7 +134,7 @@ modification par l'auteur, ou par le groupe). Leur contenu n'est pas dans le dé
 `donnees/`, `python donnees/mettre_en_ligne.py` écrit `donnees/mes_formulaires.sql`, à coller dans le SQL Editor.
 
 La développeuse, connectée sur l'appareil qui a `donnees/modeles.json`, peut créer en ligne le groupe lié à des
-formulaires (page Groupes). Les cas et les messages ne sont pas encore dans la base.
+formulaires (page Groupes). Les messages demandent `supabase/005_messages.sql`. Les cas ne sont pas encore dans la base.
 
 Un projet gratuit est mis en pause après une semaine sans activité : `.github/workflows/eveil.yml` y fait une lecture
 tous les deux jours, dans la table créée par `supabase/001_eveil.sql`. GitHub suspend les tâches programmées d'un dépôt
@@ -135,7 +143,7 @@ public resté 60 jours sans modification : il faut alors les réactiver dans l'o
 ## Pour la mise en ligne
 
 - Reste à mettre dans la base : les cas (contenu chiffré sur l'appareil), les formulaires des groupes, les champs
-  partagés, les messages, la jauge de place.
+  partagés, la jauge de place.
 - Données de santé : aucun nom, aucun métier, pas de bilan médical.
 - Accord de leur auteur obtenu pour une partie des formulaires dans cette interface ; à vérifier pour les autres contenus de cours.
 - Bouton « Partager ce cas » depuis l'Assistant.

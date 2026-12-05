@@ -116,7 +116,7 @@ function pageDetail(page, id) {
     const nb = surCible(cible).length;
     return boutonIco("commenter", nb ? `${nb} commentaire${nb > 1 ? "s" : ""} : ${nomCible(cible)}` : `Commenter : ${nomCible(cible)}`, `data-cible="${esc(cible)}"`, nb ? "com-plein" : "com-vide", nb ? `<span class="n">${nb}</span>` : "");
   };
-  const boutonSeance = s => auteur ? lienIco("modifier", "Modifier la séance", `#/cas/${c.id}/seance/${s.id}`) : boutonIco("signaler", "Signaler la séance", `data-signaler-seance="${s.id}"`);
+  const boutonSeance = s => auteur ? `<span class="gestes">${lienIco("dupliquer", "Dupliquer la séance", `#/cas/${c.id}/seance/${s.id}/copie`)}${lienIco("modifier", "Modifier la séance", `#/cas/${c.id}/seance/${s.id}`)}</span>` : boutonIco("signaler", "Signaler la séance", `data-signaler-seance="${s.id}"`);
   const uneParUne = () => vues.map(v => {
     if (v.cachee) return `<div class="carte aide">Séance ${v.n} signalée, en attente de correction par son auteur.</div>`;
     const s = v.s, blocs = v.blocs.map(b => `<h4 class="rubrique">${esc(b.nom)}</h4><dl class="fiche">${b.champs.map(k => { const d = Modeles.def(k); return `<div><dt><span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="actions">${boutonCommenter(`${s.id}.${k}`)}${Epingles.bouton(c, t, k, d.nom)}</span></dt><dd>${Champ.afficher(d, s.champs[k])}</dd></div>`; }).join("")}</dl>`).join("");
@@ -133,7 +133,7 @@ function pageDetail(page, id) {
 
   page.innerHTML = tete +
     `<div class="dossier"><aside><details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)} <small>informations épinglées</small></summary><div id="panneau"></div></details></aside><div class="suite">` +
-    `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Archive.note(t) +
+    `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer<br>Sur une séance : ${ico("dupliquer")} en faire une nouvelle à partir d'elle · ${ico("modifier")} la modifier` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Archive.note(t) +
     (t.synthese ? `<div class="carte retenir"><h3>Ce qu'on retient</h3><p>${paragraphe(t.synthese)}</p></div>` : "") +
     (t.question ? `<div class="carte question"><h3>Question au groupe</h3><p>${paragraphe(t.question)}</p></div>` : "") +
     `<div class="carte"><h3>Motif de consultation</h3><p>${paragraphe(t.motif)}</p></div><div id="detache"></div>` +
@@ -301,19 +301,22 @@ function pageFormulaire(page, id, groupe) {
   };
 }
 
-function pageSeance(page, id, sid) {
+function pageSeance(page, id, sid, copie = false) {
   const c = Store.cas(id), t = c ? contenuDe(c) : null;
   if (!t || c.auteur !== Store.moi) { location.hash = "#/cas/" + id; return; }
-  const s = sid ? t.seances.find(x => x.id === sid) : null;
+  const visee = sid ? t.seances.find(x => x.id === sid) : null;
+  /* dupliquer : une nouvelle séance remplie comme celle-là, à corriger ; ses photos et vocaux restent à leur date */
+  const s = copie ? null : visee, modele0 = copie ? visee : null;
   const n = s ? t.seances.indexOf(s) + 1 : t.seances.length + 1;
-  page.innerHTML = `<p><a href="#/cas/${c.id}">‹ ${esc(c.titre)}</a></p><h2>${s ? "Modifier la séance" : "Nouvelle séance"} ${n}</h2><form id="f" novalidate>` +
+  page.innerHTML = `<p><a href="#/cas/${c.id}">‹ ${esc(c.titre)}</a></p><h2>${s ? "Modifier la séance" : "Nouvelle séance"} ${n}</h2>` +
+    (modele0 ? `<p class="aide">Reprise de la séance ${t.seances.indexOf(modele0) + 1} : corrige ou complète ce qui a changé. Les photos et notes vocales ne sont pas reprises.</p>` : "") + `<form id="f" novalidate>` +
     (n > 1 ? `<div class="carte"><label>Délai depuis la séance précédente<input name="delai" placeholder="une semaine après" value="${esc(s ? s.delai : "")}"></label></div>` : `<input type="hidden" name="delai">`) +
     `<div id="terrain"></div><div id="seance"></div><div class="carte"><div id="pieces"></div></div>` + htmlAccord + `<p class="erreur fin"></p><button class="principal">Enregistrer la séance</button></form>`;
   const f = $("#f"), pieces = zonePieces($("#pieces"), s ? s.medias : []);
   /* une nouvelle séance reprend le formulaire et les champs ajoutés de la précédente */
-  const base = s || t.seances[t.seances.length - 1] || {};
+  const base = s || modele0 || t.seances[t.seances.length - 1] || {}, remplie = s || modele0;
   const zTerrain = zoneChamps($("#terrain"), { terrain: true, valeurs: t.terrain, ajouts: t.ajoutsTerrain || [] });
-  const zSeance = zoneChamps($("#seance"), { modele: base.modele, plan: s ? Modeles.planDe(s) : null, valeurs: s ? s.champs : {}, ajouts: base.ajouts || [] });
+  const zSeance = zoneChamps($("#seance"), { modele: base.modele, plan: remplie ? Modeles.planDe(remplie) : null, valeurs: remplie ? { ...remplie.champs } : {}, ajouts: base.ajouts || [] });
   let enCours = false;
   f.onsubmit = async e => {
     e.preventDefault();

@@ -173,13 +173,18 @@ html[data-theme] h1, html[data-theme] nav { max-width: 760px; margin-inline: aut
 html[data-theme] body.large h1, html[data-theme] body.large nav { max-width: 1600px; }
 html[data-theme] h1 { padding-top: 18px; margin-bottom: 6px; }
 html[data-theme] .version { border: 0; padding: 0; color: var(--doux); }
-html[data-theme] nav { border: 0; gap: 6px; padding-block: 8px; background: var(--fond); font-weight: 600; font-size: .9rem; }
-html[data-theme] nav > a { border-radius: 999px; padding: 5px 12px; border: 1px solid transparent; }
+/* les trois rubriques forment une barre d'un seul tenant, en capitales ; leurs sous-menus restent de petites pastilles */
+html[data-theme] nav { border: 0; gap: 0; flex-wrap: nowrap; padding-block: 8px; background: var(--fond); }
+html[data-theme] nav > a { flex: 1 1 0; display: flex; justify-content: center; align-items: center; gap: 6px; min-width: 0; padding: 9px 6px; border: 1.5px solid var(--accent); border-left-width: 0; border-radius: 0; background: var(--carte); font-weight: 700; font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; }
+html[data-theme] nav > a:first-child { border-left-width: 1.5px; border-radius: 12px 0 0 12px; }
+html[data-theme] nav > a:last-child { border-radius: 0 12px 12px 0; }
 html[data-theme] nav > a:hover { background: var(--accent-fond); }
-html[data-theme] nav a.actif { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); }
+html[data-theme] nav a.actif { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); box-shadow: none; }
+/* quelqu'un attend d'être confirmé */
+html[data-theme] nav .attente { flex: 0 0 auto; padding: 0 7px; border-radius: 999px; background: var(--pop); color: var(--sur-pop); font-size: .76rem; letter-spacing: 0; line-height: 19px; white-space: nowrap; }
 html[data-theme] .icones { border-color: color-mix(in srgb, var(--accent) 30%, var(--carte)); box-shadow: 0 3px 8px -3px color-mix(in srgb, var(--ombre) 26%, transparent); }
 html[data-theme] a.icone.actif { color: var(--sur-accent); }
-html[data-theme] #sous-menu a { border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--carte)); font-weight: 500; }
+html[data-theme] #sous-menu a { border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--carte)); font-weight: 500; font-size: .82rem; padding: 3px 12px; }
 html[data-theme] #sous-menu a.actif { background: var(--pop); border-color: var(--pop); color: var(--sur-pop); }
 @media (min-width: 760px) {
   html[data-theme] { --haut: 56px; }
@@ -205,8 +210,8 @@ html[data-theme] .demo :is(select, button) { font-size: .78rem; padding: 4px 11p
 @media (max-width: 759px) {
   html[data-theme] h1 { font-size: 1.3rem; }
   html[data-theme] .version { font-size: .62rem; margin-left: 2px; }
-  html[data-theme] nav { gap: 2px; font-size: .86rem; padding-inline: 10px; }
-  html[data-theme] nav > a { padding: 5px 9px; }
+  html[data-theme] nav { padding-inline: 10px; }
+  html[data-theme] nav > a { padding: 8px 3px; font-size: .76rem; letter-spacing: .04em; }
 }
 
 /* ---------- ce qui informe est à plat ; ce qui se clique se reconnaît à son contour, son chevron ou son icône ---------- */

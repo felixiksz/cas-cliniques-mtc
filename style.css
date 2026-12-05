@@ -211,6 +211,15 @@ p.partie { margin: 4px 0; font-size: .76rem; font-weight: 700; color: var(--doux
 .choix-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .choix { display: flex; flex: 0 0 auto; gap: 10px; align-items: center; padding: 10px 12px; margin: 0; border: 1px solid var(--trait); border-radius: 14px; cursor: pointer; }
 .choix:has(:checked) { outline: 3px solid var(--accent); outline-offset: -1px; }
+/* mots de passe oubliés : trois gestes dans l'ordre */
+.etapes { padding-left: 20px; margin: 8px 0 0; } .etapes li { margin-bottom: 8px; } .etapes textarea { font-size: .82rem; }
+.etapes summary { font-weight: 400; font-size: .82rem; color: var(--doux); }
+/* les icônes d'une séance restent côte à côte */
+.gestes { display: inline-flex; flex: 0 0 auto; }
+/* messages : la liste des conversations, puis le fil, les miens un peu en retrait */
+a.fil { color: inherit; text-decoration: none; } a.fil > * { display: block; } a.fil > .rang { display: flex; }
+.fil .extrait { overflow-wrap: anywhere; margin: 2px 0; }
+.com.mien { margin-left: 28px; } .com .rang.fin { margin-top: -4px; }
 /* mot de passe et son œil */
 .passe { position: relative; display: block; margin: 3px 0 8px; } .rang > .passe { flex: 1 1 180px; }
 .passe > input[data-passe] { width: 100%; margin: 0; padding-right: 52px; }
