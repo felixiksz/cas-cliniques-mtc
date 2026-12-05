@@ -58,7 +58,7 @@ function pageCas(page) {
   const liste = salons().filter(s => !s.discret || casVisibles().some(s.tient)), salon = liste.find(s => s.id === filtreCas.salon) || liste[0];
   page.innerHTML = Demandes.html() + Place.htmlAlerte() +
     `<div class="rang puces salons" role="group" aria-label="Salons">${liste.map(s => { const n = casVisibles().filter(c => s.tient(c) && nouveau(c)).length; return `<button type="button" data-salon="${esc(s.id)}" class="${s === salon ? "actif" : ""}" aria-pressed="${s === salon}">${esc(s.nom)}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>` +
-    `<div class="rang entre"><h2>${esc(salon.nom)} ${bulle(esc(salon.aide))}</h2><a class="bouton principal" href="#/nouveau${salon.groupe ? "/" + salon.groupe : ""}">+ Déposer un cas</a></div>` +
+    `<div class="rang entre"><h2>${esc(salon.nom)} ${bulle(esc(salon.aide))}</h2><a class="bouton principal" href="#/nouveau${salon.groupe ? "/" + salon.groupe : ""}">+ Déposer un cas</a></div>` + (salon.groupe ? htmlMembresGroupe(Invitations.groupe(salon.groupe)) : "") +
     (Partage.attente && !Coffre.aActiver ? `<p class="aide">${Partage.attente > 1 ? `${Partage.attente} cas chiffrés attendent leur clé : ils s'ouvriront` : "Un cas chiffré attend sa clé : il s'ouvrira"} dès qu'un membre qui y a déjà accès sera passé sur le site.</p>` : "") +
     `<input type="search" id="q" placeholder="Chercher un motif, un signe, un point" aria-label="Chercher" value="${esc(filtreCas.q)}">` +
     `<div class="rang puces">${[["", "Tous"], ...Object.entries(STATUTS)].map(([k, n]) => `<button type="button" data-s="${k}" class="${k ? "f-" + k : ""}${filtreCas.statut === k ? " actif" : ""}">${n}</button>`).join("")}</div><div id="res"></div>`;

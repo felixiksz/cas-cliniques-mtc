@@ -48,7 +48,9 @@ les séances déjà saisies gardent leurs rubriques.
 
 ## Salons et accès
 
-Le salon ouvert reçoit les cas ouverts à tout le monde ; chaque groupe a le sien. On crée un compte par un lien
+Le salon ouvert reçoit les cas ouverts à tout le monde ; chaque groupe a le sien. Les membres d'un groupe se déplient en
+tête de son salon et sur la page Groupes, et la page Membres montre sous chaque nom ses groupes ; chacun ne voit que ce
+qui concerne les groupes dont il fait partie. On crée un compte par un lien
 d'invitation (30 jours, désactivable), puis un membre confirme l'accès. Tout membre peut inviter et confirmer, dans la
 communauté comme dans ses groupes, sans limite de nombre. On entre dans un groupe par son lien seulement ; qui l'a créé
 peut le renommer, en retirer quelqu'un ou le supprimer. Qui a invité qui n'est affiché nulle part. Refuser un compte

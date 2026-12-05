@@ -20,13 +20,24 @@ const Groupes = {
   }
 };
 
+/* ses groupes, parmi ceux que l'on voit : la base ne montre à chacun que les groupes dont il fait partie */
+const groupesDe = id => Store.db.groupes.filter(g => g.membres.includes(id));
+const htmlGroupesDe = id => { const l = groupesDe(id); return l.length ? `<div class="rang groupes-de">${l.map(g => `<a class="etiquette" href="#/groupes">${esc(g.nom)}</a>`).join("")}</div>` : ""; };
+/* une personne dans une liste : son nom, de quoi lui écrire, au besoin ses groupes, et ce qu'elle dit d'elle */
+const ligneMembre = (m, avecGroupes) => `<div class="ligne-champ"><div class="rang entre"><strong>${esc(m.nom)}</strong>${Base.connecte && m.id !== Store.moi ? lienIco("ecrire", `Écrire à ${m.nom}`, `#/contact/${encodeURIComponent(m.id)}`) : ""}</div>${avecGroupes === true ? htmlGroupesDe(m.id) : ""}${m.presentation ? `<p>${paragraphe(m.presentation)}</p>` : ""}</div>`;
+/* les membres d'un groupe, repliés derrière leur nombre */
+function htmlMembresGroupe(g) {
+  const l = g.membres.map(id => Store.membre(id)).filter(Boolean).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  return `<details class="membres-groupe"><summary>${l.length} membre${l.length > 1 ? "s" : ""}</summary>${l.map(ligneMembre).join("")}</details>`;
+}
+
 function pageGroupes(page, editer) {
   const moi = Store.moi, miens = Store.db.groupes.filter(g => g.membres.includes(moi) || g.createur === moi), g = miens.find(x => x.id === editer && x.createur === moi && !x.aCreer);
   const lies = x => Modeles.liste.filter(m => m.groupe === x.id), refaire = () => pageGroupes(page, editer);
   const carte = x => {
     const actions = x.aCreer ? "" : x.createur === moi ? lienIco("modifier", "Modifier le groupe", `#/groupes/${x.id}`) + (lies(x).length ? "" : boutonIco("supprimer", "Supprimer le groupe", `data-x="${esc(x.id)}"`, "danger"))
       : boutonIco("retirer", "Quitter le groupe", `data-quitter="${esc(x.id)}"`, "danger");
-    return `<div class="carte"><div class="rang entre"><strong>${esc(x.nom)}</strong>${actions ? `<span class="rang">${actions}</span>` : ""}</div><p class="meta">${x.membres.map(m => esc(Store.nom(m))).join(", ")}</p>` +
+    return `<div class="carte"><div class="rang entre"><strong>${esc(x.nom)}</strong>${actions ? `<span class="rang">${actions}</span>` : ""}</div>${htmlMembresGroupe(x)}` +
       (lies(x).length ? `<p class="meta">Formulaires du groupe : ${lies(x).map(m => `<a href="#/formulaires/${m.id}">${esc(Modeles.actuel(m).nom)}</a>`).join(", ")}</p>` : "") +
       (x.aCreer ? `<p class="aide">Ce groupe n'existe encore que sur cet appareil.</p><button type="button" class="ajout" data-en-ligne="${esc(x.id)}">Créer ce groupe en ligne</button>` : Invitations.html(x.id)) + `</div>`;
   };
@@ -51,9 +62,9 @@ function pageGroupes(page, editer) {
 }
 
 function pageMembres(page) {
-  page.innerHTML = `<h2>Membres ${bulle("On entre sur invitation, puis un membre confirme l'accès. Chaque membre peut inviter, sans limite de nombre.")}</h2>` + Demandes.html() +
+  page.innerHTML = `<h2>Membres ${bulle("On entre sur invitation, puis un membre confirme l'accès. Chaque membre peut inviter, sans limite de nombre. Sous un nom figurent ses groupes, parmi ceux dont tu fais partie.")}</h2>` + Demandes.html() +
     `<div class="carte"><h3>Inviter quelqu'un ${bulle(`Ce lien permet de créer un compte. Pour inviter dans un groupe, passe par <a href="#/groupes">Groupes</a>.`)}</h3>${Invitations.html(null)}</div>` +
-    `<div class="carte">${membresActifs().map(m => `<div class="ligne-champ"><div class="rang entre"><strong>${esc(m.nom)}</strong>${Base.connecte && m.id !== Store.moi ? lienIco("ecrire", `Écrire à ${m.nom}`, `#/contact/${encodeURIComponent(m.id)}`) : ""}</div>${m.presentation ? `<p>${paragraphe(m.presentation)}</p>` : ""}</div>`).join("")}</div>`;
+    `<div class="carte">${membresActifs().map(m => ligneMembre(m, true)).join("")}</div>`;
   Invitations.brancher(page, () => pageMembres(page));
   Demandes.brancher(page, () => pageMembres(page));
 }

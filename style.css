@@ -123,6 +123,8 @@ summary { cursor: pointer; font-weight: 600; }
 .ligne-champ { border-top: 1px solid var(--trait); padding: 6px 0; } .ligne-champ .rang button { padding: 2px 9px; }
 .ligne-champ details summary { font-weight: 400; font-size: .82rem; color: var(--doux); }
 .invitation { margin-top: 8px; }
+.membres-groupe { margin: 6px 0 10px; } .membres-groupe summary { font-size: .88rem; } .membres-groupe .ligne-champ p { margin: 2px 0 0; font-size: .88rem; }
+.groupes-de { gap: 4px; margin: 3px 0; }
 dl { margin: 0; } dt { font-weight: 600; font-size: .9rem; margin-top: 6px; } dd { margin: 0; }
 .com { border-left: 3px solid var(--trait); padding: 2px 0 2px 12px; margin: 0 0 12px; } .com p { margin: 3px 0; }
 .medias, .pieces { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; align-items: center; }
