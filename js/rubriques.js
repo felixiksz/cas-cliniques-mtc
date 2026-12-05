@@ -19,7 +19,7 @@ const Modeles = {
   liste: [], fixes: new Map(), terrain: [], communs: {}, proprietaire: null, groupes: [], fichier: null,
   async charger() {
     let d;
-    try { const r = await fetch("donnees/modeles.json"); if (!r.ok) throw new Error(r.status); d = await r.json(); }
+    try { const r = await fetch("donnees/modeles.json", { cache: "no-cache" }); if (!r.ok) throw new Error(r.status); d = await r.json(); }
     catch (e) { d = SECOURS; }
     this.fichier = d;
     this.composer();
