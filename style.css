@@ -125,6 +125,7 @@ summary { cursor: pointer; font-weight: 600; }
 .invitation { margin-top: 8px; }
 .membres-groupe { margin: 6px 0 10px; } .membres-groupe summary { font-size: .88rem; } .membres-groupe .ligne-champ p { margin: 2px 0 0; font-size: .88rem; }
 .groupes-de { gap: 4px; margin: 3px 0; }
+.ajout-membre { margin: 0 0 10px; } .ajout-membre select { width: auto; max-width: 100%; margin: 0; font-size: .88rem; padding: 4px 8px; }
 dl { margin: 0; } dt { font-weight: 600; font-size: .9rem; margin-top: 6px; } dd { margin: 0; }
 .com { border-left: 3px solid var(--trait); padding: 2px 0 2px 12px; margin: 0 0 12px; } .com p { margin: 3px 0; }
 .medias, .pieces { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; align-items: center; }

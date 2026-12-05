@@ -13,6 +13,14 @@ const Groupes = {
     if (Base.connecte) return Base.faire(() => Base.table(`groupes?id=eq.${encodeURIComponent(g.id)}`, "DELETE"));
     Store.db.groupes.splice(Store.db.groupes.indexOf(g), 1); Store.sauver();
   },
+  /* réservé à la personne qui a créé le groupe */
+  async ajouter(g, membre) {
+    if (Base.connecte) {
+      try { return await Base.faire(() => Base.rpc("ajouter_au_groupe", { g: g.id, m: Store.membre(membre).uid })); }
+      catch (e) { if (e.status !== 404) throw e; return toast("Pas encore actif : le texte SQL 009 reste à exécuter."); }
+    }
+    g.membres.push(membre); Store.sauver();
+  },
   /* retirer quelqu'un, ou quitter le groupe */
   async retirer(g, membre) {
     if (Base.connecte) return Base.faire(() => Base.table(`appartenances?groupe=eq.${encodeURIComponent(g.id)}&membre=eq.${Store.membre(membre).uid}`, "DELETE"));
@@ -31,17 +39,23 @@ function htmlMembresGroupe(g) {
   return `<details class="membres-groupe"><summary>${l.length} membre${l.length > 1 ? "s" : ""}</summary>${l.map(ligneMembre).join("")}</details>`;
 }
 
+/* les membres confirmés qui ne sont pas encore du groupe */
+function htmlAjoutMembre(g) {
+  const l = membresActifs().filter(m => !g.membres.includes(m.id)).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+  return l.length ? `<form class="rang ajout-membre" data-ajouter="${esc(g.id)}"><select name="membre" aria-label="Ajouter un membre à ${esc(g.nom)}" required><option value="">Ajouter un membre…</option>${l.map(m => `<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join("")}</select><button class="discret">Ajouter</button></form>` : "";
+}
+
 function pageGroupes(page, editer) {
   const moi = Store.moi, miens = Store.db.groupes.filter(g => g.membres.includes(moi) || g.createur === moi), g = miens.find(x => x.id === editer && x.createur === moi && !x.aCreer);
   const lies = x => Modeles.liste.filter(m => m.groupe === x.id), refaire = () => pageGroupes(page, editer);
   const carte = x => {
     const actions = x.aCreer ? "" : x.createur === moi ? lienIco("modifier", "Modifier le groupe", `#/groupes/${x.id}`) + (lies(x).length ? "" : boutonIco("supprimer", "Supprimer le groupe", `data-x="${esc(x.id)}"`, "danger"))
       : boutonIco("retirer", "Quitter le groupe", `data-quitter="${esc(x.id)}"`, "danger");
-    return `<div class="carte"><div class="rang entre"><strong>${esc(x.nom)}</strong>${actions ? `<span class="rang">${actions}</span>` : ""}</div>${htmlMembresGroupe(x)}` +
+    return `<div class="carte"><div class="rang entre"><strong>${esc(x.nom)}</strong>${actions ? `<span class="rang">${actions}</span>` : ""}</div>${htmlMembresGroupe(x)}${x.createur === moi && !x.aCreer ? htmlAjoutMembre(x) : ""}` +
       (lies(x).length ? `<p class="meta">Formulaires du groupe : ${lies(x).map(m => `<a href="#/formulaires/${m.id}">${esc(Modeles.actuel(m).nom)}</a>`).join(", ")}</p>` : "") +
       (x.aCreer ? `<p class="aide">Ce groupe n'existe encore que sur cet appareil.</p><button type="button" class="ajout" data-en-ligne="${esc(x.id)}">Créer ce groupe en ligne</button>` : Invitations.html(x.id)) + `</div>`;
   };
-  page.innerHTML = `<h2>Groupes ${bulle("Un groupe permet d'ouvrir un cas à plusieurs personnes d'un seul geste. On y entre par son lien d'invitation, puis un de ses membres confirme.")}</h2>` + Demandes.html() +
+  page.innerHTML = `<h2>Groupes ${bulle("Un groupe permet d'ouvrir un cas à plusieurs personnes d'un seul geste. On y entre par son lien d'invitation, puis un de ses membres confirme. La personne qui l'a créé peut aussi y ajouter directement un membre.")}</h2>` + Demandes.html() +
     (miens.map(carte).join("") || `<p class="aide">Aucun groupe pour toi.</p>`) +
     `<form class="carte" id="g"><h3>${g ? "Modifier le groupe" : "Nouveau groupe"}</h3><label>Nom<input name="nom" maxlength="80" value="${esc(g ? g.nom : "")}"></label>` +
     (g ? g.membres.filter(m => m !== moi).map(m => `<div class="rang entre"><span>${esc(Store.nom(m))}</span>${boutonIco("retirer", `Retirer ${Store.nom(m)} du groupe`, `data-retirer="${esc(m)}"`, "danger")}</div>`).join("") : "") +
@@ -54,6 +68,14 @@ function pageGroupes(page, editer) {
   });
   Invitations.brancher(page, refaire);
   Demandes.brancher(page, refaire);
+  $$("[data-ajouter]", page).forEach(f => f.onsubmit = async e => {
+    e.preventDefault();
+    const membre = f.membre.value, bouton = f.querySelector("button");
+    if (!membre) return;
+    bouton.disabled = true;
+    await tenter(() => Groupes.ajouter(Invitations.groupe(f.dataset.ajouter), membre));
+    refaire();
+  });
   const agir = (attribut, action) => $$(`[${attribut}]`, page).forEach(b => b.onclick = async () => { await tenter(() => action(b.getAttribute(attribut))); refaire(); });
   agir("data-en-ligne", id => Groupes.creer(Invitations.groupe(id).nom, id));
   agir("data-x", async id => { if (await demander({ titre: "Supprimer ce groupe ?", texte: "Les cas ouverts à ce groupe ne le seront plus pour ses membres.", ok: "Supprimer" })) await Groupes.supprimer(Invitations.groupe(id)); });

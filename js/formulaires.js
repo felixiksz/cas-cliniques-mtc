@@ -1,12 +1,12 @@
 "use strict";
 /* Les formulaires de saisie : les consulter, et les modifier quand on en a le droit. */
 const de = nom => /^[aeiouyéèh]/i.test(nom) ? `d'${nom}` : `de ${nom}`;
-const aQui = m => m.groupe ? `Groupe ${(Store.db.groupes.find(g => g.id === m.groupe) || { nom: "inconnu" }).nom}`
+const aQui = m => m.prive ? "Privé : visible par toi seulement" : m.groupe ? `Groupe ${(Store.db.groupes.find(g => g.id === m.groupe) || { nom: "inconnu" }).nom}`
   : m.auteur ? `Formulaire ${de(Store.nom(m.auteur))}, ouvert à tous` : "Ouvert à tous";
 const modification = m => m.modifiePar ? ` · modifié par ${Store.nom(m.modifiePar)} ${quand(m.date)}` : "";
 
 function pageFormulaires(page) {
-  page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Les autres sont ouverts à tous.")}</h2>` +
+  page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Un formulaire privé n'est vu que par son auteur. Les autres sont ouverts à tous.")}</h2>` +
     Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><a class="bouton" href="#/formulaires/${m.id}">${Modeles.modifiable(m) ? "Modifier" : "Voir"}</a></div>` +
       `<p class="meta">${esc(aQui(m))}${esc(modification(m))}</p></div>`).join("");
 }

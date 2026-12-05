@@ -43,8 +43,9 @@ L'auteur peut dupliquer une séance : la nouvelle s'ouvre remplie comme elle, à
 ## Formulaires de saisie
 
 Un formulaire lié à un groupe (mentorat) n'est proposé qu'à ses membres, qui peuvent tous le modifier. Un formulaire
-personnel est ouvert à tous et modifiable par la seule personne qui le possède. La version d'origine peut être rétablie ;
-les séances déjà saisies gardent leurs rubriques.
+personnel est ouvert à tous et modifiable par la seule personne qui le possède ; un formulaire privé n'est vu et modifié
+que par elle. La version d'origine peut être rétablie ; les séances déjà saisies gardent leurs rubriques, y compris pour
+qui lit un cas rempli avec un formulaire privé.
 
 ## Salons et accès
 
@@ -52,9 +53,10 @@ Le salon ouvert reçoit les cas ouverts à tout le monde ; chaque groupe a le si
 tête de son salon et sur la page Groupes, et la page Membres montre sous chaque nom ses groupes ; chacun ne voit que ce
 qui concerne les groupes dont il fait partie. On crée un compte par un lien
 d'invitation (30 jours, désactivable), puis un membre confirme l'accès. Tout membre peut inviter et confirmer, dans la
-communauté comme dans ses groupes, sans limite de nombre. On entre dans un groupe par son lien seulement ; qui l'a créé
-peut le renommer, en retirer quelqu'un ou le supprimer. Qui a invité qui n'est affiché nulle part. Refuser un compte
-qui n'attend rien d'autre le supprime.
+communauté comme dans ses groupes, sans limite de nombre. On entre dans un groupe par son lien ; qui l'a créé peut
+aussi y ajouter directement un membre confirmé, en retirer quelqu'un, le renommer ou le supprimer (supprimer un groupe
+dans la base emporte les formulaires qui lui sont liés ; le site cache le bouton tant qu'il en reste). Qui a invité qui
+n'est affiché nulle part. Refuser un compte qui n'attend rien d'autre le supprime.
 
 ## Menu, recherche, comparaison, contact
 
@@ -182,8 +184,9 @@ redessinée que si quelque chose a changé et qu'on ne s'en est pas encore servi
 Formulaires : `supabase/003_formulaires.sql` crée leur table (lecture par les membres, ou par ceux du groupe ;
 modification par l'auteur, ou par le groupe). Leur contenu n'est pas dans le dépôt : sur l'ordinateur qui a
 `donnees/`, `python donnees/mettre_en_ligne.py` écrit `donnees/mes_formulaires.sql`, à coller dans le SQL Editor. En
-nommant des formulaires de groupe (`python donnees/mettre_en_ligne.py m2 m3 m4`), le texte crée aussi le groupe en ligne
-et y joint `008_champs_place.sql`.
+nommant des formulaires de groupe, le texte crée aussi le groupe en ligne et y joint `008_champs_place.sql` ; pour des
+formulaires privés (`python donnees/mettre_en_ligne.py m2 m3 m4`), il y joint `009_prives_ajouts.sql`, qui apporte aussi
+l'ajout de membres par la personne qui a créé un groupe.
 
 La développeuse, connectée sur l'appareil qui a `donnees/modeles.json`, peut créer en ligne le groupe lié à des
 formulaires (page Groupes). Les messages demandent `supabase/005_messages.sql`, puis `006_chiffrement.sql` ; les cas,

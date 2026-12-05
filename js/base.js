@@ -144,7 +144,7 @@ const Base = {
     if (moi.developpeuse) for (const g of Modeles.groupes) if (!db.groupes.some(x => x.id === g.id)) db.groupes.push({ id: g.id, nom: g.nom, createur: db.moi, membres: [db.moi], aCreer: true });
     db.demandes = t.demandes.map(d => ({ id: d.id, membre: ici(d.membre), groupe: d.groupe, date: Date.parse(d.cree) }));
     db.invitations = Object.fromEntries(t.invitations.map(i => [i.jeton, { par: ici(i.par), groupe: i.groupe, date: Date.parse(i.cree), fin: Date.parse(i.expire), coupe: i.coupe }]));
-    this.poserFormulaires(formulaires.map(f => ({ id: f.id, origine: f.origine, version: f.version, groupe: f.groupe, auteur: f.auteur && ici(f.auteur),
+    this.poserFormulaires(formulaires.map(f => ({ id: f.id, origine: f.origine, version: f.version, groupe: f.groupe, prive: !!f.prive, auteur: f.auteur && ici(f.auteur),
       modifiePar: f.modifie_par && ici(f.modifie_par), date: f.modifie && Date.parse(f.modifie) })));
     Champs.recevoir(champs, ici);
     db.oublis = oublis.map(o => ({ membre: o.membre, prenom: o.prenom, adresse: o.adresse, date: Date.parse(o.cree) }));
