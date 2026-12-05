@@ -170,8 +170,14 @@ a.icone.actif { background: var(--accent); color: var(--carte); }
 #sous-menu a { font-size: .86rem; text-decoration: none; color: inherit; border: 1px solid var(--trait); border-radius: 999px; padding: 5px 14px; }
 #sous-menu a.actif { background: var(--encre); color: var(--fond); border-color: var(--encre); }
 /* recherche */
-a.resultat { display: block; color: inherit; text-decoration: none; } a.resultat > * { display: block; } a.resultat:hover { border-color: var(--accent); }
-mark { background: var(--avis); color: var(--avis-sur); border-radius: 3px; }
+.resultat a { display: block; color: inherit; text-decoration: none; } .resultat a > * { display: block; }
+.resultat a.passage { position: relative; margin-top: 8px; padding: 8px 22px 0 0; border-top: 1px solid var(--trait); }
+.resultat a.passage::after { content: "›"; position: absolute; right: 2px; top: 50%; translate: 0 -50%; }
+.resultat a:hover > span:last-child, .resultat a.titre:hover { text-decoration: underline; } .resultat > .meta { margin-bottom: 0; }
+/* ce que la recherche a trouvé : jaune fluo quelle que soit la palette */
+mark { background: #f4ff1f; color: #16152e; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+mark.ici { outline: 3px solid #f4ff1f; outline-offset: 2px; }
+input.trouve, textarea.trouve { outline: 3px solid #f4ff1f; outline-offset: 1px; }
 .avance summary { font-size: .92rem; } .avance[open] summary { margin-bottom: 8px; }
 .avance .nb:not(:empty) { display: inline-block; min-width: 20px; border-radius: 10px; background: var(--accent); color: var(--carte); font-size: .72rem; text-align: center; }
 .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0 12px; align-items: end; }
@@ -205,8 +211,15 @@ p.partie { margin: 4px 0; font-size: .76rem; font-weight: 700; color: var(--doux
 .choix-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .choix { display: flex; flex: 0 0 auto; gap: 10px; align-items: center; padding: 10px 12px; margin: 0; border: 1px solid var(--trait); border-radius: 14px; cursor: pointer; }
 .choix:has(:checked) { outline: 3px solid var(--accent); outline-offset: -1px; }
-.echantillon { display: inline-flex; flex: 0 0 auto; border-radius: 50px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
-.echantillon i { width: 17px; height: 28px; } .echantillon i:nth-child(1) { background: var(--p-fond); } .echantillon i:nth-child(2) { background: var(--p-vif); } .echantillon i:nth-child(3) { background: var(--p-pop); }
+/* mot de passe et son œil */
+.passe { position: relative; display: block; margin: 3px 0 8px; } .rang > .passe { flex: 1 1 180px; }
+.passe > input[data-passe] { width: 100%; margin: 0; padding-right: 52px; }
+.passe > .oeil { position: absolute; right: 7px; top: 50%; translate: 0 -50%; width: 38px; height: 38px; border: 0; background: none; }
+/* lecture bionique : le début des mots */
+bio-t b { font-weight: 700; }
+/* un rond à parts inégales : trois bandes côte à côte faisaient penser à un drapeau */
+.echantillon { display: inline-block; flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .25);
+  background: conic-gradient(from 215deg, var(--p-fond) 0 55%, var(--p-pop) 0 78%, var(--p-vif) 0); }
 .specimen-titre { display: block; font: 400 1.15rem/1.3 var(--f-titre); } .specimen { display: block; font-family: var(--f-texte); font-size: .9rem; } .police small { display: block; font-family: var(--f-repere); }
 .compte.en-comparaison { background: var(--accent); color: var(--carte); }
 

@@ -7,10 +7,21 @@ const Essais = {
 
   poser() {
     const db = Store.db;
-    if (db.essais || !this.FORMULAIRES.every(id => Modeles.origine(id))) return;
-    this.retirerAncien();
-    db.cas.push(...this.cas(Store.moi));
-    db.essais = true;
+    if (!db.essais && this.FORMULAIRES.every(id => Modeles.origine(id))) {
+      this.retirerAncien();
+      db.cas.push(...this.cas(Store.moi));
+      db.essais = true;
+      Store.sauver();
+    }
+    this.sansReprise();
+  },
+
+  /* la reprise de rendez-vous, jugée inutile, ne figure pas dans le cas d'essai, même déjà posé */
+  sansReprise() {
+    const c = Store.cas("essai-cinq-mouvements"), s = c && c.contenu && c.contenu.seances[0];
+    if (!s || !s.plan || !s.plan.some(b => b.champs.includes("reprise_rdv"))) return;
+    s.plan = s.plan.map(b => ({ ...b, champs: b.champs.filter(k => k !== "reprise_rdv") })).filter(b => b.champs.length);
+    delete s.champs.reprise_rdv;
     Store.sauver();
   },
 
@@ -73,7 +84,7 @@ const Essais = {
             diagnostic: "Dysharmonie entre le Foie et la Rate : le Bois envahit une Terre déjà affaiblie.",
             principe: "Apaiser le Foie, fortifier la Rate, arrêter la diarrhée.", canaux: "Zú juéyīn, zú tàiyīn et zú yángmíng.", points: "F3, F13, E25, E36, Rt3, VB34.",
             prescription: "Base envisagée : Tòng Xiè Yào Fāng.", dietetique: "Reprendre un déjeuner chaud et cuit ; arrêter les boissons énergisantes, limiter le cru et le glacé.",
-            conseils: "Pauses de marche entre deux séances de révision, respiration abdominale avant les oraux.", reprise_rdv: "Oui" })],
+            conseils: "Pauses de marche entre deux séances de révision, respiration abdominale avant les oraux." })],
         commentaires: [] })];
   }
 };

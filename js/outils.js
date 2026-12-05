@@ -33,7 +33,9 @@ const ICONES = {
   lien: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700L11.800 6.500M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1.200-1.200"/>',
   comparer: '<rect x="3.500" y="4" width="7" height="16" rx="2"/><rect x="13.500" y="4" width="7" height="16" rx="2"/>',
   archiver: '<path d="M4 4.500h16V9H4zM5.500 9v10.500h13V9M12 11.500v5M9.500 14.500 12 17l2.500-2.500"/>',
-  retirer: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'
+  retirer: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
+  voir: '<path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.800"/>',
+  cacher: '<path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6zM4 4l16 16"/>'
 };
 const ico = n => `<svg class="trace" viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg>`;
 const boutonIco = (n, libelle, attrs = "", classe = "", plus = "") => `<button type="button" class="ico ${classe}" aria-label="${esc(libelle)}" title="${esc(libelle)}" ${attrs}>${ico(n)}${plus}</button>`;
@@ -49,6 +51,28 @@ document.addEventListener("click", e => {
   z.hidden = !z.hidden;
   b.setAttribute("aria-expanded", !z.hidden);
 });
+
+/* chaque mot de passe peut s'afficher, le temps de vérifier ce qu'on écrit ; il se recache à l'envoi */
+function montrerPasse(champ, voir) {
+  const b = champ.nextElementSibling, nom = voir ? "Cacher le mot de passe" : "Afficher le mot de passe";
+  champ.type = voir ? "text" : "password";
+  b.setAttribute("aria-label", nom); b.setAttribute("aria-pressed", voir); b.title = nom; b.innerHTML = ico(voir ? "cacher" : "voir");
+}
+new MutationObserver(() => $$("input[type=password]:not([data-passe])").forEach(champ => {
+  const boite = document.createElement("span"), b = document.createElement("button");
+  boite.className = "passe"; b.type = "button"; b.className = "ico oeil";
+  champ.dataset.passe = ""; champ.autocapitalize = "off"; champ.spellcheck = false; champ.setAttribute("autocorrect", "off");
+  champ.before(boite); boite.append(champ, b);
+  montrerPasse(champ, false);
+})).observe(document.body, { childList: true, subtree: true });
+document.addEventListener("click", e => {
+  const b = e.target.closest(".oeil");
+  if (!b) return;
+  e.preventDefault();
+  const champ = b.previousElementSibling;
+  montrerPasse(champ, champ.type === "password");
+});
+document.addEventListener("submit", e => $$("input[data-passe]", e.target).forEach(c => montrerPasse(c, false)), true);
 
 /* petite fenêtre de question ; rend le texte saisi, true (confirmation simple) ou null (annulé) */
 function demander({ titre, texte = "", html = "", champ = null, valeur = "", ok = "Valider", non = "Annuler" }) {

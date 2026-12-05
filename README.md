@@ -50,6 +50,14 @@ formulaire, commentaires, statut, genre, pièces jointes. Un critère sur les ca
 limite les résultats aux cas et commentaires. Un cas protégé non ouvert ne répond à aucun
 critère qui porte sur son contenu, et la page dit combien de cas sont ainsi écartés.
 
+Chaque résultat montre les passages trouvés (trois au plus), et chacun mène à son endroit : les mots y sont surlignés en
+jaune fluo, quelle que soit la palette (`Surligne`, dans `js/recherche.js`). La recherche d'un salon fait de même.
+
+## Lecture bionique
+
+Réglage de « Mon style », propre à chacun : le début de chaque mot du texte qu'on lit passe en gras (`Bionique`, dans
+`js/profil.js`). Les titres, les repères, les boutons et les cases de saisie ne changent pas.
+
 ## Boutons et icônes
 
 Les boutons n'ont qu'un contour ; seule l'action principale est en aplat. Les actions répétées sont des icônes dessinées
@@ -107,7 +115,11 @@ résultat affiche le lien qui crée le premier compte, celui de la développeuse
 fonctionne comme avant ; ensuite on n'y entre plus sans se connecter.
 
 Conséquences : les adresses e-mail ne sont pas vérifiées (l'entrée se joue à l'invitation puis à la confirmation) ; un
-mot de passe oublié se remplace à la main (`supabase/mot_de_passe_oublie.sql`).
+mot de passe oublié se remplace à la main (`supabase/mot_de_passe_oublie.sql`). Chaque champ de mot de passe a un œil pour
+vérifier ce qu'on écrit.
+
+La page s'affiche d'abord avec ce que l'appareil sait déjà, sans attendre la base ; quand celle-ci répond, la page n'est
+redessinée que si quelque chose a changé et qu'on ne s'en est pas encore servi.
 
 Formulaires : `supabase/003_formulaires.sql` crée leur table (lecture par les membres, ou par ceux du groupe ;
 modification par l'auteur, ou par le groupe). Leur contenu n'est pas dans le dépôt : sur l'ordinateur qui a

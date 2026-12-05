@@ -59,21 +59,27 @@ function pageCas(page) {
     `<div class="rang puces">${[["", "Tous"], ...Object.entries(STATUTS)].map(([k, n]) => `<button type="button" data-s="${k}" class="${k ? "f-" + k : ""}${filtreCas.statut === k ? " actif" : ""}">${n}</button>`).join("")}</div><div id="res"></div>`;
   Demandes.brancher(page, () => pageCas(page));
   $$("[data-salon]", page).forEach(b => b.onclick = () => { filtreCas.salon = b.dataset.salon; pageCas(page); });
+  const trouves = new Map();
+  let mots = [];
   const rendre = () => {
-    const mots = normaliser(filtreCas.q).split(/\s+/).filter(Boolean);
+    mots = normaliser(filtreCas.q).split(/\s+/).filter(Boolean);
     const l = casVisibles().filter(c => salon.tient(c) && (!filtreCas.statut || c.statut === filtreCas.statut) && (!mots.length || mots.every(m => normaliser(textesDe(c).map(x => x[1]).join(" ")).includes(m))))
       .sort((a, b) => b.activite - a.activite);
+    trouves.clear();
     $("#res").innerHTML = l.length ? l.map(c => {
       const t = contenuDe(c), neuf = nouveau(c);
-      return `<a class="carte cas s-${c.statut}" href="#/cas/${c.id}"><div class="rang entre"><strong>${esc(c.titre)}</strong>${badge(c)}</div>` +
+      const passage = mots.length ? textesDe(c).find(x => x[0] !== "Titre" && motsUtiles(mots).some(m => normaliser(x[1]).includes(m))) : null;
+      if (mots.length) trouves.set(`#/cas/${c.id}`, passage ? passage[1] : c.titre);
+      return `<a class="carte cas s-${c.statut}" href="#/cas/${c.id}"><div class="rang entre"><strong>${mots.length ? extrait(c.titre, mots) : esc(c.titre)}</strong>${badge(c)}</div>` +
         `<p class="meta">${esc(c.sexe)}, ${esc(c.age)} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
-        (t ? `<p>${esc(t.motif)}</p>` : "") +
+        (passage ? `<p><span class="meta">${esc(passage[0])} : </span>${extrait(passage[1], mots)}</p>` : t ? `<p>${esc(t.motif)}</p>` : "") +
         `<div class="rang">${c.protege ? `<span class="etiquette">Protégé par mot de passe</span>` : ""}` +
         `<span class="meta pousse">${c.nb} commentaire${c.nb > 1 ? "s" : ""}${neuf ? ` · <strong class="neuf">du nouveau</strong>` : ""}${c.signale ? " · signalé" : ""}</span></div></a>`;
     }).join("") : `<p class="aide">${mots.length || filtreCas.statut ? "Aucun cas ne correspond." : "Pas encore de cas dans ce salon."}</p>`;
   };
   $("#q").oninput = e => { filtreCas.q = e.target.value; rendre(); };
   $$("[data-s]", page).forEach(b => b.onclick = () => { filtreCas.statut = b.dataset.s; $$("[data-s]", page).forEach(x => x.classList.toggle("actif", x === b)); rendre(); });
+  $("#res").onclick = e => { const a = e.target.closest("a.cas"); if (a) Surligne.viser(a.getAttribute("href"), mots, trouves.get(a.getAttribute("href"))); };
   rendre();
 }
 
@@ -126,7 +132,7 @@ function pageDetail(page, id) {
       `<div class="rang fin">${m.auteur === moi ? boutonIco("modifier", "Modifier mon commentaire", `data-com="corriger" data-m="${m.id}"`) + boutonIco("supprimer", "Supprimer mon commentaire", `data-com="effacer" data-m="${m.id}"`) : boutonIco("signaler", "Signaler ce commentaire", `data-com="signaler" data-m="${m.id}"`)}</div></div>`).join("");
 
   page.innerHTML = tete +
-    `<div class="dossier"><aside><details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)} <small>terrain et repères</small></summary><div id="panneau"></div></details></aside><div class="suite">` +
+    `<div class="dossier"><aside><details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)} <small>informations épinglées</small></summary><div id="panneau"></div></details></aside><div class="suite">` +
     `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Archive.note(t) +
     (t.synthese ? `<div class="carte retenir"><h3>Ce qu'on retient</h3><p>${paragraphe(t.synthese)}</p></div>` : "") +
     (t.question ? `<div class="carte question"><h3>Question au groupe</h3><p>${paragraphe(t.question)}</p></div>` : "") +
@@ -158,7 +164,8 @@ function pageDetail(page, id) {
   const refaire = () => pageDetail(page, id);
   $$(".com", page).forEach(z => afficherPieces(z, cleDe(c)));
   const bloc = $(".epingle", page);
-  bloc.ontoggle = () => { epingleOuvert = bloc.open; };
+  /* ouvert ou replié par la recherche : le choix du lecteur ne change pas */
+  bloc.ontoggle = () => { if (bloc.dataset.recherche) delete bloc.dataset.recherche; else epingleOuvert = bloc.open; };
   $$("[data-vue]", page).forEach(b => b.onclick = () => { coteACote = b.dataset.vue === "cote"; rendreSeances(); });
   $(".dossier", page).onclick = async e => {
     const epingle = e.target.closest("[data-epingle]"), cible = e.target.closest("[data-cible]"), seance = e.target.closest("[data-signaler-seance]");

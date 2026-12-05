@@ -68,15 +68,24 @@ const Base = {
   async rpc(nom, params = {}) { return this.appel(`/rest/v1/rpc/${nom}`, { methode: "POST", corps: params, jeton: await this.jeton() }); },
   async table(chemin, methode, corps) { return this.appel(`/rest/v1/${chemin}`, { methode, corps, jeton: await this.jeton() }); },
 
-  noterOuverte(oui) { this.ouverte = oui; if (oui) localStorage.setItem(this.OUVERTE, "oui"); else localStorage.removeItem(this.OUVERTE); },
-  /* au chargement de la page */
+  noterOuverte(oui) { this.ouverte = oui; localStorage.setItem(this.OUVERTE, oui ? "oui" : "non"); },
+  /* avant le premier affichage, sans rien demander au réseau : on part de ce que l'appareil sait déjà. Tant que la base
+     n'a pas dit le contraire, on la tient pour ouverte. */
+  preparer() {
+    this.ouverte = this.connecte || localStorage.getItem(this.OUVERTE) !== "non";
+    if (this.connecte) Modeles.composer(Store.db.formulairesEnLigne || []);
+  },
+  /* ce que l'appareil sait déjà de la personne connectée suffit-il à lui montrer le site ? */
+  get connue() { const s = this.session; return !!s && !!Store.db.membres.find(m => m.uid === s.uid && m.id === Store.moi); },
+  /* ensuite, la base répond à son rythme */
   async demarrer() {
-    this.ouverte = localStorage.getItem(this.OUVERTE) === "oui";
     try {
-      if (this.connecte) { this.ouverte = true; Modeles.composer(Store.db.formulairesEnLigne || []); await this.rafraichir(); }
-      else if (!this.ouverte) this.noterOuverte(await this.rpc("etat") === true);
+      if (this.connecte) await this.rafraichir();
+      else if (localStorage.getItem(this.OUVERTE) !== "oui") this.noterOuverte(await this.rpc("etat") === true);
     } catch (e) { if (this.connecte || e.code === "session") toast(this.message(e)); }
   },
+  /* de quoi savoir si ce qui est affiché a changé */
+  empreinte() { const db = Store.db; return JSON.stringify([db.moi, db.membres, db.groupes, db.demandes, db.invitations, db.formulairesEnLigne, db.cas.length]); },
   async rafraichir() {
     this.lu = Date.now();
     const [t, formulaires] = await Promise.all([this.rpc("tableau"),

@@ -13,20 +13,87 @@ const plat = s => normaliser(s).replace(/\s+/g, " ").trim();
 const rubriqueDe = nom => nom.replace(/^Séance \d+ · /, "");
 const rubriques = () => [...new Set(casVisibles().flatMap(c => textesDe(c).map(x => rubriqueDe(x[0]))))].filter(n => n !== "Fiche");
 
-/* un passage autour du premier mot trouvé, mots surlignés (la forme sans accents a la même longueur que le texte) */
-function extrait(texte, mots) {
-  const t = String(texte).normalize("NFC"), n = normaliser(t);
-  const trouves = mots.map(m => n.indexOf(m)).filter(i => i >= 0), debut = trouves.length ? Math.max(0, Math.min(...trouves) - 45) : 0;
-  const morceau = t.slice(debut, debut + 150), bas = normaliser(morceau), marques = new Array(morceau.length).fill(false);
-  for (const m of mots) for (let i = bas.indexOf(m); i >= 0; i = bas.indexOf(m, i + m.length)) marques.fill(true, i, i + m.length);
-  let sortie = "";
-  for (let i = 0, j; i < morceau.length; i = j) {
-    for (j = i; j < morceau.length && marques[j] === marques[i];) j++;
-    const bout = esc(morceau.slice(i, j));
-    sortie += marques[i] ? `<mark>${bout}</mark>` : bout;
+/* les petits mots d'une demande ne sont pas surlignés, sauf s'il n'y a qu'eux */
+const PETITS_MOTS = new Set(["de", "du", "des", "la", "le", "les", "un", "une", "et", "ou", "au", "aux", "en", "à", "a"]);
+const motsUtiles = mots => { const l = mots.filter(m => m.length > 1 && !PETITS_MOTS.has(m)); return l.length ? l : mots.filter(Boolean); };
+
+/* un texte découpé en morceaux [texte, trouvé ?] (la forme sans accents a la même longueur que le texte) */
+function morceaux(texte, mots) {
+  const bas = normaliser(texte), trouve = new Array(texte.length).fill(false), l = [];
+  for (const m of mots) for (let i = bas.indexOf(m); m && i >= 0; i = bas.indexOf(m, i + m.length)) trouve.fill(true, i, i + m.length);
+  for (let i = 0, j; i < texte.length; i = j) {
+    for (j = i; j < texte.length && trouve[j] === trouve[i];) j++;
+    l.push([texte.slice(i, j), trouve[i]]);
   }
-  return (debut ? "…" : "") + sortie + (debut + 150 < t.length ? "…" : "");
+  return l;
 }
+
+/* un passage autour du premier mot trouvé, coupé entre deux mots, les mots trouvés surlignés */
+function extrait(texte, mots) {
+  const t = String(texte).normalize("NFC"), n = normaliser(t), utiles = motsUtiles(mots);
+  const trouves = utiles.map(m => n.indexOf(m)).filter(i => i >= 0), premier = trouves.length ? Math.min(...trouves) : 0;
+  let debut = Math.max(0, premier - 70), fin = Math.min(t.length, debut + 190);
+  if (debut) { const i = t.indexOf(" ", debut); if (i >= 0 && i < premier) debut = i + 1; }
+  if (fin < t.length) { const i = t.lastIndexOf(" ", fin); if (i > premier + 20) fin = i; }
+  return (debut ? "…" : "") + morceaux(t.slice(debut, fin), utiles).map(([bout, oui]) => oui ? `<mark>${esc(bout)}</mark>` : esc(bout)).join("") + (fin < t.length ? "…" : "");
+}
+
+/* La page ouverte depuis un résultat : les mots y sont surlignés et le passage choisi est amené sous les yeux. Cela tient
+   tant qu'on reste sur cette page, même quand elle se redessine. */
+const Surligne = {
+  cible: null, veille: null,
+  viser(adresse, mots, passage) { this.cible = mots.length ? { adresse, mots: motsUtiles(mots), passage: passage || "", defiler: true } : null; },
+  /* appelé par le routeur une fois la page dessinée */
+  suivre() {
+    if (this.veille) this.veille.disconnect();
+    if (!this.cible || location.hash !== this.cible.adresse) { this.cible = null; return; }
+    const page = $("#page");
+    this.veille = this.veille || new MutationObserver(() => this.marquer());
+    this.marquer();
+    if (this.cible.defiler) { this.cible.defiler = false; this.montrer(page); }
+  },
+  marquer() {
+    const page = $("#page"), { mots, passage } = this.cible, voulu = this.serre(passage);
+    /* le surlignage travaille sur le texte entier ; la lecture bionique repasse ensuite */
+    this.veille.disconnect(); Bionique.pause(); Bionique.defaire();
+    const lecteur = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), noeuds = [];
+    while (lecteur.nextNode()) {
+      const n = lecteur.currentNode, e = n.parentElement;
+      if (e.closest("mark, button, select, textarea, svg, .aide")) continue;
+      const aide = e.closest(".bulle");
+      if (aide && !(voulu && this.serre(aide.textContent).includes(voulu))) continue;
+      noeuds.push(n);
+    }
+    for (const n of noeuds) {
+      const l = morceaux(n.nodeValue.normalize("NFC"), mots);
+      if (!l.some(x => x[1])) continue;
+      n.replaceWith(...l.map(([bout, oui]) => { if (!oui) return document.createTextNode(bout); const m = document.createElement("mark"); m.textContent = bout; return m; }));
+    }
+    /* dans un formulaire qu'on peut modifier, les mots sont dans des cases de saisie : la case est surlignée */
+    $$("input:not([type]), textarea[name=quand]", page).forEach(c => c.classList.toggle("trouve", mots.some(m => normaliser(c.value).includes(m))));
+    /* ce qui est replié s'ouvre, sauf le panneau épinglé : il ne s'ouvre que si le passage choisi est dedans (montrer) */
+    $$("mark", page).forEach(m => { for (let d = m.closest("details:not([open]):not(.epingle)"); d; d = d.parentElement.closest("details:not([open]):not(.epingle)")) d.open = true; const b = m.closest(".bulle"); if (b) b.hidden = false; });
+    Bionique.faire();
+    this.veille.observe(page, { childList: true, subtree: true });
+  },
+  compact: t => normaliser(String(t || "").normalize("NFC")).replace(/\s+/g, ""),
+  serre(t) { return this.compact(t).slice(0, 60); },
+  montrer(page) {
+    const voulu = this.serre(this.cible.passage), long = this.compact(this.cible.passage).length, marques = $$("mark", page);
+    /* le premier mot surligné dont le bloc contient le passage choisi */
+    const dans = m => { for (let e = m.parentElement; e && e !== page; e = e.parentElement) { const t = this.compact(e.textContent); if (t.includes(voulu)) return true; if (t.length > long + 120) return false; } return false; };
+    /* un champ épinglé figure aussi dans le panneau : on préfère sa place dans la page */
+    const ordre = [...marques].sort((a, b) => !!a.closest(".epingle") - !!b.closest(".epingle"));
+    const ici = (voulu && ordre.find(dans)) || ordre[0] || $(".trouve", page);
+    if (!ici) return;
+    /* sur un téléphone le panneau ouvert recouvre la page : il se replie quand le passage est ailleurs. Le choix du lecteur
+       pour les autres pages n'en est pas changé. */
+    const panneau = $(".epingle", page), dedans = !!panneau && panneau.contains(ici);
+    if (panneau && panneau.open !== dedans && (dedans || matchMedia("(max-width: 759px)").matches)) { panneau.dataset.recherche = "oui"; panneau.open = dedans; }
+    ici.classList.add("ici");
+    ici.scrollIntoView({ block: "center" });
+  }
+};
 
 /* un critère sur les cas est-il posé ? Les résultats se limitent alors aux cas et à leurs commentaires */
 const filtresCas = f => !!(f.rubrique || f.statut.length || f.sexe.length || f.ageMin || f.ageMax || f.salon || f.auteur || f.depuis || f.modele || f.echanges || f.pieces.length);
@@ -66,8 +133,16 @@ function resultats(q) {
     if (surCas && !(nom === "Cas" || (nom === "Commentaires" && !f.rubrique))) return false;
     return mots.length > 0 || (surCas && (nom === "Cas" || f.types.includes(nom)));
   };
-  const ou = textes => textes.find(x => mots.length ? x[0] !== "Titre" && mots.some(m => plat(x[1]).includes(m)) : x[0] === "Motif de consultation") || textes[0];
-  const ligne = (href, titre, textes) => { const [nom, texte] = ou(textes); return `<a class="carte resultat" href="${href}"><strong>${esc(titre)}</strong><span class="meta">${esc(nom)}</span><span>${extrait(texte, mots)}</span></a>`; };
+  /* sous chaque titre, les passages où les mots se trouvent ; chacun mène à son endroit */
+  Recherche.mots = mots; Recherche.passages = [];
+  const noter = texte => Recherche.passages.push(texte) - 1;
+  const ligne = (href, titre, textes) => {
+    let l = textes.filter(x => x[0] !== "Titre" && motsUtiles(mots).some(m => plat(x[1]).includes(m)));
+    if (!l.length) l = [textes.find(x => x[0] === "Motif de consultation") || textes[0]];
+    return `<div class="carte resultat"><a class="titre" href="${href}" data-p="${noter(mots.length ? titre : "")}"><strong>${extrait(titre, mots)}</strong></a>` +
+      l.slice(0, 3).map(([nom, texte]) => `<a class="passage" href="${href}" data-p="${noter(texte)}"><span class="meta">${esc(nom)}</span><span>${extrait(texte, mots)}</span></a>`).join("") +
+      (l.length > 3 ? `<p class="meta">${l.length - 3} autre${l.length > 4 ? "s" : ""} passage${l.length > 4 ? "s" : ""} dans la page.</p>` : "") + `</div>`;
+  };
   const { gardes: cas, illisibles } = filtrerCas(casVisibles().sort((a, b) => b.activite - a.activite), f);
   const sections = [];
   const ajouter = (nom, lignes) => { if (lignes.length) sections.push({ nom, lignes }); };
@@ -77,7 +152,7 @@ function resultats(q) {
     ajouter("Cas", lus.filter(([, textes]) => textes.length && tient(textes)).map(([c, textes]) => ligne(`#/cas/${c.id}`, c.titre, textes)));
   }
   if (voulu("Commentaires")) ajouter("Commentaires", cas.flatMap(c => commentairesVisibles(c).map(m => [c, m, [["Commentaire", m.texte], ["Auteur", Store.nom(m.auteur)]]])).filter(x => tient(x[2]))
-    .map(([c, m, textes]) => ligne(`#/cas/${c.id}`, c.titre, [[`Commentaire de ${Store.nom(m.auteur)}`, m.texte], ...textes])));
+    .map(([c, m]) => ligne(`#/cas/${c.id}`, c.titre, [[`Commentaire de ${Store.nom(m.auteur)}`, m.texte], ["Auteur", Store.nom(m.auteur)]])));
 
   if (voulu("Formulaires")) {
     const formulaires = Modeles.disponibles().map(m => [m, [["Formulaire", m.quand || m.nom], ["Nom", m.nom], ["Rubriques et champs", m.blocs.flatMap(b => [b.nom, ...b.champs.map(k => Modeles.def(k).nom)]).join(" · ")]]]);
@@ -167,6 +242,7 @@ function pageRecherche(page, sansCurseur) {
     if (b.dataset.oter) criteresPoses(f)[b.dataset.oter][1](); else Recherche.f = sansFiltre();
     pageRecherche(page, true);
   };
+  $("#res").onclick = e => { const a = e.target.closest("a[data-p]"); if (a) Surligne.viser(a.getAttribute("href"), Recherche.mots, Recherche.passages[a.dataset.p]); };
   rendre();
   if (!sansCurseur) $("#q").focus();
 }

@@ -98,6 +98,25 @@ function router() {
   else if (p[0] === "cas" && p[1]) p[2] === "modifier" ? pageFormulaire(page, p[1]) : p[2] === "seance" ? pageSeance(page, p[1], p[3]) : pageDetail(page, p[1]);
   else pageCas(page);
   window.scrollTo(0, 0);
+  pageTouchee = false;
+  Surligne.suivre();
+  Bionique.suivre();
+}
+
+/* redessiner sous les doigts de quelqu'un ferait perdre ce qui s'écrit : dès qu'on s'est servi de la page, on la laisse */
+let pageTouchee = false;
+for (const type of ["click", "input", "change"]) document.addEventListener(type, e => { if (e.target.closest && e.target.closest("#page")) pageTouchee = true; }, true);
+const saisieEnCours = () => pageTouchee || !!$("dialog[open]") || /^#\/(nouveau|formulaires\/|cas\/[^/]+\/(seance|modifier))/.test(location.hash) ||
+  $$("#page input:not([type=checkbox], [type=radio]), #page textarea").some(c => c.value !== c.defaultValue);
+/* interroger la base sans faire attendre : la page n'est redessinée que si quelque chose a changé */
+async function actualiser(demande) {
+  const entree = () => `${Base.connecte} ${Base.ouverte}`, avant = entree(), vu = Base.empreinte(), connue = !Base.connecte || Base.connue;
+  await demande();
+  Style.reprendre();
+  if (connue && avant === entree() && (vu === Base.empreinte() || saisieEnCours())) return;
+  const hauteur = window.scrollY;
+  router();
+  window.scrollTo(0, hauteur);
 }
 
 /* avant le premier affichage : le dernier style utilisé dans ce navigateur */
@@ -107,13 +126,15 @@ Style.habiller();
   await Modeles.charger();
   Store.charger(Modeles.proprietaire || { id: "invite", nom: "Invité" });
   Store.completer(Modeles);
-  await Base.demarrer();
+  Base.preparer();
   if (!Base.ouverte) Essais.poser();
   Style.reprendre();
-  window.addEventListener("hashchange", async () => {
-    /* en changeant de page, on redemande à la base ce qui a pu bouger */
-    if (Base.connecte && Date.now() - Base.lu > 30000) await Base.rafraichir().catch(() => {});
+  window.addEventListener("hashchange", () => {
     router();
+    /* en changeant de page, on redemande à la base ce qui a pu bouger */
+    if (Base.connecte && Date.now() - Base.lu > 30000) actualiser(() => Base.rafraichir().catch(() => {}));
   });
-  router();
+  /* la page s'affiche tout de suite, sauf à la toute première connexion d'un appareil */
+  if (!Base.connecte || Base.connue) router();
+  await actualiser(() => Base.demarrer());
 })();

@@ -1,7 +1,7 @@
 "use strict";
 /* « Mon profil » : quelques mots sur soi, et le style que chacun choisit pour son propre affichage. */
 const Style = {
-  DEFAUT: { palette: "10", polices: "b", inverse: false },
+  DEFAUT: { palette: "10", polices: "b", inverse: false, bionique: false },
   CLE: "cas-cliniques-style",
   PALETTES: [["claires le jour, profondes la nuit", [["10", "Encre et mandarine"], ["20", "Anis, violet et orange"], ["21", "Rose, violet et orange"], ["22", "Bleu et rouille"], ["23", "Indigo et orange vif"], ["24", "Citron, violet et orange"], ["25", "Lilas, prune et vermillon"], ["26", "Ivoire, sapin et vermillon"], ["27", "Anis et bleu"], ["28", "Pervenche et prune"], ["29", "Parfum et sous-bois"]]],
     ["toujours sombres", [["40", "Prune, rose vif et jaune"], ["41", "Ardoise, ciel et brique"], ["42", "Bleu de Perse"], ["43", "Prune mûre et brume"]]]],
@@ -20,13 +20,46 @@ const Style = {
     h.dataset.palette = s.palette; h.dataset.polices = s.polices; h.setAttribute("data-theme", ""); h.toggleAttribute("data-inverse", !!s.inverse);
     if (Store.db) localStorage.setItem(this.CLE, JSON.stringify(s));
   },
-  choisir(quoi, v) { Store.membre(Store.moi).style = { ...this.actuel(), [quoi]: v }; Store.sauver(); this.habiller(); },
+  choisir(quoi, v) { Store.membre(Store.moi).style = { ...this.actuel(), [quoi]: v }; Store.sauver(); this.habiller(); Bionique.suivre(); },
   /* la palette choisie auparavant dans la barre de la maquette suit la personne */
   reprendre() {
     const ancienne = localStorage.getItem("cas-cliniques-palette-v2"), m = Store.membre(Store.moi);
     if (ancienne && ancienne !== "0" && m && !m.style) { m.style = { ...this.DEFAUT, palette: ancienne }; Store.sauver(); }
     ["cas-cliniques-palette-v2", "cas-cliniques-palette", "cas-cliniques-polices"].forEach(k => localStorage.removeItem(k));
   }
+};
+
+/* Lecture « bionique » : le début de chaque mot est en gras, pour que l'œil s'y accroche. Elle touche le texte qu'on lit,
+   pas les titres, les repères, les boutons ni les cases de saisie. */
+const Bionique = {
+  veille: null,
+  HORS: "bio-t, h1, h2, h3, h4, strong, b, button, .bouton, label, legend, summary, select, textarea, svg, small, .meta, .badge, .num, .etiquette, .puces",
+  get actif() { return !!Style.actuel().bionique; },
+  /* combien de lettres en gras au début d'un mot */
+  tete: n => n < 4 ? 1 : Math.ceil(n * .45),
+  /* appelé par le routeur une fois la page dessinée, et quand le réglage change */
+  suivre() { this.pause(); if (this.actif) this.faire(); else this.defaire(); },
+  pause() { if (this.veille) this.veille.disconnect(); },
+  faire() {
+    this.pause();
+    if (!this.actif) return;
+    const page = $("#page"), lecteur = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), noeuds = [];
+    while (lecteur.nextNode()) { const n = lecteur.currentNode; if (/\p{L}/u.test(n.nodeValue) && !n.parentElement.closest(this.HORS)) noeuds.push(n); }
+    for (const n of noeuds) {
+      /* un seul élément à la place du texte : dans une rangée, les mots ne doivent pas se disperser */
+      const tout = document.createElement("bio-t");
+      n.nodeValue.normalize("NFC").split(/(\p{L}+)/u).forEach((bout, i) => {
+        if (!(i % 2)) return tout.append(bout);
+        const gras = document.createElement("b"), k = this.tete(bout.length);
+        gras.textContent = bout.slice(0, k); tout.append(gras, bout.slice(k));
+      });
+      n.replaceWith(tout);
+    }
+    /* quand la page se redessine ; pendant un surlignage, c'est lui qui rappelle */
+    this.veille = this.veille || new MutationObserver(() => { if (!Surligne.cible) this.faire(); });
+    this.veille.observe(page, { childList: true, subtree: true });
+  },
+  defaire() { $$("#page bio-t").forEach(e => { const parent = e.parentNode; e.replaceWith(e.textContent); parent.normalize(); }); }
 };
 
 /* le nom sous lequel chacun apparaît : le prénom seul, et jamais deux fois le même */
@@ -75,8 +108,9 @@ function pageProfil(page) {
     (Base.connecte ? `<form class="carte" id="passe"><h3>Mon mot de passe</h3>${champsNouveauPasse()}<p class="erreur" aria-live="polite"></p><button class="principal">Changer le mot de passe</button></form><p><button type="button" id="sortir">Se déconnecter</button></p>` : "") +
     `<h3>Mon style ${bulle("Il ne change que ton affichage. Le choix s'applique tout de suite.")}</h3><form id="style"><label class="case"><input type="checkbox" name="inverse"${s.inverse ? " checked" : ""}> <span>Inverser les couleurs (le fond prend la couleur vive)</span></label>` +
     Style.PALETTES.map(([titre, l]) => `<fieldset class="carte"><legend>Couleurs : ${titre.toLowerCase()}</legend><div class="choix-liste">${l.map(([v, n]) =>
-      `<label class="choix" data-palette="${v}"${s.inverse ? " data-inverse" : ""}>${rond("palette", v)}<span class="echantillon" aria-hidden="true"><i></i><i></i><i></i></span><span>${n}</span></label>`).join("")}</div></fieldset>`).join("") +
-    `<fieldset class="carte"><legend>Caractères</legend><div class="choix-liste">${Style.POLICES.map(([v, n]) =>
+      `<label class="choix" data-palette="${v}"${s.inverse ? " data-inverse" : ""}>${rond("palette", v)}<span class="echantillon" aria-hidden="true"></span><span>${n}</span></label>`).join("")}</div></fieldset>`).join("") +
+    `<fieldset class="carte"><legend>Caractères</legend><label class="case"><input type="checkbox" name="bionique"${s.bionique ? " checked" : ""}> <span>Lecture bionique (le début de chaque mot en gras)</span></label>` +
+    `<p>Langue pâle avec des empreintes de dents ; ballonnements après les repas et soupirs fréquents.</p><div class="choix-liste">${Style.POLICES.map(([v, n]) =>
       `<label class="choix police" data-polices="${v}">${rond("polices", v)}<span><span class="specimen-titre">Insomnie à 3 h</span><span class="specimen">Langue rouge, pouls fin. Wèi qì.</span><small>${n}</small></span></label>`).join("")}</div></fieldset></form>`;
   surveillerPrenom($("#profil"), moi.id);
   envoi($("#profil"), async f => {
@@ -98,7 +132,7 @@ function pageProfil(page) {
   }
   $("#style").onchange = e => {
     const inverser = e.target.name === "inverse";
-    Style.choisir(e.target.name, inverser ? e.target.checked : e.target.value);
+    Style.choisir(e.target.name, e.target.type === "checkbox" ? e.target.checked : e.target.value);
     if (inverser) $$("#style .choix[data-palette]").forEach(l => l.toggleAttribute("data-inverse", e.target.checked));
   };
 }
