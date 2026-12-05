@@ -35,7 +35,7 @@ const Style = {
    pas les titres, les repères, les boutons ni les cases de saisie. */
 const Bionique = {
   veille: null,
-  HORS: "bio-t, h1, h2, h3, h4, strong, b, button, .bouton, label, legend, summary, select, textarea, svg, small, .meta, .badge, .num, .etiquette, .puces",
+  HORS: "bio-t, h1, h2, h3, h4, strong, b, button, .bouton, label, legend, summary, select, textarea, svg, small, .meta, .badge, .num, .etiquette, .puces, .flou",
   get actif() { return !!Style.actuel().bionique; },
   /* combien de lettres en gras au début d'un mot */
   tete: n => n < 4 ? 1 : Math.ceil(n * .45),

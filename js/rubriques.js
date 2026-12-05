@@ -82,6 +82,11 @@ const Modeles = {
 
 const AGES = ["0-9 ans", "10-17 ans", "18-24 ans", "25-29 ans", "30-34 ans", "35-39 ans", "40-44 ans", "45-49 ans", "50-54 ans", "55-59 ans", "60-64 ans", "65-69 ans", "70-79 ans", "80 ans et plus"];
 const SEXES = ["Femme", "Homme", "Autre", "Non précisé"];
+/* la taille et le poids, à la louche : des tranches, qui renseignent sans désigner personne */
+const TAILLES = ["moins de 1,40 m", "1,40-1,49 m", "1,50-1,59 m", "1,60-1,69 m", "1,70-1,79 m", "1,80-1,89 m", "1,90 m et plus"];
+const POIDS = ["moins de 30 kg", "30-44 kg", "45-54 kg", "55-64 kg", "65-74 kg", "75-84 kg", "85-94 kg", "95-109 kg", "110 kg et plus"];
+/* ils voyagent avec le contenu du cas : rien à ajouter dans la base, et un cas protégé les garde pour lui */
+const morpho = t => t ? [t.taille, t.poids].filter(Boolean).join(" · ") : "";
 const STATUTS = { avis: "Avis demandé", suivi: "En suivi", clos: "Clos" };
 
 /* repère ce qui ressemble à une donnée identifiante (un prénom seul ne peut pas être détecté) */

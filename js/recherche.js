@@ -59,7 +59,7 @@ const Surligne = {
     const lecteur = document.createTreeWalker(page, NodeFilter.SHOW_TEXT), noeuds = [];
     while (lecteur.nextNode()) {
       const n = lecteur.currentNode, e = n.parentElement;
-      if (e.closest("mark, button, select, textarea, svg, .aide")) continue;
+      if (e.closest("mark, button, select, textarea, svg, .aide, .flou")) continue;
       const aide = e.closest(".bulle");
       if (aide && !(voulu && this.serre(aide.textContent).includes(voulu))) continue;
       noeuds.push(n);

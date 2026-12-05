@@ -140,6 +140,10 @@ html[data-theme] textarea, html[data-theme] .alerte, html[data-theme] .medias im
 html[data-theme] input[type=checkbox] { border-radius: 5px; }
 html[data-theme] #toast { border-radius: 999px; }
 html[data-theme] .com { background: var(--carte); border: 1px solid var(--trait); border-left: 5px solid var(--accent); border-radius: 16px; padding: 8px 14px; }
+/* les commentaires d'un cas, et la case pour en écrire un : des rectangles à angles droits, qu'on ne confond pas avec les cartes arrondies */
+html[data-theme] .suite > .com, html[data-theme] dialog .com { border-radius: 2px; border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--carte)); border-left: 6px solid var(--accent); }
+html[data-theme] #commenter { border-radius: 2px; border: 1.5px solid color-mix(in srgb, var(--accent) 55%, var(--carte)); }
+html[data-theme] #commenter :is(select, textarea) { border-radius: 2px; }
 html[data-theme] input, html[data-theme] select, html[data-theme] textarea { border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--carte)); }
 html[data-theme] :is(input, select, textarea):focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px; }
 
@@ -197,6 +201,13 @@ html[data-theme] #sous-menu a.rond { display: inline-grid; place-items: center; 
 
 html[data-theme] th { background: var(--accent-fond); }
 html[data-theme] .question { border: 1.5px solid var(--pop); }
+/* « Ton avis avant de voir le diagnostic » : un aplat de la seconde couleur vive, qu'on ne confond avec aucune carte à lire */
+html[data-theme] #hypothese { --doux: var(--sur-pop); background: var(--pop); border: 0; color: var(--sur-pop); padding-block: 16px 18px; }
+html[data-theme] #hypothese :is(h3, .aide, .erreur) { color: inherit; }
+html[data-theme] #hypothese h3 { margin-top: 0; }
+html[data-theme] #hypothese textarea { background: var(--t-carte); color: var(--t-encre); border: 2px solid var(--sur-pop); }
+html[data-theme] #hypothese textarea:focus-visible { outline: 3px solid var(--sur-pop); }
+html[data-theme] #hypothese .principal { background: var(--sur-pop); border-color: var(--sur-pop); color: var(--pop); }
 html[data-theme] .erreur { color: var(--danger); font-weight: 600; }
 html[data-theme] .neuf { background: color-mix(in srgb, var(--pop) 55%, var(--carte)); color: var(--encre); border-radius: 3px; padding: 0 4px; }
 html[data-theme] a.cas { border-left-width: 7px; }
@@ -204,6 +215,7 @@ html[data-theme] a.cas { border-left-width: 7px; }
 /* ---------- le panneau épinglé : un aplat de la couleur vive ---------- */
 html[data-theme] .epingle { --fond: var(--t-vif); --encre: var(--t-sur); --doux: var(--t-sur); --accent: var(--t-sur); --trait: color-mix(in srgb, var(--t-sur) 36%, var(--t-vif));
   background: var(--t-vif); color: var(--t-sur); border-color: var(--t-vif); scrollbar-color: var(--trait) transparent; }
+html[data-theme] .dossier .epingle { border-radius: 2px; }
 
 /* la barre de la maquette reste petite */
 html[data-theme] .demo :is(select, button) { font-size: .78rem; padding: 4px 11px; }

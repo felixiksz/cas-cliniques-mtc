@@ -49,6 +49,7 @@ const Essais = {
     }
     this.sansReprise();
     this.reformuler();
+    this.mesurer();
   },
 
   /* les questions des cas d'essai déjà posés prennent la tournure qui suit « J'ai besoin de votre aide pour » */
@@ -62,6 +63,15 @@ const Essais = {
     for (const [id, [avant, apres]] of Object.entries(this.QUESTIONS)) {
       const c = Store.cas(id);
       if (c && c.contenu && c.contenu.question === avant) { c.contenu.question = apres; Store.sauver(); }
+    }
+  },
+
+  /* taille et poids inventés, ajoutés aussi aux cas d'essai déjà posés */
+  MORPHO: { "essai-suivi-simple": { taille: "1,60-1,69 m", poids: "45-54 kg" }, "essai-cinq-mouvements": { taille: "1,70-1,79 m", poids: "55-64 kg" } },
+  mesurer() {
+    for (const [id, m] of Object.entries(this.MORPHO)) {
+      const c = Store.cas(id);
+      if (c && c.contenu && c.contenu.taille === undefined && c.contenu.poids === undefined) { Object.assign(c.contenu, m); Store.sauver(); }
     }
   },
 
@@ -84,7 +94,7 @@ const Essais = {
     const h = 3600e3, m = Date.now();
     const seance = (id, delai, modele, champs) => ({ id, delai, modele, plan: Modeles.copie(Modeles.actuel(Modeles.origine(modele)).blocs), champs, ajouts: [], medias: [] });
     const cas = (id, age, fiche, contenu) => ({ id, essai: true, auteur: moi, date: m - age - h, ...fiche, visibilite: { tous: true, membres: [], groupes: [] }, protege: null,
-      nb: contenu.commentaires.length, activite: m - age, activitePar: moi, vus: { [moi]: m }, contenu: { synthese: "", hypotheses: {}, masque: true, ...contenu } });
+      nb: contenu.commentaires.length, activite: m - age, activitePar: moi, vus: { [moi]: m }, contenu: { synthese: "", hypotheses: {}, masque: true, ...this.MORPHO[id], ...contenu } });
 
     return [
       cas("essai-suivi-simple", h, { titre: "Ventre ballonné et transit irrégulier sous tension (essai)", sexe: "Femme", age: "30-34 ans", statut: "suivi" }, {

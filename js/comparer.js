@@ -36,7 +36,7 @@ function pageComparer(page) {
   });
   const selection = i => `<select data-cas="${i}" aria-label="${i ? "Second" : "Premier"} cas"><option value="">Choisir un cas</option>${liste.map(c =>
     `<option value="${c.id}"${choisis[i] === c ? " selected" : ""}${choisis[1 - i] === c ? " disabled" : ""}>${esc(c.titre)}</option>`).join("")}</select>`;
-  const entete = (x, i) => `<div class="duo-cas">${selection(i)}${x.c ? `<div class="rang">${badge(x.c)}<span class="meta">${esc(x.c.sexe)}, ${esc(x.c.age)} · ${esc(Store.nom(x.c.auteur))}</span></div>` +
+  const entete = (x, i) => `<div class="duo-cas">${selection(i)}${x.c ? `<div class="rang">${badge(x.c)}<span class="meta">${esc(x.c.sexe)}, ${esc(x.c.age)}${morpho(x.t) ? ` · ${esc(morpho(x.t))}` : ""} · ${esc(Store.nom(x.c.auteur))}</span></div>` +
     `<div class="rang"><a class="bouton" href="#/cas/${x.c.id}">Ouvrir le cas</a>${boutonIco("retirer", "Retirer de la comparaison", `data-oter="${i}"`)}</div>${x.t ? "" : `<p class="alerte">Cas protégé : ouvre-le d'abord avec son mot de passe.</p>`}` : ""}</div>`;
 
   const bloc = (nom, plus = "") => `<div class="duo-bloc">${esc(nom)}${plus}</div>`;

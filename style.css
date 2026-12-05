@@ -43,7 +43,7 @@ a.cas { color: inherit; text-decoration: none; } a.cas:hover { border-color: var
 body.large header, body.large .demo, body.large main, body.large #sous-menu { max-width: 1600px; }
 .dossier > aside { position: sticky; top: 0; z-index: 5; }
 .epingle { max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; background: var(--alerte-fond); box-shadow: 0 6px 12px -8px rgba(0,0,0,.45); }
-.epingle summary { font-size: 1.02rem; } .epingle summary small { color: inherit; opacity: .8; margin-left: 4px; }
+.epingle summary { font-size: 1.02rem; } .epingle summary small { color: inherit; opacity: .8; margin-left: 4px; } .epingle summary small.morpho { display: block; margin-left: 0; }
 .epingle dl { font-size: .88rem; }
 /* les icônes d'un champ épinglé se rangent à droite de son titre ; la valeur prend toute la largeur dessous */
 .epingle-champ { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; align-items: center; border-top: 1px solid var(--trait); padding: 4px 0 6px; margin-top: 4px; overflow-wrap: anywhere; }
@@ -52,18 +52,27 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
 .epingle-champ .actions { grid-column: 2; grid-row: 1; display: flex; align-self: start; }
 .epingle-champ .actions .ico { width: 28px; height: 28px; }
 .epingle-champ .num { font-size: .74rem; font-weight: 700; color: var(--doux); margin-right: 2px; }
-/* la demande d'aide reste sous les yeux, au-dessus du panneau, surlignée en jaune fluo quelle que soit la palette */
-.aide-demandee { background: #f4ff1f; color: #16152e; border-radius: 12px; padding: 9px 14px 10px; margin: 0 0 8px; max-height: 18vh; overflow-y: auto; overflow-wrap: anywhere; }
+/* la demande d'aide reste sous les yeux, au-dessus du panneau : un post-it jaune fluo quelle que soit la palette,
+   un peu de travers, le coin du bas qui rebique. L'ombre suit sa découpe ; le texte défile à part, le coin reste en place */
+.aide-demandee { position: relative; color: #16152e; margin: 3px 5px 12px 3px; transform: rotate(-.8deg); filter: drop-shadow(0 5px 5px rgba(20, 10, 50, .3)); }
+.aide-demandee::after { content: ""; position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; border-top-left-radius: 11px; background: linear-gradient(315deg, transparent 50%, #c4cf0c 50%, #fdffc4 82%); filter: drop-shadow(-2px -2px 2px rgba(20, 10, 50, .22)); }
+.aide-texte { background: #f4ff1f; border-radius: 2px; padding: 11px 15px 18px; max-height: 18vh; overflow-y: auto; overflow-wrap: anywhere; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%); }
 .dossier .aide-demandee h3 { margin: 0 0 2px; font-size: .95rem; color: inherit; } .aide-demandee p { margin: 0; }
 /* ce que la recherche y trouve s'écrit à l'envers, pour se voir sur le jaune */
 .aide-demandee mark { background: #16152e; color: #f4ff1f; } .aide-demandee mark.ici { outline-color: #16152e; }
 .suite { min-width: 0; }
-.suite > .carte, .suite > .com, .suite > #detache, .suite > #hypothese { max-width: 900px; }
+.suite > .carte, .suite > .com, .suite > #detache, .suite > .voile { max-width: 900px; }
+/* la demande d'avis posée devant le diagnostic et le traitement, qu'on devine floutés tout autour */
+.voile:has(.flou) { position: relative; overflow: hidden; padding: 108px 18px 96px; margin: 0 0 10px; background: var(--carte); border: 1px solid var(--trait); border-radius: 20px; }
+.flou { position: absolute; inset: 0; overflow: hidden; padding: 12px 18px; user-select: none; pointer-events: none; }
+.flou p { margin: 0 0 10px; line-height: 1.5; } .flou strong { display: block; font-size: .84rem; color: var(--doux); filter: blur(3.5px); } .flou span { display: block; filter: blur(4.5px); overflow-wrap: anywhere; }
+.voile:has(.flou) > #hypothese { position: relative; margin: 0; box-shadow: 0 12px 28px -10px rgba(10, 5, 40, .5); }
 @media (max-width: 759px) { .dossier > aside { background: var(--fond); padding-top: 6px; } }
 @media (min-width: 760px) {
   .dossier { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 16px; }
   .dossier > aside { top: 8px; align-self: start; display: flex; flex-direction: column; max-height: calc(100vh - var(--haut, 0px) - 16px); }
-  .aide-demandee { flex: 0 0 auto; max-height: 36vh; }
+  .aide-demandee { flex: 0 0 auto; }
+  .aide-texte { max-height: 36vh; }
   .epingle { max-height: calc(100vh - 16px); }
   .dossier > aside > .epingle { min-height: 0; }
 }

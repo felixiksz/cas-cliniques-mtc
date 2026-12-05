@@ -21,11 +21,26 @@ const toutesPieces = t => [...t.seances.flatMap(s => s.medias), ...t.commentaire
 const blocsSeance = s => Modeles.blocs(Modeles.planDe(s), s.ajouts, s.champs);
 /* ce qui reste caché tant que le lecteur n'a pas proposé son hypothèse */
 const ciblesMasquees = t => new Set(t.seances.flatMap(s => blocsSeance(s).filter(b => b.masquable).flatMap(b => b.champs.map(k => `${s.id}.${k}`))));
+/* derrière la demande d'avis, la place du diagnostic et du traitement : les noms des champs remplis, et sous chacun
+   un faux texte flouté. Rien de ce qui est caché n'est écrit dans la page */
+const FAUX_TEXTE = "monu seravi nacomer ue lisonna ruve camoniseur avo nermi salune comera ivo ";
+function htmlVoile(t) {
+  const champs = new Map();
+  t.seances.forEach(s => blocsSeance(s).filter(b => b.masquable).forEach(b => b.champs.forEach(k => { if (s.champs[k] && !champs.has(k)) champs.set(k, String(s.champs[k]).length); })));
+  if (!champs.size) return "";
+  /* le diagnostic puis le traitement en tête, là où l'encadré les laisse voir */
+  const rang = k => { const i = ["diagnostic", "principe", "points", "prescription"].indexOf(k); return i < 0 ? 9 : i; };
+  const tries = [...champs].sort((a, b) => rang(a[0]) - rang(b[0]));
+  /* assez de lignes pour dépasser de l'encadré, en haut comme en bas */
+  let l = tries;
+  while (l.length < 8) l = l.concat(tries);
+  return `<div class="flou" aria-hidden="true">${l.map(([k, n]) => { const long = Math.min(Math.max(n, 45), 150); return `<p><strong>${esc(Modeles.def(k).nom)}</strong><span>${FAUX_TEXTE.repeat(3).slice(0, long)}</span></p>`; }).join("")}</div>`;
+}
 const badge = c => `<span class="badge ${c.statut}">${STATUTS[c.statut]}</span>`;
 
 /* ce qu'on peut lire d'un cas, sous la forme [rubrique, texte] : la recherche ne voit rien de plus que la page */
 function textesDe(c) {
-  const t = contenuDe(c), l = [["Titre", c.titre], ["Fiche", `${c.sexe}, ${c.age}, ${Store.nom(c.auteur)}`]];
+  const t = contenuDe(c), l = [["Titre", c.titre], ["Fiche", [`${c.sexe}, ${c.age}`, morpho(t), Store.nom(c.auteur)].filter(Boolean).join(", ")]];
   if (!t) return l;
   const ouvert = revele(c, t);
   const ajouter = (nom, texte) => { if (texte) l.push([nom, texte]); };
@@ -100,7 +115,7 @@ function pageDetail(page, id) {
     return;
   }
   const auteur = c.auteur === moi, t = contenuDe(c);
-  const tete = `<p><a href="#/cas">‹ Cas</a></p><div class="rang entre titre-cas"><h2>${esc(c.titre)}</h2>${badge(c)}</div><p class="meta">${esc(c.sexe)}, ${esc(c.age)} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
+  const tete = `<p><a href="#/cas">‹ Cas</a></p><div class="rang entre titre-cas"><h2>${esc(c.titre)}</h2>${badge(c)}</div><p class="meta">${esc(c.sexe)}, ${esc(c.age)}${morpho(t) ? ` · ${esc(morpho(t))}` : ""} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
     (c.signale ? `<p class="alerte">Signalé : ${esc(c.signale.motif)}. Personne d'autre ne le voit tant que tu ne l'as pas corrigé (« Modifier le cas » ou une séance).</p>` : "");
   if (!t) {
     page.innerHTML = tete + `<form class="carte" id="deverrouiller"><p>Ce cas est protégé. Demande le mot de passe à ${esc(Store.nom(c.auteur))}.</p><div class="rang"><input type="password" name="m" aria-label="Mot de passe"><button class="principal">Ouvrir</button></div><p class="erreur"></p></form>`;
@@ -147,16 +162,17 @@ function pageDetail(page, id) {
 
   page.innerHTML = tete +
     (Partage.actif && !c.enligne && auteur && !estEssai(c) ? `<div class="carte question"><p>Ce cas n'existe que sur cet appareil : les autres ne le voient pas.</p><button type="button" class="principal" id="mettre-en-ligne">Mettre en ligne</button></div>` : "") +
-    `<div class="dossier"><aside>${t.question ? `<div class="aide-demandee"><h3>J'ai besoin de votre aide pour&nbsp;:</h3><p>${paragraphe(t.question)}</p></div>` : ""}<details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)} <small>informations épinglées</small></summary><div id="panneau"></div></details></aside><div class="suite">` +
+    `<div class="dossier"><aside>${t.question ? `<div class="aide-demandee"><div class="aide-texte"><h3>J'ai besoin de votre aide pour&nbsp;:</h3><p>${paragraphe(t.question)}</p></div></div>` : ""}<details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)} <small>informations épinglées</small>${morpho(t) ? `<small class="morpho">${esc(morpho(t))}</small>` : ""}</summary><div id="panneau"></div></details></aside><div class="suite">` +
     `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : estEssai(c) ? boutonIco("supprimer", "Supprimer ce cas d'essai", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer<br>Sur une séance : ${ico("dupliquer")} en faire une nouvelle à partir d'elle · ${ico("modifier")} la modifier` : estEssai(c) ? ` · ${ico("supprimer")} supprimer ce cas d'essai` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Place.htmlCas(c) + Archive.note(t) +
     (t.synthese ? `<div class="carte retenir"><h3>Ce qu'on retient</h3><p>${paragraphe(t.synthese)}</p></div>` : "") +
     `<div class="carte"><h3>Motif de consultation</h3><p>${paragraphe(t.motif)}</p></div><div id="detache"></div>` +
     (vues.length > 1 ? `<div class="rang puces" role="group" aria-label="Affichage des séances"><button type="button" data-vue="cote">Évolution</button><button type="button" data-vue="une">Séance par séance</button></div>` : "") +
     `<div id="seances"></div>` +
-    (auteur ? `<p><a class="bouton ajout" href="#/cas/${c.id}/seance">+ Ajouter une séance</a></p>` : "") +
-    (!ouvert ? `<form class="carte question" id="hypothese"><h3>Ton avis avant de voir le diagnostic</h3><p class="aide">${estEssai(c) ? "Propose ton diagnostic et ton traitement, comme le ferait un autre membre : ceux du cas s'affichent ensuite." : `Propose ton diagnostic et ton traitement : ceux de ${esc(Store.nom(c.auteur))} s'affichent ensuite.`}</p><textarea name="t" rows="4" placeholder="Ton diagnostic, ton raisonnement, ton traitement" aria-label="Ton avis"></textarea><p class="erreur"></p><button class="principal">Donner mon avis et voir</button></form>` :
+    (!ouvert ? `<div class="voile">${htmlVoile(t)}<form class="carte question" id="hypothese"><h3>Ton avis avant de voir le diagnostic</h3><p class="aide">Écris d'abord ton diagnostic et ton traitement. Tu verras ensuite ${estEssai(c) ? "ceux prévus pour ce cas d'essai" : `ceux ${esc(de(Store.nom(c.auteur)))}`}, pour comparer.</p><textarea name="t" rows="4" placeholder="Ton diagnostic, ton raisonnement, ton traitement" aria-label="Ton avis"></textarea><p class="erreur"></p><button class="principal">Donner mon avis et voir</button></form></div>` :
       Object.keys(t.hypotheses).length ? `<div class="carte propositions"><h3>Propositions de diag</h3>${Object.entries(t.hypotheses).map(([qui, h]) => `<p><strong>${esc(Store.nom(qui))}</strong> : ${paragraphe(h.texte)}</p>`).join("")}` +
         (estEssai(c) && t.hypotheses[moi] ? `<button type="button" id="remasquer">Masquer à nouveau</button>` : "") + `</div>` : "") +
+    /* après tout ce qui se lit d'une séance, diagnostic et traitement compris */
+    (auteur ? `<p><a class="bouton ajout" href="#/cas/${c.id}/seance">+ Ajouter une séance</a></p>` : "") +
     `<h3>Commentaires</h3>${commentaires || `<p class="aide">Pas encore de commentaire.</p>`}` +
     `<form class="carte" id="commenter"><select name="cible" aria-label="Rubrique visée">${cibles.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select><textarea name="t" rows="3" placeholder="Ton commentaire" aria-label="Ton commentaire"></textarea><div id="cpieces"></div><p class="erreur"></p><button class="principal">Publier</button></form></div></div>`;
 
@@ -269,7 +285,8 @@ function pageDetail(page, id) {
 }
 
 /* ---------- formulaires ---------- */
-const htmlAccord = `<fieldset class="carte" id="accord"><legend>Avant de publier</legend><label class="case"><input type="checkbox" name="accord"> Aucun nom, date de naissance, lieu ou métier précis, ni visage ; la personne soignée est d'accord.</label><label class="case" data-faux hidden><input type="checkbox" name="faux"> Ce qui est signalé ci-dessous n'identifie personne.</label></fieldset>`;
+/* l'identifiant d'un encadré ne doit reprendre le nom d'aucune case : « f.accord » ne désignerait plus la case seule */
+const htmlAccord = `<fieldset class="carte" id="avant-publier"><legend>Avant de publier</legend><label class="case"><input type="checkbox" name="accord"> Aucun nom, date de naissance, lieu ou métier précis, ni visage ; la personne soignée est d'accord.</label><label class="case" data-faux hidden><input type="checkbox" name="faux"> Ce qui est signalé ci-dessous n'identifie personne.</label></fieldset>`;
 function controler(f, textes) {
   const erreur = $(".erreur.fin", f);
   if (!f.accord.checked) { erreur.textContent = "Coche d'abord la case sur l'anonymat."; return false; }
@@ -289,11 +306,12 @@ function pageFormulaire(page, id, groupe) {
   page.innerHTML = `<p><a href="#/${c ? "cas/" + c.id : "cas"}">‹ Retour</a></p><h2>${c ? "Modifier le cas" : "Déposer un cas"}</h2><form id="f" novalidate>` +
     `<div class="carte"><label>Titre ${bulle("Il reste visible même si le cas est protégé.")}<input name="titre" value="${esc(c ? c.titre : "")}"></label>` +
     `<div class="rang"><label>Genre<select name="sexe"><option value="">Choisir</option>${choisir(SEXES, c && c.sexe)}</select></label><label>Tranche d'âge<select name="age"><option value="">Choisir</option>${choisir(AGES, c && c.age)}</select></label></div>` +
+    `<div class="rang"><label>Taille, à peu près (facultatif)<select name="taille"><option value="">Non précisée</option>${choisir(TAILLES, t && t.taille)}</select></label><label>Poids, à peu près (facultatif)<select name="poids"><option value="">Non précisé</option>${choisir(POIDS, t && t.poids)}</select></label></div>` +
     `<label>Motif de consultation principal<textarea name="motif" rows="2">${esc(t ? t.motif : "")}</textarea></label>` +
     `<label>J'ai besoin de votre aide pour&nbsp;: (facultatif)<textarea name="question" rows="2">${esc(t ? t.question : "")}</textarea></label></div>` + `<div id="terrain"></div>` +
     (c ? "" : `<h3>Première séance ${bulle("Tout est facultatif : ouvre seulement les rubriques utiles.")}</h3><div id="seance"></div><div class="carte"><div id="pieces"></div></div>`) +
     `<div class="carte"><label class="case"><input type="checkbox" name="masque"${coche(t && t.masque)}> <span>Masquer diagnostic et traitement ${bulle("Ils restent cachés à chaque lecteur tant qu'il n'a pas proposé son hypothèse.")}</span></label></div>` +
-    `<fieldset class="carte" id="portee"><legend>Qui peut voir ce cas</legend><label class="case"><input type="radio" name="portee" value="tous"${coche(v.tous)}> Tout le monde, dans le salon ouvert</label><label class="case"><input type="radio" name="portee" value="choix"${coche(!v.tous)}> Seulement des groupes ou des personnes</label>` +
+    `<fieldset class="carte" id="qui-voit"><legend>Qui peut voir ce cas</legend><label class="case"><input type="radio" name="portee" value="tous"${coche(v.tous)}> Tout le monde, dans le salon ouvert</label><label class="case"><input type="radio" name="portee" value="choix"${coche(!v.tous)}> Seulement des groupes ou des personnes</label>` +
     `<div id="choix"${v.tous ? " hidden" : ""}><p class="aide">Groupes</p>${Store.db.groupes.filter(g => (g.membres.includes(Store.moi) || g.createur === Store.moi) && !(g.aCreer && (c ? c.enligne : Partage.actif))).map(g => `<label class="case"><input type="checkbox" name="groupe" value="${g.id}"${coche(v.groupes.includes(g.id))}> ${esc(g.nom)} <small>${g.membres.length} personnes</small></label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
     `<p class="aide">Personnes</p>${membresActifs().filter(m => m.id !== Store.moi).map(m => `<label class="case"><input type="checkbox" name="membre" value="${m.id}"${coche(v.membres.includes(m.id))}> ${esc(m.nom)}</label>`).join("")}</div>` +
     `<label class="case"><input type="checkbox" name="protege"${coche(c && c.protege)}> Protéger par un mot de passe</label><div id="mdp"${c && c.protege ? "" : " hidden"}><label>${c && c.protege ? "Nouveau mot de passe (vide : inchangé)" : "Mot de passe (8 caractères au moins)"}<input type="password" name="motdepasse" autocomplete="new-password"></label><p class="aide">Un mot de passe oublié ne se retrouve pas : le contenu serait perdu.</p></div></fieldset>` +
@@ -317,7 +335,7 @@ function pageFormulaire(page, id, groupe) {
     if (!controler(f, [titre, motif, question, ...Object.values(terrain), ...Object.values(seance ? seance.champs : {})])) return;
     enCours = true;
     const contenu = t || { motif: "", question: "", masque: false, seances: [], commentaires: [], hypotheses: {}, synthese: "" };
-    Object.assign(contenu, { motif, question, terrain, ajoutsTerrain: epingle.ajouts, masque: f.masque.checked });
+    Object.assign(contenu, { motif, question, terrain, ajoutsTerrain: epingle.ajouts, masque: f.masque.checked, taille: f.taille.value, poids: f.poids.value });
     const cas = c || { id: uid(), auteur: Store.moi, date: Date.now(), statut: question ? "avis" : "suivi", nb: 0, vus: {}, protege: null, ...(Partage.actif ? { enligne: true } : {}) };
     if (!c && cas.enligne) await Partage.nouveau(cas);
     const ancienne = c && c.protege ? Secret.ouverts.get(c.id).cle : null;
