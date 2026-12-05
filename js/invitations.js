@@ -73,7 +73,7 @@ function compterDemandes() {
 const carteConnexion = () => `<form class="carte" id="connexion"><h3>Se connecter</h3><label>Adresse e-mail<input name="mail" type="email" autocomplete="username" required></label>` +
   `<label>Mot de passe<input name="passe" type="password" autocomplete="current-password" required></label><p class="erreur" aria-live="polite"></p><button class="principal">Se connecter</button></form>` +
   `<p><button type="button" class="discret" id="oublie" aria-expanded="false">Mot de passe oublié ?</button></p>` +
-  `<form class="carte" id="oubli" novalidate hidden><h3>Mot de passe oublié</h3><p class="aide">La développeuse reçoit ta demande, puis t'envoie un mot de passe provisoire à cette adresse. Ce n'est pas immédiat.</p>` +
+  `<form class="carte" id="oubli" novalidate hidden><h3>Mot de passe oublié</h3><p class="aide">La développeuse reçoit ta demande, puis t'envoie un mot de passe provisoire à cette adresse. Ce n'est pas immédiat. Tes anciens messages privés, chiffrés avec l'ancien mot de passe, ne seront plus lisibles.</p>` +
   `<label>Adresse e-mail de ton compte<input name="mail" type="email" autocomplete="username"></label><p class="erreur" aria-live="polite"></p><button class="principal">Envoyer la demande</button></form>`;
 function brancherConnexion(ensuite) {
   envoi($("#connexion"), async f => { await Base.connecter(f.mail.value.trim(), f.passe.value); ensuite(); });
@@ -90,8 +90,10 @@ function brancherConnexion(ensuite) {
     form.innerHTML = `<p role="status">Demande envoyée. Si un compte existe à cette adresse, tu y recevras un mot de passe provisoire.</p>`;
   });
 }
+/* les messages privés sont chiffrés avec le mot de passe : à rappeler là où on le choisit et là où on le saisit */
+const RAPPEL_PASSE = "Note bien ton mot de passe et garde-le en lieu sûr : s'il est perdu, tes messages privés le sont aussi.";
 /* les deux champs d'un nouveau mot de passe : aucun e-mail ne permet de le retrouver, on le saisit deux fois */
-const champsNouveauPasse = () => `<label>Mot de passe (8 caractères au moins)<input name="passe" type="password" autocomplete="new-password"></label><label>Le même, une seconde fois<input name="encore" type="password" autocomplete="new-password"></label>`;
+const champsNouveauPasse = () => `<p class="alerte">${RAPPEL_PASSE}</p><label>Mot de passe (8 caractères au moins)<input name="passe" type="password" autocomplete="new-password"></label><label>Le même, une seconde fois<input name="encore" type="password" autocomplete="new-password"></label>`;
 const refusPasse = f => f.passe.value.length < 8 ? "Choisis un mot de passe d'au moins 8 caractères." : f.passe.value !== f.encore.value ? "Les deux mots de passe diffèrent." : "";
 
 function pageConnexion(page) {

@@ -59,7 +59,7 @@ function pageMembres(page) {
 }
 
 /* Champs se range sous Formulaires, Groupes sous Membres */
-const SOUS_MENUS = { formulaires: [["formulaires", "Formulaires de saisie"], ["champs", "Champs partagés"]], membres: [["membres", "Membres"], ["groupes", "Groupes"], ["profil", "Mon profil et mon style"]] };
+const SOUS_MENUS = { formulaires: [["formulaires", "Formulaires de saisie"], ["champs", "Champs partagés"]], membres: [["membres", "Membres"], ["groupes", "Groupes"], ["profil", "Mon profil et mon style", "profil"]] };
 const RANGEMENT = { champs: "formulaires", groupes: "membres", profil: "membres", invitation: "membres" };
 const SECTIONS = ["formulaires", "membres", "recherche", "comparer", "contact"];
 function menus(page0) {
@@ -67,7 +67,11 @@ function menus(page0) {
   $$("nav > a, .icones a").forEach(a => a.classList.toggle("actif", a.getAttribute("href") === "#/" + section));
   const z = $("#sous-menu"), liens = actif(Store.moi) && page0 !== "invitation" ? SOUS_MENUS[section] : null;
   z.hidden = !liens;
-  z.innerHTML = (liens || []).map(([k, n]) => `<a href="#/${k}"${k === page0 ? ` class="actif" aria-current="page"` : ""}>${n}</a>`).join("");
+  /* un troisième terme : l'entrée n'est qu'une icône, son nom reste lu et affiché au survol */
+  z.innerHTML = (liens || []).map(([k, n, icone]) => {
+    const classes = [icone && "rond", k === page0 && "actif"].filter(Boolean).join(" ");
+    return `<a href="#/${k}"${classes ? ` class="${classes}"` : ""}${k === page0 ? ` aria-current="page"` : ""}${icone ? ` aria-label="${n}" title="${n}"` : ""}>${icone ? ico(icone) : n}</a>`;
+  }).join("");
 }
 
 function router() {
@@ -77,6 +81,7 @@ function router() {
   $$("dialog[open]").forEach(d => d.close());
   document.body.classList.remove("large");
   document.body.classList.toggle("dehors", dehors);
+  $(".demo").hidden = Partage.actif;
   $(".demo").textContent = Base.connecte ? "Comptes et groupes sont partagés. Les cas restent pour l'instant sur cet appareil." : "Rien n'est encore partagé : ce que tu saisis reste sur cet appareil.";
   Style.habiller();
   menus(p[0]);
@@ -96,7 +101,10 @@ function router() {
   else if (p[0] === "membres") pageMembres(page);
   else if (p[0] === "nouveau") pageFormulaire(page, undefined, p[1]);
   else if (p[0] === "cas" && p[1]) p[2] === "modifier" ? pageFormulaire(page, p[1]) : p[2] === "seance" ? pageSeance(page, p[1], p[3], p[4] === "copie") : pageDetail(page, p[1]);
-  else pageCas(page);
+  else {
+    pageCas(page);
+    if (Coffre.aActiver) page.insertAdjacentHTML("afterbegin", `<p class="carte question"><a href="#/contact">Activer le chiffrement sur cet appareil</a>, pour ${Partage.actif ? "les cas et les messages" : "les messages"} : ton mot de passe, une seule fois.</p>`);
+  }
   window.scrollTo(0, 0);
   pageTouchee = false;
   Surligne.suivre();
@@ -127,6 +135,8 @@ Style.habiller();
   Store.charger(Modeles.proprietaire || { id: "invite", nom: "Invité" });
   Store.completer(Modeles);
   Base.preparer();
+  /* les cas en ligne déjà reçus s'ouvrent avant le premier affichage */
+  if (Base.connecte) await Partage.reprendre().catch(e => console.error(e));
   if (!Base.ouverte) Essais.poser();
   Style.reprendre();
   window.addEventListener("hashchange", () => {

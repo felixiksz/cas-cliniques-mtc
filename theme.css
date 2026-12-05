@@ -186,6 +186,7 @@ html[data-theme] .icones { border-color: color-mix(in srgb, var(--accent) 30%, v
 html[data-theme] a.icone.actif { color: var(--sur-accent); }
 html[data-theme] #sous-menu a { border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--carte)); font-weight: 500; font-size: .82rem; padding: 3px 12px; }
 html[data-theme] #sous-menu a.actif { background: var(--pop); border-color: var(--pop); color: var(--sur-pop); }
+html[data-theme] #sous-menu a.rond { display: inline-grid; place-items: center; padding: 3px 9px; }
 @media (min-width: 760px) {
   html[data-theme] { --haut: 56px; }
   html[data-theme] nav { position: sticky; top: 0; z-index: 20; }

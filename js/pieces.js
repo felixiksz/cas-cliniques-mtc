@@ -114,7 +114,7 @@ function zonePieces(zone, existantes = []) {
     async arreter() { if (arreter) await arreter(); },
     async enregistrer(cle) {
       const ajoutees = [];
-      for (const p of nouvelles) { const id = uid(); await Medias.ecrire(id, p.blob, cle); ajoutees.push({ id, type: p.type, duree: p.duree }); }
+      for (const p of nouvelles) { const id = uid(); await Medias.ecrire(id, p.blob, cle); ajoutees.push({ id, type: p.type, duree: p.duree, mime: p.blob.type }); }
       for (const p of retirees) await Medias.supprimer(p.id);
       return [...gardees, ...ajoutees];
     }

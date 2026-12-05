@@ -4,13 +4,17 @@ const peutVoir = c => c.auteur === Store.moi || c.visibilite.tous || c.visibilit
   c.visibilite.groupes.some(g => (Store.db.groupes.find(x => x.id === g) || { membres: [] }).membres.includes(Store.moi));
 const casVisibles = () => Store.db.cas.filter(c => peutVoir(c) && (!c.signale || c.auteur === Store.moi));
 const contenuDe = c => c.protege ? (Secret.ouverts.get(c.id) || {}).contenu : c.contenu;
-const cleDe = c => c.protege ? Secret.ouverts.get(c.id).cle : null;
+/* la clé des pièces : en ligne, celle du cas ; sur l'appareil, celle du mot de passe quand il y en a un */
+const cleDe = c => c.enligne ? Partage.K(c) : c.protege ? Secret.ouverts.get(c.id).cle : null;
 /* un cas d'essai se lit comme le cas d'un autre, même par qui l'a sous son nom, pour qu'on puisse y essayer le masquage */
 const estEssai = c => c.essai || c.id === "exemple";
 const revele = (c, t) => !t.masque || (c.auteur === Store.moi && !estEssai(c)) || !!t.hypotheses[Store.moi];
+/* faux quand un cas en ligne n'a pas pu partir : il est alors revenu à ce qu'a la base */
 async function sauverCas(c) {
+  if (c.enligne) return Partage.enregistrer(c);
   if (c.protege) { const o = Secret.ouverts.get(c.id); c.chiffre = await Secret.chiffrer(o.cle, o.contenu); }
   Store.sauver();
+  return true;
 }
 function activite(c) { c.activite = Date.now(); c.activitePar = Store.moi; c.vus[Store.moi] = c.activite; }
 const toutesPieces = t => [...t.seances.flatMap(s => s.medias), ...t.commentaires.flatMap(m => m.medias || [])];
@@ -55,6 +59,7 @@ function pageCas(page) {
   page.innerHTML = Demandes.html() +
     `<div class="rang puces salons" role="group" aria-label="Salons">${liste.map(s => { const n = casVisibles().filter(c => s.tient(c) && nouveau(c)).length; return `<button type="button" data-salon="${esc(s.id)}" class="${s === salon ? "actif" : ""}" aria-pressed="${s === salon}">${esc(s.nom)}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>` +
     `<div class="rang entre"><h2>${esc(salon.nom)} ${bulle(esc(salon.aide))}</h2><a class="bouton principal" href="#/nouveau${salon.groupe ? "/" + salon.groupe : ""}">+ Déposer un cas</a></div>` +
+    (Partage.attente && !Coffre.aActiver ? `<p class="aide">${Partage.attente > 1 ? `${Partage.attente} cas chiffrés attendent leur clé : ils s'ouvriront` : "Un cas chiffré attend sa clé : il s'ouvrira"} dès qu'un membre qui y a déjà accès sera passé sur le site.</p>` : "") +
     `<input type="search" id="q" placeholder="Chercher un motif, un signe, un point" aria-label="Chercher" value="${esc(filtreCas.q)}">` +
     `<div class="rang puces">${[["", "Tous"], ...Object.entries(STATUTS)].map(([k, n]) => `<button type="button" data-s="${k}" class="${k ? "f-" + k : ""}${filtreCas.statut === k ? " actif" : ""}">${n}</button>`).join("")}</div><div id="res"></div>`;
   Demandes.brancher(page, () => pageCas(page));
@@ -70,10 +75,10 @@ function pageCas(page) {
       const t = contenuDe(c), neuf = nouveau(c);
       const passage = mots.length ? textesDe(c).find(x => x[0] !== "Titre" && motsUtiles(mots).some(m => normaliser(x[1]).includes(m))) : null;
       if (mots.length) trouves.set(`#/cas/${c.id}`, passage ? passage[1] : c.titre);
-      return `<a class="carte cas s-${c.statut}" href="#/cas/${c.id}"><div class="rang entre"><strong>${mots.length ? extrait(c.titre, mots) : esc(c.titre)}</strong>${badge(c)}</div>` +
+      return `<a class="carte cas s-${c.statut}" href="#/cas/${c.id}"><div class="rang entre titre-cas"><strong>${mots.length ? extrait(c.titre, mots) : esc(c.titre)}</strong>${badge(c)}</div>` +
         `<p class="meta">${esc(c.sexe)}, ${esc(c.age)} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
         (passage ? `<p><span class="meta">${esc(passage[0])} : </span>${extrait(passage[1], mots)}</p>` : t ? `<p>${esc(t.motif)}</p>` : "") +
-        `<div class="rang">${c.protege ? `<span class="etiquette">Protégé par mot de passe</span>` : ""}` +
+        `<div class="rang">${c.protege ? `<span class="etiquette">Protégé par mot de passe</span>` : ""}${Partage.actif && !c.enligne ? `<span class="etiquette">${estEssai(c) ? "Cas d'essai" : "Sur cet appareil"}</span>` : ""}` +
         `<span class="meta pousse">${c.nb} commentaire${c.nb > 1 ? "s" : ""}${neuf ? ` · <strong class="neuf">du nouveau</strong>` : ""}${c.signale ? " · signalé" : ""}</span></div></a>`;
     }).join("") : `<p class="aide">${mots.length || filtreCas.statut ? "Aucun cas ne correspond." : "Pas encore de cas dans ce salon."}</p>`;
   };
@@ -88,15 +93,23 @@ function pageCas(page) {
 let epingleOuvert = matchMedia("(min-width: 760px)").matches, coteACote = true;
 function pageDetail(page, id) {
   const c = Store.cas(id), moi = Store.moi;
-  if (!c || !casVisibles().includes(c)) { page.innerHTML = `<p>${c && c.signale && peutVoir(c) ? "Ce cas a été signalé : il est masqué jusqu'à ce que son auteur le corrige." : "Ce cas n'existe pas ou ne t'est pas ouvert."}</p><p><a href="#/cas">Retour aux cas</a></p>`; return; }
+  if (!c || !casVisibles().includes(c)) {
+    const attend = !c && (Store.db.distant || {})[id];
+    page.innerHTML = `<p>${attend ? (Coffre.aActiver ? `Ce cas est chiffré : <a href="#/contact">active d'abord le chiffrement sur cet appareil</a>.` : "Ce cas attend sa clé : il s'ouvrira dès qu'un membre qui y a déjà accès sera passé sur le site.") : c && c.signale && peutVoir(c) ? "Ce cas a été signalé : il est masqué jusqu'à ce que son auteur le corrige." : "Ce cas n'existe pas ou ne t'est pas ouvert."}</p><p><a href="#/cas">Retour aux cas</a></p>`;
+    return;
+  }
   const auteur = c.auteur === moi, t = contenuDe(c);
-  const tete = `<p><a href="#/cas">‹ Cas</a></p><div class="rang entre"><h2>${esc(c.titre)}</h2>${badge(c)}</div><p class="meta">${esc(c.sexe)}, ${esc(c.age)} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
+  const tete = `<p><a href="#/cas">‹ Cas</a></p><div class="rang entre titre-cas"><h2>${esc(c.titre)}</h2>${badge(c)}</div><p class="meta">${esc(c.sexe)}, ${esc(c.age)} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
     (c.signale ? `<p class="alerte">Signalé : ${esc(c.signale.motif)}. Personne d'autre ne le voit tant que tu ne l'as pas corrigé (« Modifier le cas » ou une séance).</p>` : "");
   if (!t) {
     page.innerHTML = tete + `<form class="carte" id="deverrouiller"><p>Ce cas est protégé. Demande le mot de passe à ${esc(Store.nom(c.auteur))}.</p><div class="rang"><input type="password" name="m" aria-label="Mot de passe"><button class="principal">Ouvrir</button></div><p class="erreur"></p></form>`;
     $("#deverrouiller").onsubmit = async e => {
       e.preventDefault();
-      try { const cle = await Secret.cle(e.target.m.value, c.protege.sel); Secret.ouverts.set(c.id, { cle, contenu: await Secret.dechiffrer(cle, c.chiffre) }); pageDetail(page, id); }
+      try {
+        const cle = await Secret.cle(e.target.m.value, c.protege.sel);
+        if (c.enligne) await Partage.deverrouiller(c, cle); else Secret.ouverts.set(c.id, { cle, contenu: await Secret.dechiffrer(cle, c.chiffre) });
+        pageDetail(page, id);
+      }
       catch (err) { $("#deverrouiller .erreur").textContent = "Mot de passe incorrect."; }
     };
     return;
@@ -121,7 +134,7 @@ function pageDetail(page, id) {
     if (v.cachee) return `<div class="carte aide">Séance ${v.n} signalée, en attente de correction par son auteur.</div>`;
     const s = v.s, blocs = v.blocs.map(b => `<h4 class="rubrique">${esc(b.nom)}</h4><dl class="fiche">${b.champs.map(k => { const d = Modeles.def(k); return `<div><dt><span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="actions">${boutonCommenter(`${s.id}.${k}`)}${Epingles.bouton(c, t, k, d.nom)}</span></dt><dd>${Champ.afficher(d, s.champs[k])}</dd></div>`; }).join("")}</dl>`).join("");
     return `<section class="carte"><div class="rang entre"><h3>Séance ${v.n}${s.delai ? ` <small>${esc(s.delai)}</small>` : ""}</h3>${boutonSeance(s)}</div>` +
-      `<p class="meta">Formulaire : ${esc(Modeles.get(s.modele).nom)}</p>` +
+      `<p class="meta">Formulaire : ${esc(Modeles.nomDe(s))}</p>` +
       (s.signale ? `<p class="alerte">Séance signalée : ${esc(s.signale.motif)}. Modifie-la pour la remettre en ligne.</p>` : "") + blocs + htmlPieces(s.medias) + `</section>`;
   }).join("");
   const masquees = ciblesMasquees(t);
@@ -132,6 +145,7 @@ function pageDetail(page, id) {
       `<div class="rang fin">${m.auteur === moi ? boutonIco("modifier", "Modifier mon commentaire", `data-com="corriger" data-m="${m.id}"`) + boutonIco("supprimer", "Supprimer mon commentaire", `data-com="effacer" data-m="${m.id}"`) : boutonIco("signaler", "Signaler ce commentaire", `data-com="signaler" data-m="${m.id}"`)}</div></div>`).join("");
 
   page.innerHTML = tete +
+    (Partage.actif && !c.enligne && auteur && !estEssai(c) ? `<div class="carte question"><p>Ce cas n'existe que sur cet appareil : les autres ne le voient pas.</p><button type="button" class="principal" id="mettre-en-ligne">Mettre en ligne</button></div>` : "") +
     `<div class="dossier"><aside><details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)} <small>informations épinglées</small></summary><div id="panneau"></div></details></aside><div class="suite">` +
     `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer<br>Sur une séance : ${ico("dupliquer")} en faire une nouvelle à partir d'elle · ${ico("modifier")} la modifier` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Archive.note(t) +
     (t.synthese ? `<div class="carte retenir"><h3>Ce qu'on retient</h3><p>${paragraphe(t.synthese)}</p></div>` : "") +
@@ -183,6 +197,12 @@ function pageDetail(page, id) {
     else if (seance) { const s = await signalement(); if (s) { t.seances.find(x => x.id === seance.dataset.signalerSeance).signale = s; await sauverCas(c); refaire(); } }
   };
   const pieces = zonePieces($("#cpieces"));
+  if ($("#mettre-en-ligne")) $("#mettre-en-ligne").onclick = async e => {
+    const bouton = e.target;
+    bouton.disabled = true;
+    const neuf = await Partage.publier(c);
+    if (neuf) { toast("Cas mis en ligne."); location.hash = "#/cas/" + neuf; } else bouton.disabled = false;
+  };
   $("#comparer").onclick = () => { Comparer.ajouter(c.id); location.hash = "#/comparer"; };
   $("#lien").onclick = async () => {
     try { await navigator.clipboard.writeText(location.href); toast(c.protege ? "Lien copié. Envoie le mot de passe à part." : "Lien copié."); }
@@ -197,10 +217,14 @@ function pageDetail(page, id) {
     };
     $("#supprimer").onclick = async () => {
       if (!await demander({ titre: "Supprimer ce cas ?", texte: "Le cas, ses photos, ses notes vocales et ses commentaires seront effacés définitivement.", ok: "Supprimer" })) return;
-      for (const p of toutesPieces(t)) await Medias.supprimer(p.id);
-      Store.db.cas.splice(Store.db.cas.indexOf(c), 1); Store.sauver(); location.hash = "#/cas";
+      if (c.enligne) { if (!await tenter(() => Partage.effacer(c))) return; }
+      else {
+        for (const p of toutesPieces(t)) await Medias.supprimer(p.id);
+        Store.db.cas.splice(Store.db.cas.indexOf(c), 1); Store.sauver();
+      }
+      location.hash = "#/cas";
     };
-  } else $("#signaler").onclick = async () => { const s = await signalement(); if (s) { c.signale = s; Store.sauver(); location.hash = "#/cas"; toast("Cas signalé et masqué."); } };
+  } else $("#signaler").onclick = async () => { const s = await signalement(); if (s) { c.signale = s; if (await sauverCas(c)) { location.hash = "#/cas"; toast("Cas signalé et masqué."); } else refaire(); } };
   $$("[data-com]", page).forEach(b => b.onclick = async () => {
     const m = t.commentaires.find(x => x.id === b.dataset.m);
     if (b.dataset.com === "corriger") { const v = await demander({ titre: "Modifier le commentaire", champ: "zone", valeur: m.texte }); if (!v) return; m.texte = v; delete m.signale; }
@@ -220,7 +244,9 @@ function pageDetail(page, id) {
     const medias = await pieces.enregistrer(cleDe(c));
     if (!texte && !medias.length) { publication = false; $("#commenter .erreur").textContent = "Écris un commentaire ou joins une note."; return; }
     t.commentaires.push({ id: uid(), auteur: moi, date: Date.now(), cible: f.cible.value, texte, medias });
-    c.nb = t.commentaires.length; activite(c); await sauverCas(c); refaire();
+    c.nb = t.commentaires.length; activite(c);
+    if (!await sauverCas(c)) { publication = false; $("#commenter .erreur").textContent = "Non publié : réessaie."; return; }
+    refaire();
   };
   if (!ouvert) {
     $("#hypothese").onsubmit = async e => {
@@ -228,7 +254,9 @@ function pageDetail(page, id) {
       const texte = e.target.t.value.trim();
       if (!texte) { $("#hypothese .erreur").textContent = "Écris ton hypothèse d'abord."; return; }
       t.hypotheses[moi] = { texte, date: Date.now() };
-      activite(c); await sauverCas(c); refaire();
+      activite(c);
+      if (!await sauverCas(c)) { $("#hypothese .erreur").textContent = "Non enregistré : réessaie."; return; }
+      refaire();
     };
   }
   if ($("#remasquer")) $("#remasquer").onclick = async () => { delete t.hypotheses[moi]; await sauverCas(c); refaire(); };
@@ -248,6 +276,7 @@ function controler(f, textes) {
 function pageFormulaire(page, id, groupe) {
   const c = id ? Store.cas(id) : null, t = c ? contenuDe(c) : null;
   if (id && (!c || c.auteur !== Store.moi || !t)) { location.hash = "#/cas/" + id; return; }
+  if (!c && Partage.actif && Coffre.aActiver) { page.innerHTML = `<h2>Déposer un cas</h2><p class="carte question">Les cas sont chiffrés : <a href="#/contact">active d'abord le chiffrement sur cet appareil</a>, avec ton mot de passe.</p>`; return; }
   const v = c ? c.visibilite : { tous: !groupe, membres: [], groupes: groupe ? [groupe] : [] };
   const coche = b => b ? " checked" : "";
   const choisir = (liste, v0) => [...new Set([...liste, ...(v0 ? [v0] : [])])].map(x => `<option${x === v0 ? " selected" : ""}>${esc(x)}</option>`).join("");
@@ -259,7 +288,7 @@ function pageFormulaire(page, id, groupe) {
     (c ? "" : `<h3>Première séance ${bulle("Tout est facultatif : ouvre seulement les rubriques utiles.")}</h3><div id="seance"></div><div class="carte"><div id="pieces"></div></div>`) +
     `<div class="carte"><label class="case"><input type="checkbox" name="masque"${coche(t && t.masque)}> <span>Masquer diagnostic et traitement ${bulle("Ils restent cachés à chaque lecteur tant qu'il n'a pas proposé son hypothèse.")}</span></label></div>` +
     `<fieldset class="carte"><legend>Qui peut voir ce cas</legend><label class="case"><input type="radio" name="portee" value="tous"${coche(v.tous)}> Tout le monde, dans le salon ouvert</label><label class="case"><input type="radio" name="portee" value="choix"${coche(!v.tous)}> Seulement des groupes ou des personnes</label>` +
-    `<div id="choix"${v.tous ? " hidden" : ""}><p class="aide">Groupes</p>${Store.db.groupes.filter(g => g.membres.includes(Store.moi) || g.createur === Store.moi).map(g => `<label class="case"><input type="checkbox" name="groupe" value="${g.id}"${coche(v.groupes.includes(g.id))}> ${esc(g.nom)} <small>${g.membres.length} personnes</small></label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
+    `<div id="choix"${v.tous ? " hidden" : ""}><p class="aide">Groupes</p>${Store.db.groupes.filter(g => (g.membres.includes(Store.moi) || g.createur === Store.moi) && !(g.aCreer && (c ? c.enligne : Partage.actif))).map(g => `<label class="case"><input type="checkbox" name="groupe" value="${g.id}"${coche(v.groupes.includes(g.id))}> ${esc(g.nom)} <small>${g.membres.length} personnes</small></label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
     `<p class="aide">Personnes</p>${membresActifs().filter(m => m.id !== Store.moi).map(m => `<label class="case"><input type="checkbox" name="membre" value="${m.id}"${coche(v.membres.includes(m.id))}> ${esc(m.nom)}</label>`).join("")}</div>` +
     `<label class="case"><input type="checkbox" name="protege"${coche(c && c.protege)}> Protéger par un mot de passe</label><div id="mdp"${c && c.protege ? "" : " hidden"}><label>${c && c.protege ? "Nouveau mot de passe (vide : inchangé)" : "Mot de passe (8 caractères au moins)"}<input type="password" name="motdepasse" autocomplete="new-password"></label><p class="aide">Un mot de passe oublié ne se retrouve pas : le contenu serait perdu.</p></div></fieldset>` +
     htmlAccord + `<p class="erreur fin"></p><button class="principal">${c ? "Enregistrer" : "Publier le cas"}</button></form>`;
@@ -283,20 +312,26 @@ function pageFormulaire(page, id, groupe) {
     enCours = true;
     const contenu = t || { motif: "", question: "", masque: false, seances: [], commentaires: [], hypotheses: {}, synthese: "" };
     Object.assign(contenu, { motif, question, terrain, ajoutsTerrain: epingle.ajouts, masque: f.masque.checked });
-    const cas = c || { id: uid(), auteur: Store.moi, date: Date.now(), statut: question ? "avis" : "suivi", nb: 0, vus: {}, protege: null };
+    const cas = c || { id: uid(), auteur: Store.moi, date: Date.now(), statut: question ? "avis" : "suivi", nb: 0, vus: {}, protege: null, ...(Partage.actif ? { enligne: true } : {}) };
+    if (!c && cas.enligne) await Partage.nouveau(cas);
     const ancienne = c && c.protege ? Secret.ouverts.get(c.id).cle : null;
-    let cle = ancienne, protege = cas.protege;
-    if (!f.protege.checked) { cle = null; protege = null; }
-    else if (mdp) { protege = { sel: Secret.sel() }; cle = await Secret.cle(mdp, protege.sel); }
-    if (c && cle !== ancienne) for (const p of toutesPieces(contenu)) { const b = await Medias.lire(p.id, ancienne); if (b) await Medias.ecrire(p.id, b, cle); }
+    let passe = ancienne, protege = cas.protege;
+    if (!f.protege.checked) { passe = null; protege = null; }
+    else if (mdp) {
+      protege = { sel: Secret.sel() }; passe = await Secret.cle(mdp, protege.sel);
+      if (cas.enligne) protege.boite = await Secret.chiffrer(passe, Partage.etats.get(cas.id).k);
+    }
+    /* en ligne, les pièces gardent la clé du cas : le mot de passe ne protège que celle-ci */
+    const cle = cas.enligne ? Partage.K(cas) : passe;
+    if (c && !cas.enligne && passe !== ancienne) for (const p of toutesPieces(contenu)) { const b = await Medias.lire(p.id, ancienne); if (b) await Medias.ecrire(p.id, b, passe); }
     if (!c) { await pieces.arreter(); contenu.seances.push({ id: uid(), delai: "", ...seance, medias: await pieces.enregistrer(cle) }); }
     Object.assign(cas, { titre, sexe: f.sexe.value, age: f.age.value, visibilite, protege });
     delete cas.signale;
-    if (protege) { delete cas.contenu; Secret.ouverts.set(cas.id, { cle, contenu }); }
+    if (protege) { delete cas.contenu; Secret.ouverts.set(cas.id, { cle: passe, contenu }); }
     else { cas.contenu = contenu; delete cas.chiffre; Secret.ouverts.delete(cas.id); }
     activite(cas);
     if (!c) Store.db.cas.push(cas);
-    await sauverCas(cas);
+    if (!await sauverCas(cas)) { enCours = false; erreur.textContent = "Non enregistré : réessaie."; return; }
     location.hash = "#/cas/" + cas.id;
   };
 }
@@ -330,8 +365,10 @@ function pageSeance(page, id, sid, copie = false) {
     const terrainChange = trie(terrain) !== trie(t.terrain);
     if (!Object.keys(champs).length && !medias.length && !terrainChange) { enCours = false; $(".erreur.fin", f).textContent = "La séance est vide."; return; }
     t.terrain = terrain; t.ajoutsTerrain = epingle.ajouts;
-    if (s) { Object.assign(s, { delai, modele, plan, champs, ajouts, medias }); delete s.signale; } else if (Object.keys(champs).length || medias.length) t.seances.push({ id: uid(), delai, modele, plan, champs, ajouts, medias });
-    delete c.signale; activite(c); await sauverCas(c);
+    const reprise = s && t.seances.find(x => x.id === s.id);
+    if (reprise) { Object.assign(reprise, { delai, modele, plan, champs, ajouts, medias }); delete reprise.signale; } else if (Object.keys(champs).length || medias.length) t.seances.push({ id: uid(), delai, modele, plan, champs, ajouts, medias });
+    delete c.signale; activite(c);
+    if (!await sauverCas(c)) { enCours = false; $(".erreur.fin", f).textContent = "Non enregistré : réessaie."; return; }
     location.hash = "#/cas/" + c.id;
   };
 }

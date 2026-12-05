@@ -53,7 +53,8 @@ const Store = {
     if (change) this.sauver();
   },
   sauver() {
-    try { localStorage.setItem(CLE, JSON.stringify(this.db)); }
+    /* les cas en ligne ne sont gardés que chiffrés (db.distant), jamais sous leur forme lisible */
+    try { localStorage.setItem(CLE, JSON.stringify({ ...this.db, cas: this.db.cas.filter(c => !c.enligne) })); }
     catch (e) { toast("Enregistrement impossible : mémoire du navigateur pleine."); throw e; }
   },
   get moi() { return this.db.moi; },
@@ -97,9 +98,12 @@ const Medias = {
     await this.tx("readwrite", s => s.put(v, id));
   },
   async lire(id, cle) {
-    const v = await this.tx("readonly", s => s.get(id));
+    let v = await this.tx("readonly", s => s.get(id));
+    /* une pièce d'un cas en ligne se cherche dans la base la première fois */
+    if (!v && Partage.medias.has(id)) v = await Partage.chercher(id).catch(() => null);
     if (!v) return null;
-    return new Blob([v.iv ? await Secret.dechiffrerOctets(cle, v) : v.data], { type: v.type });
+    try { return new Blob([v.iv ? await Secret.dechiffrerOctets(cle, v) : v.data], { type: v.type }); }
+    catch (e) { return null; }
   },
   supprimer(id) { return this.tx("readwrite", s => s.delete(id)); },
   vider() { return this.tx("readwrite", s => s.clear()); }

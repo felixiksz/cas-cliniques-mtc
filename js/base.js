@@ -1,6 +1,5 @@
 "use strict";
-/* La base en ligne (Supabase) : comptes, invitations, demandes d'accès et groupes. Les cas, eux, restent encore sur
-   l'appareil. L'adresse et la clé « publishable » sont faites pour être publiques : c'est la base qui vérifie les droits
+/* La base en ligne (Supabase) : comptes, invitations, demandes d'accès, groupes, messages et cas. L'adresse et la clé « publishable » sont faites pour être publiques : c'est la base qui vérifie les droits
    (supabase/002_comptes_groupes.sql). De simples requêtes, sans bibliothèque. */
 class ErreurBase extends Error {
   constructor(code, status) { super(String(code || status || "inconnu")); this.code = code; this.status = status; }
@@ -26,6 +25,11 @@ const Base = {
     over_email_send_rate_limit: "La base veut envoyer un e-mail et ne le peut plus : préviens la développeuse.",
     unexpected_failure: "La base a refusé le compte : l'invitation n'est peut-être plus valable, ou le prénom vient d'être pris.",
     session: "Ta connexion a expiré : reconnecte-toi.",
+    pas_ton_passe: "Ce n'est pas ton mot de passe actuel.",
+    sans_cle: "Active d'abord le chiffrement sur cet appareil : l'enveloppe, en bas à droite.",
+    piece: "Une photo ou une note vocale n'a pas pu être lue sur cet appareil.",
+    Duplicate: "Cette pièce est déjà dans la base.",
+    PT409: "Ce cas a changé sur un autre appareil : il vient d'être rechargé, recommence.",
     23505: "Ce nom vient d'être pris.",
     23514: "Ce nom n'est pas accepté.",
     P0001: "La base refuse : le lien n'est plus valable, ou tu n'as pas ce droit."
@@ -50,6 +54,20 @@ const Base = {
     let d = null;
     try { d = texte ? JSON.parse(texte) : null; } catch (e) {}
     if (!r.ok) throw new ErreurBase(d && (d.error_code || d.code), r.status);
+    return d;
+  },
+
+  /* une pièce, en octets : envoyée telle quelle, reçue telle quelle */
+  async fichier(chemin, { methode = "GET", corps } = {}) {
+    const arret = new AbortController(), minuterie = setTimeout(() => arret.abort(), 60000), jeton = await this.jeton();
+    let r, d;
+    try {
+      r = await fetch(this.URL + chemin, { method: methode, signal: arret.signal, body: corps,
+        headers: { apikey: this.CLE, Authorization: `Bearer ${jeton}`, ...(corps ? { "Content-Type": "application/octet-stream" } : {}) } });
+      d = r.ok && methode === "GET" ? new Uint8Array(await r.arrayBuffer()) : await r.text();
+    } catch (e) { throw new ErreurBase("reseau"); }
+    finally { clearTimeout(minuterie); }
+    if (!r.ok) { let x = null; try { x = JSON.parse(d); } catch (e) {} throw new ErreurBase(x && x.error, r.status); }
     return d;
   },
 
@@ -85,23 +103,26 @@ const Base = {
     } catch (e) { if (this.connecte || e.code === "session") toast(this.message(e)); }
   },
   /* de quoi savoir si ce qui est affiché a changé */
-  empreinte() { const db = Store.db; return JSON.stringify([db.moi, db.membres, db.groupes, db.demandes, db.invitations, db.formulairesEnLigne, db.oublis, db.courrier, db.courrierActif, db.cas.length]); },
+  empreinte() { const db = Store.db; return JSON.stringify([db.moi, db.membres, db.groupes, db.demandes, db.invitations, db.formulairesEnLigne, db.oublis, db.courrier, db.courrierActif, db.chiffrement, db.cles, db.cas.length,
+    db.casEnLigne, Partage.attente, Object.values(db.distant || {}).map(r => [r.id, r.tampon])]); },
   async rafraichir() {
     this.lu = Date.now();
     /* tant que le texte SQL correspondant n'a pas été exécuté, la base ignore la demande */
     const absent = e => { if (e.status === 404) return []; throw e; };
-    const [t, formulaires, courrier] = await Promise.all([this.rpc("tableau"), this.table("formulaires?select=*&order=rang", "GET").catch(absent),
-      this.rpc("mes_messages").catch(e => { if (e.status === 404) return null; throw e; })]);
+    const sinon = e => { if (e.status === 404) return null; throw e; };
+    const [t, formulaires, courrier, cles, cas] = await Promise.all([this.rpc("tableau"), this.table("formulaires?select=*&order=rang", "GET").catch(absent),
+      this.rpc("mes_messages").catch(sinon), this.rpc("cles_publiques").catch(sinon), this.rpc("mes_cas", { connus: Partage.connus() }).catch(sinon)]);
     const moi = this.session && t.membres.find(m => m.id === this.session.uid);
     const oublis = moi && moi.actif && moi.developpeuse ? await this.rpc("oublis_recus").catch(absent) : [];
-    this.appliquer(t, formulaires, oublis, courrier);
+    this.appliquer(t, formulaires, oublis, courrier, cles);
+    if (this.session) await Partage.recevoir(cas);
   },
   /* une action, puis la page repart de ce que dit la base */
   async faire(action) { const r = await action(); await this.rafraichir(); return r; },
 
   /* ce que la base permet de voir prend la forme attendue par le reste du site. Sur l'appareil où tout a commencé, la
      première personne connectée garde son identifiant local : ses cas et ses formulaires restent les siens. */
-  appliquer(t, formulaires = [], oublis = [], courrier = null) {
+  appliquer(t, formulaires = [], oublis = [], courrier = null, cles = null) {
     const s = this.session;
     if (!s) return;
     const moi = t.membres.find(m => m.id === s.uid);
@@ -123,7 +144,10 @@ const Base = {
     db.oublis = oublis.map(o => ({ membre: o.membre, prenom: o.prenom, adresse: o.adresse, date: Date.parse(o.cree) }));
     for (const m of Object.keys(db.provisoires || {})) if (!db.oublis.some(o => o.membre === m)) delete db.provisoires[m];
     db.courrierActif = courrier !== null;
+    /* les textes restent chiffrés dans la mémoire du navigateur */
     db.courrier = (courrier || []).map(m => ({ id: m.id, de: ici(m.de), a: ici(m.a), texte: m.texte, date: Date.parse(m.cree), lu: m.lu }));
+    db.chiffrement = cles !== null;
+    db.cles = Object.fromEntries((cles || []).map(c => [ici(c.membre), c.publique]));
     if (moi.actif) Essais.poser();
     Store.sauver();
   },
@@ -138,11 +162,24 @@ const Base = {
   },
 
   async entrer(session) { this.garder(session); this.noterOuverte(true); await this.rafraichir(); Style.reprendre(); },
-  async connecter(email, password) { await this.entrer(await this.appel("/auth/v1/token?grant_type=password", { methode: "POST", corps: { email, password } })); },
+  /* le mot de passe, présent à ce moment-là, ouvre aussi la clé des messages ; un échec ici n'empêche pas d'entrer */
+  async connecter(email, password) { await this.entrer(await this.appel("/auth/v1/token?grant_type=password", { methode: "POST", corps: { email, password } })); await this.deverrouiller(password); },
   async creerCompte(email, password, data) {
     const d = await this.appel("/auth/v1/signup", { methode: "POST", corps: { email, password, data } });
     if (!d || !d.access_token) throw new ErreurBase("email_not_confirmed");
     await this.entrer(d);
+    await this.deverrouiller(password);
+  },
+  /* la clé ouverte, on redemande à la base : les cas et les messages deviennent lisibles */
+  async deverrouiller(password) {
+    try { if (await Coffre.ouvrir(password) === "ouvert") await this.rafraichir(); }
+    catch (e) { console.error(e); }
+  },
+  /* est-ce bien le mot de passe de la personne connectée ? */
+  async verifier(password) {
+    const { email } = await this.appel("/auth/v1/user", { jeton: await this.jeton() });
+    try { await this.appel("/auth/v1/token?grant_type=password", { methode: "POST", corps: { email, password } }); }
+    catch (e) { throw e.code === "invalid_credentials" ? new ErreurBase("pas_ton_passe") : e; }
   },
   async changerMotDePasse(password) { await this.appel("/auth/v1/user", { methode: "PUT", corps: { password }, jeton: await this.jeton() }); },
   async deconnecter() {
@@ -150,7 +187,10 @@ const Base = {
     this.oublier();
   },
   oublier() {
+    const s = this.session;
     localStorage.removeItem(this.SESSION);
+    Coffre.fermer(s && s.uid);
+    Partage.fermer();
     if (Store.db) { Object.assign(Store.db, { demandes: [], invitations: {}, oublis: [], provisoires: {}, courrier: [] }); this.poserFormulaires([]); Store.sauver(); }
     Secret.ouverts.clear();
   }

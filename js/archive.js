@@ -53,7 +53,8 @@ const Archive = {
   async retirer(c, t, dedans) {
     for (const x of [...t.seances, ...t.commentaires]) if (x.medias) x.medias = x.medias.filter(p => !dedans.has(p.id));
     for (const id of dedans) await Medias.supprimer(id);
-    t.archive = { date: Date.now(), par: Store.moi, nb: (t.archive ? t.archive.nb : 0) + dedans.size };
+    /* la liste des pièces retirées les efface aussi des commentaires des autres, que l'auteur ne réécrit pas */
+    t.archive = { date: Date.now(), par: Store.moi, nb: (t.archive ? t.archive.nb : 0) + dedans.size, pieces: [...((t.archive || {}).pieces || []), ...dedans] };
     await sauverCas(c);
   },
 

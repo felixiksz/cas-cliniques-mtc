@@ -58,9 +58,11 @@ const Modeles = {
     const f = this.fixes.get(id);
     if (f) return f;
     const c = Store.db.champs.find(x => x.id === id);
-    if (!c) return { id, nom: "Champ inconnu", type: "long", aide: "", options: [] };
+    if (!c) return Partage.champs.get(id) || { id, nom: "Champ inconnu", type: "long", aide: "", options: [] };
     return c.signale && c.auteur !== Store.moi ? { ...c, nom: "Champ signalé", aide: "" } : c;
   },
+  /* le nom du formulaire d'une séance, même reçue de quelqu'un qui en a un que cet appareil n'a pas */
+  nomDe(s) { const m = this.origine(s.modele); return m ? this.actuel(m).nom : s.modeleNom || this.get(s.modele).nom; },
   /* une séance garde les rubriques du formulaire tel qu'il était quand elle a été saisie */
   planDe(s) { const m = this.origine(s.modele); return s.plan || (m ? this.blocsOrigine(m) : this.get(s.modele).blocs); },
   /* rubriques : celles du plan, les champs ajoutés, puis tout ce qui a une valeur sans place. Ce qui était masquable le reste. */

@@ -1,8 +1,27 @@
 # Cas cliniques (prototype)
 
-Partage de cas cliniques pour un groupe de mentorat. Les comptes, les invitations et les groupes vivent dans une base en
-ligne ; les cas restent pour l'instant dans le navigateur. Deux cas d'essai inventés (`js/essais.js`), l'un avec « Suivi
-simple », l'autre avec « Cinq mouvements », apparaissent une fois ces formulaires disponibles.
+Partage de cas cliniques pour un groupe de mentorat. Comptes, invitations, groupes, messages et cas vivent dans une
+base en ligne, les messages et les cas chiffrés sur l'appareil. Deux cas d'essai inventés (`js/essais.js`), l'un avec
+« Suivi simple », l'autre avec « Cinq mouvements », apparaissent une fois ces formulaires disponibles ; ils restent sur
+l'appareil.
+
+## Cas en ligne
+
+Après `supabase/007_cas.sql` (`js/partage.js`). Chaque cas a sa clé, remise chiffrée à chaque personne qui a le droit de
+le voir ; titre, fiche, séances, commentaires, hypothèses, signalements, photos et notes vocales partent illisibles. La
+base connaît seulement qui a déposé quoi, quand, à qui c'est ouvert, qui y a ajouté quelque chose et combien de pièces.
+Les droits restent vérifiés par la base ; le chiffrement ajoute que même la base ne peut pas lire.
+
+- Une personne qui vient d'entrer (ou d'être ajoutée à un groupe) reçoit les clés dès qu'une personne qui les détient
+  ouvre le site ; d'ici là les cas sont annoncés comme « en attente de leur clé ».
+- Un mot de passe oublié ne fait pas perdre les cas que d'autres peuvent ouvrir : ils lui remettent les clés. Un cas
+  que personne d'autre ne détient serait perdu.
+- Les cas déjà saisis sur un appareil n'en sortent pas tout seuls : leur auteur a un bouton « Mettre en ligne ».
+- Un cas protégé par mot de passe le reste : le mot de passe protège la clé de son contenu.
+- Dans le navigateur ne sont gardées que les formes chiffrées (texte dans la mémoire du navigateur, limitée à quelques
+  mégaoctets : à déplacer avant d'avoir des centaines de cas).
+- Les pièces vont dans le stockage de Supabase (1 Go gratuit, 5 Mo par pièce). La jauge et les préavis ne sont pas
+  encore programmés.
 
 ## Lancer
 
@@ -38,13 +57,25 @@ qui n'attend rien d'autre le supprime.
 
 ## Menu, recherche, comparaison, contact
 
-Menu : Cas, Formulaires (sous-menu : champs partagés), Membres (sous-menu : groupes, mon profil et mon style).
+Menu : Cas, Formulaires (sous-menu : champs partagés), Membres (sous-menu : groupes, et une icône pour mon profil et mon style).
 La loupe, la comparaison et l'enveloppe forment une petite barre discrète, fixée en bas à droite de toutes les pages.
 La loupe cherche dans tout ce que le membre a le droit de voir (pas dans les messages). L'enveloppe réunit les messages
 privés entre membres, sans qu'aucune adresse soit montrée ; on écrit aussi depuis la page Membres. Un compte en attente ne
-peut écrire qu'à la développeuse. Chacun efface de son côté. Pas de chiffrement ni de notification hors du site. Le
+peut écrire qu'à la développeuse. Chacun efface de son côté. Pas de notification hors du site. Le
 comparateur a deux places par membre : « Comparer » sur un cas remplit la place libre, sinon remplace le cas choisi depuis
 le plus longtemps. Version : 1.1 bêta (dans `index.html`).
+
+## Messages chiffrés
+
+Les messages sont chiffrés de bout en bout (`js/coffre.js`, après `supabase/006_chiffrement.sql`). Chaque membre a une
+paire de clés ; la clé privée n'est rangée dans la base que chiffrée avec son mot de passe, et reste sur l'appareil sous
+une forme que la page ne peut pas relire. La clé se crée ou s'ouvre à la connexion ; un appareil déjà connecté demande le
+mot de passe une fois. La base n'accepte plus de message en clair. Changer son mot de passe (en donnant l'actuel) garde
+les messages ; un mot de passe remplacé sans l'ancien les rend illisibles, ce que la page rappelle là où on le choisit.
+
+Limites : ceux qui écrivent à qui, et quand, restent visibles dans la base ; les messages envoyés avant le chiffrement y
+restent lisibles ; et le chiffrement protège contre la lecture de la base, pas contre qui modifierait le code du site
+ou remplacerait une clé publique.
 
 ## Recherche et filtres avancés
 
@@ -134,7 +165,8 @@ modification par l'auteur, ou par le groupe). Leur contenu n'est pas dans le dé
 `donnees/`, `python donnees/mettre_en_ligne.py` écrit `donnees/mes_formulaires.sql`, à coller dans le SQL Editor.
 
 La développeuse, connectée sur l'appareil qui a `donnees/modeles.json`, peut créer en ligne le groupe lié à des
-formulaires (page Groupes). Les messages demandent `supabase/005_messages.sql`. Les cas ne sont pas encore dans la base.
+formulaires (page Groupes). Les messages demandent `supabase/005_messages.sql`, puis `006_chiffrement.sql` ; les cas,
+`007_cas.sql`.
 
 Un projet gratuit est mis en pause après une semaine sans activité : `.github/workflows/eveil.yml` y fait une lecture
 tous les deux jours, dans la table créée par `supabase/001_eveil.sql`. GitHub suspend les tâches programmées d'un dépôt
@@ -142,8 +174,9 @@ public resté 60 jours sans modification : il faut alors les réactiver dans l'o
 
 ## Pour la mise en ligne
 
-- Reste à mettre dans la base : les cas (contenu chiffré sur l'appareil), les formulaires des groupes, les champs
-  partagés, la jauge de place.
+- Reste à mettre dans la base : les formulaires des groupes, les champs partagés (un cas emporte déjà la définition des
+  champs qu'il emploie), la jauge de place.
+- Avant de vrais cas : confirmation juridique sur l'hébergement de données de santé (HDS).
 - Données de santé : aucun nom, aucun métier, pas de bilan médical.
 - Accord de leur auteur obtenu pour une partie des formulaires dans cette interface ; à vérifier pour les autres contenus de cours.
 - Bouton « Partager ce cas » depuis l'Assistant.

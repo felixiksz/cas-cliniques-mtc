@@ -66,12 +66,49 @@ const Oublis = {
   }
 };
 
-const aideMessages = () => bulle("Messages privés : seuls toi et la personne les voyez sur le site. Ils ne sont pas chiffrés : la développeuse, qui gère la base, pourrait techniquement les lire. On les découvre en ouvrant le site, sans notification. N'écris rien sur les personnes soignées.");
+const aideMessages = () => bulle("Messages chiffrés de bout en bout : seuls toi et la personne pouvez les lire, avec votre mot de passe. Un mot de passe oublié fait perdre les anciens messages. On les découvre en ouvrant le site, sans notification. N'écris rien sur les personnes soignées.");
 
-function pageContact(page, qui) {
+/* ce qu'on peut montrer d'un message une fois déchiffré */
+const clairDe = m => { const c = Coffre.clairs.get(m.id) || {}; return c.perdu ? "Chiffré avec une ancienne clé : illisible." : c.texte || "…"; };
+const dAvant = m => (Coffre.clairs.get(m.id) || {}).avant;
+
+/* l'appareil n'a pas encore la clé : le mot de passe, une fois */
+function pageActivation(page, refaire) {
+  page.innerHTML = `<h2>Messages ${aideMessages()}</h2>${Oublis.html()}<form class="carte question" id="activer" novalidate><h3>Activer sur cet appareil</h3><p>${Partage.actif ? "Les cas et les messages sont chiffrés" : "Les messages sont chiffrés"}. Pour les lire et en écrire ici, entre ton mot de passe une fois.</p><p class="alerte">${RAPPEL_PASSE}</p>` +
+    `<label>Ton mot de passe<input name="passe" type="password" autocomplete="current-password"></label>` +
+    `<div id="perdu" hidden><label>Ancien mot de passe, si tu t'en souviens<input name="ancien" type="password" autocomplete="off"></label><p><button type="button" class="danger" id="repartir">Repartir sans les anciens messages</button></p></div>` +
+    `<p class="erreur" aria-live="polite"></p><button class="principal">Activer</button></form>`;
+  const form = $("#activer");
+  envoi(form, async f => {
+    const passe = f.passe.value, ancien = f.ancien.value;
+    if (!passe) return "Indique ton mot de passe.";
+    await Base.verifier(passe);
+    if (await (ancien ? Coffre.retrouver(ancien, passe) : Coffre.ouvrir(passe)) === "ouvert") { await Base.rafraichir().catch(() => {}); return refaire(); }
+    $("#perdu").hidden = false;
+    return ancien ? "Cet ancien mot de passe n'ouvre pas tes messages." : "Tes messages sont fermés par un autre mot de passe, sans doute celui d'avant son remplacement.";
+  });
+  $("#repartir").onclick = async () => {
+    const passe = form.passe.value;
+    if (!passe) { $(".erreur", form).textContent = "Indique ton mot de passe actuel."; return; }
+    if (!await demander({ titre: "Repartir à neuf ?", texte: "Les messages reçus et envoyés jusqu'ici ne seront plus lisibles pour toi.", ok: "Réinitialiser" })) return;
+    if (await tenter(async () => { await Base.verifier(passe); await Coffre.creer(passe); await Base.rafraichir(); })) refaire();
+  };
+  Oublis.brancher(page, refaire);
+}
+
+async function pageContact(page, qui) {
   if (!Base.connecte) { page.innerHTML = `<h2>Messages</h2><p class="aide">Les messages demandent un compte en ligne.</p>`; return; }
+  const adresse = location.hash, parti = () => location.hash !== adresse;
   const refaire = () => { Contact.compter(); pageContact(page, qui); };
-  if (Store.db.courrierActif === false) {
+  const actifs = Store.db.courrierActif !== false && Store.db.chiffrement !== false;
+  if (actifs) {
+    const pret = await Coffre.pret();
+    if (parti()) return;
+    if (!pret) return pageActivation(page, refaire);
+    await Coffre.lire(Contact.tous());
+    if (parti()) return;
+  }
+  if (!actifs) {
     page.innerHTML = `<h2>Messages</h2>${Oublis.html()}<p class="aide">Les messages ne sont pas encore activés.</p>`;
   } else if (qui) return pageConversation(page, qui, refaire);
   else {
@@ -80,12 +117,12 @@ function pageContact(page, qui) {
     const liste = [...fils].sort(([, a], [, b]) => b[b.length - 1].date - a[a.length - 1].date).map(([k, l]) => {
       const dernier = l[l.length - 1], neufs = l.filter(m => m.a === Store.moi && !m.lu).length;
       return `<a class="carte fil${neufs ? " question" : ""}" href="#/contact/${encodeURIComponent(k)}"><span class="rang entre"><strong>${esc(Contact.nom(k))}</strong>${neufs ? `<span class="badge type">${neufs} non lu${neufs > 1 ? "s" : ""}</span>` : ""}</span>` +
-        `<span class="extrait">${dernier.de === Store.moi ? "Moi : " : ""}${esc(dernier.texte.length > 90 ? dernier.texte.slice(0, 90) + "…" : dernier.texte)}</span><small>${quand(dernier.date)}</small></a>`;
+        `<span class="extrait">${dernier.de === Store.moi ? "Moi : " : ""}${esc(clairDe(dernier).length > 90 ? clairDe(dernier).slice(0, 90) + "…" : clairDe(dernier))}</span><small>${quand(dernier.date)}</small></a>`;
     }).join("");
     const dest = Contact.destinataires();
     page.innerHTML = `<h2>Messages ${aideMessages()}</h2>` + Oublis.html() +
       (dest.length ? `<div class="carte"><label>Écrire à<select id="a-qui"><option value="">Choisir une personne</option>${dest.map(k => `<option value="${esc(k)}">${esc(Contact.nom(k))}</option>`).join("")}</select></label></div>` : "") +
-      (liste || `<p class="aide">Aucun message.</p>`);
+      (liste || `<p class="aide">Aucun message.</p>`) + `<p class="aide">${RAPPEL_PASSE}</p>`;
     if ($("#a-qui")) $("#a-qui").onchange = e => { if (e.target.value) location.hash = "#/contact/" + encodeURIComponent(e.target.value); };
   }
   Oublis.brancher(page, refaire);
@@ -95,14 +132,16 @@ function pageConversation(page, qui, refaire) {
   const fil = Contact.tous().filter(m => Contact.avec(m) === qui), peut = Contact.destinataires().includes(qui);
   if (!fil.length && !peut) { location.hash = "#/contact"; return; }
   page.innerHTML = `<p><a href="#/contact">‹ Messages</a></p><h2>${esc(Contact.nom(qui))} ${aideMessages()}</h2>` +
-    fil.map(m => `<div class="com${m.de === Store.moi ? " mien" : ""}"><p class="meta"><strong>${m.de === Store.moi ? "Moi" : esc(Contact.nom(qui))}</strong> · ${quand(m.date)}${m.a === Store.moi && !m.lu ? " · nouveau" : ""}</p><p>${paragraphe(m.texte)}</p>` +
+    fil.map(m => `<div class="com${m.de === Store.moi ? " mien" : ""}"><p class="meta"><strong>${m.de === Store.moi ? "Moi" : esc(Contact.nom(qui))}</strong> · ${quand(m.date)}${m.a === Store.moi && !m.lu ? " · nouveau" : ""}${dAvant(m) ? " · envoyé avant le chiffrement" : ""}</p><p>${paragraphe(clairDe(m))}</p>` +
       `<div class="rang fin">${boutonIco("supprimer", "Effacer ce message de mon côté", `data-effacer="${esc(m.id)}"`, "danger")}</div></div>`).join("") +
     (peut ? `<form class="carte" id="message"><textarea name="t" rows="4" maxlength="2000" placeholder="Ton message" aria-label="Ton message"></textarea><p class="erreur" aria-live="polite"></p><button class="principal">Envoyer</button></form>` : `<p class="aide">On ne peut plus écrire à cette personne.</p>`);
   if (peut) envoi($("#message"), async f => {
     const message = f.t.value.trim();
     if (!message) return "Écris ton message d'abord.";
-    const membre = Store.membre(qui);
-    await Base.faire(() => Base.rpc("ecrire", { destinataire: membre ? membre.uid : null, message }));
+    const membre = Store.membre(qui), cle = await Coffre.cleDe(qui);
+    if (!cle) return "Cette personne n'a pas encore activé les messages chiffrés : elle le fera depuis l'enveloppe.";
+    const scelle = await Coffre.sceller(cle, message);
+    await Base.faire(() => Base.rpc("ecrire", { destinataire: membre ? membre.uid : null, message: scelle }));
     toast("Message envoyé."); refaire();
   });
   $$("[data-effacer]", page).forEach(b => b.onclick = async () => {

@@ -14,6 +14,7 @@ nav a { padding: 6px 12px; border-radius: 8px; text-decoration: none; color: inh
 nav a.actif { background: var(--encre); color: var(--fond); }
 .demo { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding-top: 8px; font-size: .82rem; color: var(--doux); }
 body.dehors :is(nav, #sous-menu, .icones, .demo) { display: none; }
+.demo[hidden] { display: none; }
 .demo label { display: inline-flex; gap: 6px; align-items: center; margin: 0; } .demo select { width: auto; margin: 0; }
 main { padding-top: 6px; padding-bottom: 74px; }
 button, .bouton { font: inherit; font-size: .9rem; padding: 7px 12px; border: 1px solid var(--trait); border-radius: 8px; background: var(--carte); color: var(--encre); cursor: pointer; text-decoration: none; display: inline-block; margin: 0; }
@@ -29,6 +30,8 @@ label.case { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; }
 label.rang, label.bouton { flex: 0 0 auto; } label.rang select { width: auto; margin: 0; }
 .rang { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rang.entre { justify-content: space-between; align-items: flex-start; } .rang.fin { justify-content: flex-end; }
+/* un titre long se replie à côté de son statut, qui reste en haut à droite */
+.rang.titre-cas { flex-wrap: nowrap; align-items: baseline; } .titre-cas > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
 .puces { margin: 4px 0 10px; }
 .pousse { margin-left: auto; }
 .carte { display: block; background: var(--carte); border: 1px solid var(--trait); border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; }
