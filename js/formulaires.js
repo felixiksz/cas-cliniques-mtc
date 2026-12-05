@@ -7,22 +7,24 @@ const modification = m => m.modifiePar ? ` · modifié par ${Store.nom(m.modifie
 
 function pageFormulaires(page) {
   page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Un formulaire privé n'est vu que par son auteur. Les autres sont ouverts à tous.")}</h2>` +
-    Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><a class="bouton" href="#/formulaires/${m.id}">${Modeles.modifiable(m) ? "Modifier" : "Voir"}</a></div>` +
+    Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><span class="rang"><a class="bouton" href="#/formulaires/${m.id}">Voir</a>${Modeles.modifiable(m) ? lienIco("modifier", `Modifier ${m.nom}`, `#/formulaires/${m.id}/modifier`) : ""}</span></div>` +
       `<p class="meta">${esc(aQui(m))}${esc(modification(m))}</p></div>`).join("");
 }
 
+/* le formulaire tel qu'il se présente à la saisie : ses cases peuvent s'essayer, rien n'est gardé */
+const htmlApercu = (blocs, aides) => `<div class="apercu">${blocs.map(b => `<details class="carte" open><summary>${esc(b.nom)}${b.masquable ? ` <small>masquable</small>` : ""}</summary>` +
+  `${b.champs.map(c => Champ.html(c in aides ? { ...Modeles.def(c), aide: aides[c] } : Modeles.def(c))).join("") || `<p class="aide">Aucun champ.</p>`}</details>`).join("")}</div>`;
+const AVIS_APERCU = `<p class="aide">Aperçu de la saisie : tu peux essayer les cases, rien n'est enregistré.</p>`;
+
 const enregistrerEnLigne = (id, version) => Base.faire(() => Base.table(`formulaires?id=eq.${encodeURIComponent(id)}`, "PATCH", { version }));
 
-function pageUnFormulaire(page, id) {
+function pageUnFormulaire(page, id, modifier) {
   const origine = Modeles.origine(id), retour = `<p><a href="#/formulaires">‹ Formulaires</a></p>`;
   if (!origine || !Modeles.accede(origine)) { page.innerHTML = retour + `<p>Ce formulaire n'existe pas ou ne t'est pas ouvert.</p>`; return; }
   const m = Modeles.actuel(origine);
-  if (!Modeles.modifiable(origine)) {
-    page.innerHTML = retour + `<h2>${esc(m.nom)} ${bulle(esc(m.quand))}</h2><p class="meta">${esc(aQui(m))}${esc(modification(m))}</p>` +
-      m.blocs.map(b => `<div class="carte"><h3>${esc(b.nom)}${b.masquable ? ` <small>masquable</small>` : ""}</h3>${b.champs.map(c => {
-        const d = Modeles.def(c), aide = c in m.aides ? m.aides[c] : d.aide;
-        return `<div class="ligne-champ">${Mouvements.champ(c)}<strong>${esc(d.nom)}</strong> <small>${TYPES[d.type]}</small> ${bulle(esc(aide))}</div>`;
-      }).join("")}</div>`).join("");
+  if (!modifier || !Modeles.modifiable(origine)) {
+    page.innerHTML = retour + `<div class="rang entre"><h2>${esc(m.nom)} ${bulle(esc(m.quand))}</h2>${Modeles.modifiable(origine) ? `<a class="bouton" href="#/formulaires/${m.id}/modifier">Modifier</a>` : ""}</div><p class="meta">${esc(aQui(m))}${esc(modification(m))}</p>` +
+      AVIS_APERCU + htmlApercu(m.blocs, m.aides);
     return;
   }
   const etat = { nom: m.nom, quand: m.quand, blocs: Modeles.copie(m.blocs), aides: { ...m.aides } };
@@ -46,12 +48,19 @@ function pageUnFormulaire(page, id) {
             `<details data-champ="${esc(c)}"${ouverts.has(c) ? " open" : ""}><summary>Consigne</summary><textarea data-consigne="${esc(c)}" rows="2" aria-label="Consigne : ${esc(d.nom)}">${esc(consigne(c))}</textarea></details></div>`;
         }).join("") + `<button type="button" class="ajout" data-a="ajouter" data-i="${i}">+ Ajouter un champ</button></div>`).join("") +
       `<p><button type="button" class="ajout" data-a="nouveaubloc">+ Ajouter une rubrique</button></p><p class="erreur"></p>` +
-      `<div class="rang"><button type="button" class="principal" data-a="enregistrer">Enregistrer</button><a class="bouton" href="#/formulaires">Annuler</a>${m.modifiePar ? `<button type="button" class="pousse" data-a="origine">Revenir à la version d'origine</button>` : ""}</div>`;
+      `<div class="rang"><button type="button" class="principal" data-a="enregistrer">Enregistrer</button><button type="button" data-a="apercu">Aperçu</button><a class="bouton" href="#/formulaires">Annuler</a>${m.modifiePar ? `<button type="button" class="pousse" data-a="origine">Revenir à la version d'origine</button>` : ""}</div>`;
     $$("button[data-a]", page).forEach(bouton => bouton.onclick = () => agir(bouton.dataset));
   };
   const deplacer = (liste, i, sens) => { const [x] = liste.splice(i, 1); liste.splice(i + sens, 0, x); };
+  /* ce que donnent les changements en cours, avant de les enregistrer */
+  const apercevoir = () => {
+    page.innerHTML = `<p><button type="button" id="reprendre">‹ Revenir à la modification</button></p><h2>${esc(etat.nom)} ${bulle(esc(etat.quand))}</h2>${AVIS_APERCU}${htmlApercu(etat.blocs, etat.aides)}`;
+    $("#reprendre").onclick = rendre;
+    window.scrollTo(0, 0);
+  };
   const agir = async ({ a, i, j, sens }) => {
     garder();
+    if (a === "apercu") return apercevoir();
     const b = etat.blocs[+i];
     if (a === "bloc") deplacer(etat.blocs, +i, +sens);
     else if (a === "champ") deplacer(b.champs, +j, +sens);

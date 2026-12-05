@@ -35,9 +35,9 @@ const Archive = {
     const hypotheses = Object.entries(t.hypotheses).map(([qui, h]) => `<p><strong>${esc(Store.nom(qui))}</strong> : ${paragraphe(h.texte)}</p>`).join("");
     const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(c.titre)}</title><style>${this.STYLE}</style></head><body>` +
       `<h1>${esc(c.titre)}</h1><p class="meta">${esc(c.sexe)}, ${esc(c.age)} · déposé par ${esc(Store.nom(c.auteur))} le ${new Date(c.date).toLocaleDateString("fr-FR")} · ${esc(STATUTS[c.statut])} · archivé le ${new Date().toLocaleDateString("fr-FR")}</p>` +
-      partie("Motif de consultation", t.motif) + partie("Question au groupe", t.question) + partie("Ce qu'on retient", t.synthese) +
+      partie("Motif de consultation", t.motif) + partie("J'ai besoin de votre aide pour :", t.question) + partie("Ce qu'on retient", t.synthese) +
       (Object.keys(t.terrain).length ? `<h2>Terrain</h2>${champs(Object.entries(t.terrain))}` : "") + seances +
-      (hypotheses ? `<h2>Hypothèses du groupe</h2>${hypotheses}` : "") + (commentaires ? `<h2>Commentaires</h2>${commentaires}` : "") + `</body></html>`;
+      (hypotheses ? `<h2>Propositions de diag</h2>${hypotheses}` : "") + (commentaires ? `<h2>Commentaires</h2>${commentaires}` : "") + `</body></html>`;
     const nom = `cas-${normaliser(c.titre).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "clinique"}-${new Date().toISOString().slice(0, 10)}.html`;
     return { html, nom, dedans, manquantes };
   },

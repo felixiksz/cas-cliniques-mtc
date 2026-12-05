@@ -104,7 +104,7 @@ const Base = {
   },
   /* de quoi savoir si ce qui est affiché a changé */
   empreinte() { const db = Store.db; return JSON.stringify([db.moi, db.membres, db.groupes, db.demandes, db.invitations, db.formulairesEnLigne, db.oublis, db.courrier, db.courrierActif, db.chiffrement, db.cles, db.cas.length,
-    db.casEnLigne, Partage.attente, Object.values(db.distant || {}).map(r => [r.id, r.tampon]), db.champs, db.place]); },
+    db.casEnLigne, Partage.attente, Object.values(db.distant || {}).map(r => [r.id, r.tampon]), db.champs, db.place, db.essaisRetires]); },
   async rafraichir() {
     this.lu = Date.now();
     /* tant que le texte SQL correspondant n'a pas été exécuté, la base ignore la demande */
@@ -120,7 +120,7 @@ const Base = {
     /* avant les cas : ceux dont des pièces ont été effacées doivent le savoir en s'ouvrant */
     Place.recevoir(place);
     await Partage.recevoir(cas);
-    await Promise.all([Champs.envoyerLocaux(), Place.noterClos()]).catch(e => console.error(e));
+    await Promise.all([Champs.envoyerLocaux(), Place.noterClos(), moi && moi.actif && Essais.recevoir()]).catch(e => console.error(e));
   },
   /* une action, puis la page repart de ce que dit la base */
   async faire(action) { const r = await action(); await this.rafraichir(); return r; },

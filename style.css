@@ -125,6 +125,16 @@ summary { cursor: pointer; font-weight: 600; }
 .invitation { margin-top: 8px; }
 .membres-groupe { margin: 6px 0 10px; } .membres-groupe summary { font-size: .88rem; } .membres-groupe .ligne-champ p { margin: 2px 0 0; font-size: .88rem; }
 .groupes-de { gap: 4px; margin: 3px 0; }
+.tuto-invite p { margin: 0 0 8px; } .tuto-lien { margin-top: 18px; font-size: .88rem; text-align: center; }
+html[data-theme] ol.sommaire { padding-left: 48px; } .sommaire li { margin-bottom: 4px; } .sommaire .discret { font-size: .95rem; text-align: left; }
+/* la visite guidée : une lumière sur ce dont on parle, sans rien bloquer, et une fiche en bas (ou en haut) de l'écran */
+.visite-halo { position: fixed; z-index: 60; pointer-events: none; border-radius: 14px; box-shadow: 0 0 0 3px var(--pop, var(--accent)), 0 0 0 200vmax rgba(8, 6, 30, .42); }
+body .visite { position: fixed; z-index: 61; left: 50%; transform: translateX(-50%); bottom: 10px; width: min(480px, calc(100vw - 20px)); max-height: 46vh; overflow: auto; margin: 0; padding: 12px 16px; border: 2px solid var(--pop, var(--accent)); box-shadow: 0 8px 28px rgba(0, 0, 0, .35); }
+body .visite.en-haut { bottom: auto; top: 10px; }
+.visite h3 { margin: 2px 0 6px; } .visite p { margin: 0 0 8px; } .visite .meta { margin: 0; } .visite p svg { width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+body.en-visite main { padding-bottom: 55vh; }
+body.en-visite #page [data-cible], body.en-visite #page .actions-cas { scroll-margin-top: 90px; }
+.apercu summary { font-weight: 600; }
 .ajout-membre { margin: 0 0 10px; } .ajout-membre select { width: auto; max-width: 100%; margin: 0; font-size: .88rem; padding: 4px 8px; }
 dl { margin: 0; } dt { font-weight: 600; font-size: .9rem; margin-top: 6px; } dd { margin: 0; }
 .com { border-left: 3px solid var(--trait); padding: 2px 0 2px 12px; margin: 0 0 12px; } .com p { margin: 3px 0; }

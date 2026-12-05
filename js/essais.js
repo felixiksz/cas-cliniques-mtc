@@ -1,9 +1,43 @@
 "use strict";
 /* Deux cas d'essai inventés autour d'un même syndrome (dysharmonie entre le Foie et la Rate), un par formulaire. Ils ne
-   sont posés que là où ces deux formulaires existent (membres connectés, ou ordinateur qui a donnees/), et une seule
-   fois : supprimés, ils ne reviennent pas. */
+   sont posés que là où ces deux formulaires existent (membres connectés, ou ordinateur qui a donnees/). Chaque nouveau
+   membre les a ; qui les supprime les retire pour soi seulement, et peut les faire revenir. */
 const Essais = {
   FORMULAIRES: ["m1", "cinq"],
+
+  /* les cas d'essai que cette personne a retirés */
+  retires() { return (Store.db.essaisRetires || {})[Store.moi] || []; },
+  retire(c) { return estEssai(c) && this.retires().includes(c.id); },
+  noter(liste) { const db = Store.db; (db.essaisRetires = db.essaisRetires || {})[Store.moi] = liste; Store.sauver(); },
+  retirer(id) { this.noter([...new Set([...this.retires(), id])]); return this.envoyer(); },
+  revenir() {
+    const db = Store.db;
+    for (const c of this.cas(Store.moi)) if (!db.cas.some(x => x.id === c.id)) db.cas.push(c);
+    this.noter([]);
+    return this.envoyer();
+  },
+  /* ce choix suit le compte d'un appareil à l'autre, rangé avec les données du compte ; sans réseau, il part plus tard */
+  async envoyer() {
+    if (!Base.connecte) return;
+    const db = Store.db, moi = Store.moi, attente = db.essaisAEnvoyer = db.essaisAEnvoyer || {};
+    attente[moi] = true; Store.sauver();
+    try {
+      await Base.appel("/auth/v1/user", { methode: "PUT", corps: { data: { essais_retires: this.retires() } }, jeton: await Base.jeton() });
+      delete attente[moi]; Store.sauver();
+    } catch (e) { console.error(e); }
+  },
+  /* lu une fois par ouverture du site, après la connexion */
+  async recevoir() {
+    const s = Base.session;
+    if (!s || this.lu === s.uid) return;
+    if ((Store.db.essaisAEnvoyer || {})[Store.moi]) await this.envoyer();
+    else {
+      const u = await Base.appel("/auth/v1/user", { jeton: await Base.jeton() });
+      const l = u && u.user_metadata && u.user_metadata.essais_retires;
+      if (Array.isArray(l)) this.noter(l.filter(x => typeof x === "string"));
+    }
+    this.lu = s.uid;
+  },
 
   poser() {
     const db = Store.db;
@@ -14,6 +48,21 @@ const Essais = {
       Store.sauver();
     }
     this.sansReprise();
+    this.reformuler();
+  },
+
+  /* les questions des cas d'essai déjà posés prennent la tournure qui suit « J'ai besoin de votre aide pour » */
+  QUESTIONS: {
+    "essai-suivi-simple": ["Les douleurs d'avant les règles et les troubles du ventre relèvent-ils pour vous d'un même déséquilibre ?",
+      "Savoir si les douleurs d'avant les règles et les troubles du ventre relèvent d'un même déséquilibre."],
+    "essai-cinq-mouvements": ["Qu'est-ce qui s'est installé en premier selon vous : la fragilité du transit ou la réaction à la tension ?",
+      "Comprendre ce qui s'est installé en premier : la fragilité du transit ou la réaction à la tension."]
+  },
+  reformuler() {
+    for (const [id, [avant, apres]] of Object.entries(this.QUESTIONS)) {
+      const c = Store.cas(id);
+      if (c && c.contenu && c.contenu.question === avant) { c.contenu.question = apres; Store.sauver(); }
+    }
   },
 
   /* la reprise de rendez-vous, jugée inutile, ne figure pas dans le cas d'essai, même déjà posé */
@@ -40,7 +89,7 @@ const Essais = {
     return [
       cas("essai-suivi-simple", h, { titre: "Ventre ballonné et transit irrégulier sous tension (essai)", sexe: "Femme", age: "30-34 ans", statut: "suivi" }, {
         motif: "Ballonnements et alternance de constipation et de selles molles depuis un an, plus marqués les semaines chargées.",
-        question: "Les douleurs d'avant les règles et les troubles du ventre relèvent-ils pour vous d'un même déséquilibre ?",
+        question: this.QUESTIONS["essai-suivi-simple"][1],
         terrain: { mode_de_vie: "Travail sur écran avec des échéances serrées, repas pris vite, marche une fois par semaine.", consommation: "Pas de tabac. Un ou deux verres le week-end. Quatre cafés par jour.",
           traitements: "Aucun.", antecedents: "Rien de notable ; examens digestifs sans anomalie.", alimentation: "Beaucoup de crudités et de laitages, petit-déjeuner souvent sauté.", grossesses: "Aucune." },
         seances: [
@@ -71,7 +120,7 @@ const Essais = {
 
       cas("essai-cinq-mouvements", 2 * h, { titre: "Douleurs au ventre et diarrhée avant les examens (essai)", sexe: "Homme", age: "18-24 ans", statut: "avis" }, {
         motif: "Douleurs abdominales suivies de diarrhée avant les oraux et à chaque contrariété, depuis six mois.",
-        question: "Qu'est-ce qui s'est installé en premier selon vous : la fragilité du transit ou la réaction à la tension ?",
+        question: this.QUESTIONS["essai-cinq-mouvements"][1],
         terrain: { mode_de_vie: "Études, travail tard le soir, course à pied abandonnée depuis les révisions.", consommation: "Boissons énergisantes pendant les révisions. Pas de tabac.",
           traitements: "Un antispasmodique à la demande.", antecedents: "Gastro-entérite il y a deux ans, transit fragile depuis.", alimentation: "Déjeuner souvent sauté, repas froids pris tard." },
         seances: [

@@ -3,7 +3,15 @@
 Partage de cas cliniques pour un groupe de mentorat. Comptes, invitations, groupes, messages et cas vivent dans une
 base en ligne, les messages et les cas chiffrés sur l'appareil. Deux cas d'essai inventés (`js/essais.js`), l'un avec
 « Suivi simple », l'autre avec « Cinq mouvements », apparaissent une fois ces formulaires disponibles ; ils restent sur
-l'appareil.
+l'appareil. Chaque nouveau membre les a ; qui en supprime un le retire pour soi seulement (la liste suit le compte, dans
+les données de l'utilisateur chez Supabase, sans table en plus) et peut le faire revenir depuis la visite guidée.
+
+La visite guidée (`js/tuto.js`) se déroule sur les vrais écrans : chaque étape ouvre la page, met en lumière le bouton
+ou la zone dont elle parle et l'explique, sans bloquer la page ; toucher ce qui est montré fait avancer. Proposée en
+tête des cas tant qu'elle n'est ni terminée ni masquée, puis accessible par un lien en bas de cette page. Si un écran
+change, vérifier les sélecteurs de ses étapes.
+
+Chaque formulaire a un aperçu (« Voir ») tel qu'il se présente à la saisie ; rien n'y est enregistré.
 
 ## Cas en ligne
 
@@ -134,7 +142,7 @@ L'icône du site (`icone.png`, celle de l'onglet et de l'écran d'accueil d'un t
 thoracique, recadrée d'une image fournie par la développeuse. C'est une image plutôt qu'un émoji, pour qu'elle soit la
 même sur tous les appareils.
 
-Chaque membre choisit sa palette et ses caractères (`js/profil.js`) ; par défaut Encre et mandarine, Young Serif et Onest. Quinze palettes, dont quatre toujours sombres, tirées des planches de couleurs choisies pour le projet. Chacune peut être inversée (le fond prend la couleur vive).
+Chaque membre choisit sa palette et ses caractères (`js/profil.js`) ; par défaut Indigo et orange vif, inversé, avec Young Serif et Onest (qui n'a rien choisi suit ce défaut). Quinze palettes, dont quatre toujours sombres, tirées des planches de couleurs choisies pour le projet. Chacune peut être inversée (le fond prend la couleur vive).
 Ce qui informe est à plat. Les explications sont repliées derrière
 des « ? ». Couleurs fixes pour les statuts ; pastilles des cinq mouvements. Les titres sont en Young Serif ou en Tomorrow,
 au choix. Aucune des deux n'a les troisièmes tons du pinyin : `fonts/pinyin-titres.woff2` et `fonts/pinyin-tomorrow.woff2`

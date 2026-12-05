@@ -1,8 +1,9 @@
 "use strict";
 /* « Mon profil » : quelques mots sur soi, et le style que chacun choisit pour son propre affichage. */
 const Style = {
-  DEFAUT: { palette: "10", polices: "b", inverse: false, bionique: false },
-  CLE: "cas-cliniques-style",
+  DEFAUT: { palette: "23", polices: "b", inverse: true, bionique: false },
+  /* le dernier style choisi dans ce navigateur, pour les écrans d'avant la connexion ; repère changé avec le style par défaut */
+  CLE: "cas-cliniques-style-2",
   PALETTES: [["claires le jour, profondes la nuit", [["10", "Encre et mandarine"], ["20", "Anis, violet et orange"], ["21", "Rose, violet et orange"], ["22", "Bleu et rouille"], ["23", "Indigo et orange vif"], ["24", "Citron, violet et orange"], ["25", "Lilas, prune et vermillon"], ["26", "Ivoire, sapin et vermillon"], ["27", "Anis et bleu"], ["28", "Pervenche et prune"], ["29", "Parfum et sous-bois"]]],
     ["toujours sombres", [["40", "Prune, rose vif et jaune"], ["41", "Ardoise, ciel et brique"], ["42", "Bleu de Perse"], ["43", "Prune mûre et brume"]]]],
   POLICES: [["b", "Young Serif et Onest"], ["e", "Tomorrow et Onest"], ["a","Young Serif et Archivo"], ["c", "Young Serif et Source Sans"], ["d", "Young Serif et Chivo"]],
@@ -18,7 +19,8 @@ const Style = {
   habiller() {
     const s = this.actuel(), h = document.documentElement;
     h.dataset.palette = s.palette; h.dataset.polices = s.polices; h.setAttribute("data-theme", ""); h.toggleAttribute("data-inverse", !!s.inverse);
-    if (Store.db) localStorage.setItem(this.CLE, JSON.stringify(s));
+    /* seul un style choisi se retient : qui n'a rien choisi suit celui par défaut */
+    if (Store.db) { if ((Store.membre(Store.moi) || {}).style) localStorage.setItem(this.CLE, JSON.stringify(s)); else localStorage.removeItem(this.CLE); }
   },
   choisir(quoi, v) { Store.membre(Store.moi).style = { ...this.actuel(), [quoi]: v }; Store.sauver(); this.habiller(); Bionique.suivre(); },
   /* la palette choisie auparavant dans la barre de la maquette suit la personne */

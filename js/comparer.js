@@ -45,7 +45,7 @@ function pageComparer(page) {
   let corps = "";
   if (cotes.some(x => x.t)) {
     corps += ligne("Motif de consultation", si(x => paragraphe(x.t.motif)));
-    corps += ligne("Question au groupe", si(x => paragraphe(x.t.question)));
+    corps += ligne("J'ai besoin de votre aide pour :",si(x => paragraphe(x.t.question)));
     corps += ligne("Ce qu'on retient", si(x => paragraphe(x.t.synthese)), "soin");
 
     const terrain = [...new Set(cotes.flatMap(x => x.t ? Modeles.champsTerrain(x.t.ajoutsTerrain, x.t.terrain).filter(k => x.t.terrain[k]) : []))];

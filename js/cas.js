@@ -2,7 +2,7 @@
 /* ---------- droits et contenu ---------- */
 const peutVoir = c => c.auteur === Store.moi || c.visibilite.tous || c.visibilite.membres.includes(Store.moi) ||
   c.visibilite.groupes.some(g => (Store.db.groupes.find(x => x.id === g) || { membres: [] }).membres.includes(Store.moi));
-const casVisibles = () => Store.db.cas.filter(c => peutVoir(c) && (!c.signale || c.auteur === Store.moi));
+const casVisibles = () => Store.db.cas.filter(c => peutVoir(c) && (!c.signale || c.auteur === Store.moi) && !Essais.retire(c));
 const contenuDe = c => c.protege ? (Secret.ouverts.get(c.id) || {}).contenu : c.contenu;
 /* la clé des pièces : en ligne, celle du cas ; sur l'appareil, celle du mot de passe quand il y en a un */
 const cleDe = c => c.enligne ? Partage.K(c) : c.protege ? Secret.ouverts.get(c.id).cle : null;
@@ -29,7 +29,7 @@ function textesDe(c) {
   if (!t) return l;
   const ouvert = revele(c, t);
   const ajouter = (nom, texte) => { if (texte) l.push([nom, texte]); };
-  ajouter("Motif de consultation", t.motif); ajouter("Question au groupe", t.question); ajouter("Ce qu'on retient", t.synthese);
+  ajouter("Motif de consultation", t.motif); ajouter("J'ai besoin de votre aide pour :", t.question); ajouter("Ce qu'on retient", t.synthese);
   Object.entries(t.terrain).forEach(([k, v]) => ajouter(Modeles.def(k).nom, v));
   seancesVues(c, t, ouvert).forEach(v => v.blocs.forEach(b => b.champs.forEach(k => ajouter(`Séance ${v.n} · ${Modeles.def(k).nom}`, v.s.champs[k]))));
   return l;
@@ -56,13 +56,14 @@ function salons() {
 const nouveau = c => c.activitePar !== Store.moi && c.activite > (c.vus[Store.moi] || 0);
 function pageCas(page) {
   const liste = salons().filter(s => !s.discret || casVisibles().some(s.tient)), salon = liste.find(s => s.id === filtreCas.salon) || liste[0];
-  page.innerHTML = Demandes.html() + Place.htmlAlerte() +
+  page.innerHTML = Demandes.html() + Place.htmlAlerte() + Tuto.htmlInvite() +
     `<div class="rang puces salons" role="group" aria-label="Salons">${liste.map(s => { const n = casVisibles().filter(c => s.tient(c) && nouveau(c)).length; return `<button type="button" data-salon="${esc(s.id)}" class="${s === salon ? "actif" : ""}" aria-pressed="${s === salon}">${esc(s.nom)}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>` +
     `<div class="rang entre"><h2>${esc(salon.nom)} ${bulle(esc(salon.aide))}</h2><a class="bouton principal" href="#/nouveau${salon.groupe ? "/" + salon.groupe : ""}">+ Déposer un cas</a></div>` + (salon.groupe ? htmlMembresGroupe(Invitations.groupe(salon.groupe)) : "") +
     (Partage.attente && !Coffre.aActiver ? `<p class="aide">${Partage.attente > 1 ? `${Partage.attente} cas chiffrés attendent leur clé : ils s'ouvriront` : "Un cas chiffré attend sa clé : il s'ouvrira"} dès qu'un membre qui y a déjà accès sera passé sur le site.</p>` : "") +
     `<input type="search" id="q" placeholder="Chercher un motif, un signe, un point" aria-label="Chercher" value="${esc(filtreCas.q)}">` +
-    `<div class="rang puces">${[["", "Tous"], ...Object.entries(STATUTS)].map(([k, n]) => `<button type="button" data-s="${k}" class="${k ? "f-" + k : ""}${filtreCas.statut === k ? " actif" : ""}">${n}</button>`).join("")}</div><div id="res"></div>`;
+    `<div class="rang puces">${[["", "Tous"], ...Object.entries(STATUTS)].map(([k, n]) => `<button type="button" data-s="${k}" class="${k ? "f-" + k : ""}${filtreCas.statut === k ? " actif" : ""}">${n}</button>`).join("")}</div><div id="res"></div><p class="tuto-lien"><a href="#/prise-en-main">Visite guidée</a></p>`;
   Demandes.brancher(page, () => pageCas(page));
+  Tuto.brancherInvite(() => pageCas(page));
   $$("[data-salon]", page).forEach(b => b.onclick = () => { filtreCas.salon = b.dataset.salon; pageCas(page); });
   const trouves = new Map();
   let mots = [];
@@ -147,15 +148,15 @@ function pageDetail(page, id) {
   page.innerHTML = tete +
     (Partage.actif && !c.enligne && auteur && !estEssai(c) ? `<div class="carte question"><p>Ce cas n'existe que sur cet appareil : les autres ne le voient pas.</p><button type="button" class="principal" id="mettre-en-ligne">Mettre en ligne</button></div>` : "") +
     `<div class="dossier"><aside><details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)} <small>informations épinglées</small></summary><div id="panneau"></div></details></aside><div class="suite">` +
-    `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer<br>Sur une séance : ${ico("dupliquer")} en faire une nouvelle à partir d'elle · ${ico("modifier")} la modifier` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Place.htmlCas(c) + Archive.note(t) +
+    `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : estEssai(c) ? boutonIco("supprimer", "Supprimer ce cas d'essai", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer<br>Sur une séance : ${ico("dupliquer")} en faire une nouvelle à partir d'elle · ${ico("modifier")} la modifier` : estEssai(c) ? ` · ${ico("supprimer")} supprimer ce cas d'essai` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Place.htmlCas(c) + Archive.note(t) +
     (t.synthese ? `<div class="carte retenir"><h3>Ce qu'on retient</h3><p>${paragraphe(t.synthese)}</p></div>` : "") +
-    (t.question ? `<div class="carte question"><h3>Question au groupe</h3><p>${paragraphe(t.question)}</p></div>` : "") +
+    (t.question ? `<div class="carte question"><h3>J'ai besoin de votre aide pour&nbsp;:</h3><p>${paragraphe(t.question)}</p></div>` : "") +
     `<div class="carte"><h3>Motif de consultation</h3><p>${paragraphe(t.motif)}</p></div><div id="detache"></div>` +
     (vues.length > 1 ? `<div class="rang puces" role="group" aria-label="Affichage des séances"><button type="button" data-vue="cote">Évolution</button><button type="button" data-vue="une">Séance par séance</button></div>` : "") +
     `<div id="seances"></div>` +
     (auteur ? `<p><a class="bouton ajout" href="#/cas/${c.id}/seance">+ Ajouter une séance</a></p>` : "") +
     (!ouvert ? `<form class="carte question" id="hypothese"><h3>Ton avis avant de voir le diagnostic</h3><p class="aide">${estEssai(c) ? "Propose ton diagnostic et ton traitement, comme le ferait un autre membre : ceux du cas s'affichent ensuite." : `Propose ton diagnostic et ton traitement : ceux de ${esc(Store.nom(c.auteur))} s'affichent ensuite.`}</p><textarea name="t" rows="4" placeholder="Ton diagnostic, ton raisonnement, ton traitement" aria-label="Ton avis"></textarea><p class="erreur"></p><button class="principal">Donner mon avis et voir</button></form>` :
-      Object.keys(t.hypotheses).length ? `<div class="carte"><h3>Hypothèses du groupe</h3>${Object.entries(t.hypotheses).map(([qui, h]) => `<p><strong>${esc(Store.nom(qui))}</strong> : ${paragraphe(h.texte)}</p>`).join("")}` +
+      Object.keys(t.hypotheses).length ? `<div class="carte propositions"><h3>Propositions de diag</h3>${Object.entries(t.hypotheses).map(([qui, h]) => `<p><strong>${esc(Store.nom(qui))}</strong> : ${paragraphe(h.texte)}</p>`).join("")}` +
         (estEssai(c) && t.hypotheses[moi] ? `<button type="button" id="remasquer">Masquer à nouveau</button>` : "") + `</div>` : "") +
     `<h3>Commentaires</h3>${commentaires || `<p class="aide">Pas encore de commentaire.</p>`}` +
     `<form class="carte" id="commenter"><select name="cible" aria-label="Rubrique visée">${cibles.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select><textarea name="t" rows="3" placeholder="Ton commentaire" aria-label="Ton commentaire"></textarea><div id="cpieces"></div><p class="erreur"></p><button class="principal">Publier</button></form></div></div>`;
@@ -224,7 +225,13 @@ function pageDetail(page, id) {
       }
       location.hash = "#/cas";
     };
-  } else $("#signaler").onclick = async () => { const s = await signalement(); if (s) { c.signale = s; if (await sauverCas(c)) { location.hash = "#/cas"; toast("Cas signalé et masqué."); } else refaire(); } };
+  } else if (!estEssai(c)) $("#signaler").onclick = async () => { const s = await signalement(); if (s) { c.signale = s; if (await sauverCas(c)) { location.hash = "#/cas"; toast("Cas signalé et masqué."); } else refaire(); } };
+  /* un cas d'essai n'est supprimé que pour qui le demande : il reste là pour les autres, et pour les nouveaux */
+  if (estEssai(c)) $("#supprimer").onclick = async () => {
+    if (!await demander({ titre: "Supprimer ce cas d'essai ?", texte: "Il disparaît pour toi seulement : les autres membres, et les nouveaux, le gardent. La visite guidée permet de le faire revenir.", ok: "Supprimer" })) return;
+    Essais.retirer(c.id);
+    location.hash = "#/cas";
+  };
   $$("[data-com]", page).forEach(b => b.onclick = async () => {
     const m = t.commentaires.find(x => x.id === b.dataset.m);
     if (b.dataset.com === "corriger") { const v = await demander({ titre: "Modifier le commentaire", champ: "zone", valeur: m.texte }); if (!v) return; m.texte = v; delete m.signale; }
@@ -263,7 +270,7 @@ function pageDetail(page, id) {
 }
 
 /* ---------- formulaires ---------- */
-const htmlAccord = `<fieldset class="carte"><legend>Avant de publier</legend><label class="case"><input type="checkbox" name="accord"> Aucun nom, date de naissance, lieu ou métier précis, ni visage ; la personne soignée est d'accord.</label><label class="case" data-faux hidden><input type="checkbox" name="faux"> Ce qui est signalé ci-dessous n'identifie personne.</label></fieldset>`;
+const htmlAccord = `<fieldset class="carte" id="accord"><legend>Avant de publier</legend><label class="case"><input type="checkbox" name="accord"> Aucun nom, date de naissance, lieu ou métier précis, ni visage ; la personne soignée est d'accord.</label><label class="case" data-faux hidden><input type="checkbox" name="faux"> Ce qui est signalé ci-dessous n'identifie personne.</label></fieldset>`;
 function controler(f, textes) {
   const erreur = $(".erreur.fin", f);
   if (!f.accord.checked) { erreur.textContent = "Coche d'abord la case sur l'anonymat."; return false; }
@@ -284,10 +291,10 @@ function pageFormulaire(page, id, groupe) {
     `<div class="carte"><label>Titre ${bulle("Il reste visible même si le cas est protégé.")}<input name="titre" value="${esc(c ? c.titre : "")}"></label>` +
     `<div class="rang"><label>Genre<select name="sexe"><option value="">Choisir</option>${choisir(SEXES, c && c.sexe)}</select></label><label>Tranche d'âge<select name="age"><option value="">Choisir</option>${choisir(AGES, c && c.age)}</select></label></div>` +
     `<label>Motif de consultation principal<textarea name="motif" rows="2">${esc(t ? t.motif : "")}</textarea></label>` +
-    `<label>Question au groupe (facultatif)<textarea name="question" rows="2">${esc(t ? t.question : "")}</textarea></label></div>` + `<div id="terrain"></div>` +
+    `<label>J'ai besoin de votre aide pour&nbsp;: (facultatif)<textarea name="question" rows="2">${esc(t ? t.question : "")}</textarea></label></div>` + `<div id="terrain"></div>` +
     (c ? "" : `<h3>Première séance ${bulle("Tout est facultatif : ouvre seulement les rubriques utiles.")}</h3><div id="seance"></div><div class="carte"><div id="pieces"></div></div>`) +
     `<div class="carte"><label class="case"><input type="checkbox" name="masque"${coche(t && t.masque)}> <span>Masquer diagnostic et traitement ${bulle("Ils restent cachés à chaque lecteur tant qu'il n'a pas proposé son hypothèse.")}</span></label></div>` +
-    `<fieldset class="carte"><legend>Qui peut voir ce cas</legend><label class="case"><input type="radio" name="portee" value="tous"${coche(v.tous)}> Tout le monde, dans le salon ouvert</label><label class="case"><input type="radio" name="portee" value="choix"${coche(!v.tous)}> Seulement des groupes ou des personnes</label>` +
+    `<fieldset class="carte" id="portee"><legend>Qui peut voir ce cas</legend><label class="case"><input type="radio" name="portee" value="tous"${coche(v.tous)}> Tout le monde, dans le salon ouvert</label><label class="case"><input type="radio" name="portee" value="choix"${coche(!v.tous)}> Seulement des groupes ou des personnes</label>` +
     `<div id="choix"${v.tous ? " hidden" : ""}><p class="aide">Groupes</p>${Store.db.groupes.filter(g => (g.membres.includes(Store.moi) || g.createur === Store.moi) && !(g.aCreer && (c ? c.enligne : Partage.actif))).map(g => `<label class="case"><input type="checkbox" name="groupe" value="${g.id}"${coche(v.groupes.includes(g.id))}> ${esc(g.nom)} <small>${g.membres.length} personnes</small></label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
     `<p class="aide">Personnes</p>${membresActifs().filter(m => m.id !== Store.moi).map(m => `<label class="case"><input type="checkbox" name="membre" value="${m.id}"${coche(v.membres.includes(m.id))}> ${esc(m.nom)}</label>`).join("")}</div>` +
     `<label class="case"><input type="checkbox" name="protege"${coche(c && c.protege)}> Protéger par un mot de passe</label><div id="mdp"${c && c.protege ? "" : " hidden"}><label>${c && c.protege ? "Nouveau mot de passe (vide : inchangé)" : "Mot de passe (8 caractères au moins)"}<input type="password" name="motdepasse" autocomplete="new-password"></label><p class="aide">Un mot de passe oublié ne se retrouve pas : le contenu serait perdu.</p></div></fieldset>` +
