@@ -68,6 +68,9 @@ html[data-polices="e"], [data-polices="e"] { --f-titre: "Pinyin Tomorrow", "Tomo
 :is([data-palette="40"], [data-palette="41"], [data-palette="42"], [data-palette="43"]) {
   --avis: #ffab57; --avis-sur: #231100; --suivi: #92b2ff; --suivi-sur: #07102e; --clos: #6fd79b; --clos-sur: #042112; --danger: #ffb0a8; --danger-sur: #2c0300; color-scheme: dark; }
 
+/* sur le fond pervenche de jour, le rouge habituel ne ressort pas assez */
+@media not all and (prefers-color-scheme: dark) { [data-palette="28"]:not([data-inverse]) { --danger: #8f0e09; } }
+
 /* ---------- couleurs inversées : le fond prend la couleur vive, et inversement ---------- */
 [data-palette="10"][data-inverse] { --p-fond: #14286e; --p-carte: #293b7b; --p-encre: #ecedf4; --p-vif: #ecedf4; --p-sur: #14286e; --p-pop: #ff6a13; --p-sur-pop: #0e1c4f;
   --n-fond: #f5f5ef; --n-carte: #fbfbf9; --n-encre: #08102e; --n-vif: #08102e; --n-sur: #f5f5ef; --n-pop: #ff7a2e; --n-sur-pop: #0e1c4f; }
