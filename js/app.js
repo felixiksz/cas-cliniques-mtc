@@ -30,9 +30,9 @@ const Groupes = {
 
 /* ses groupes, parmi ceux que l'on voit : la base ne montre à chacun que les groupes dont il fait partie */
 const groupesDe = id => Store.db.groupes.filter(g => g.membres.includes(id));
-const htmlGroupesDe = id => { const l = groupesDe(id); return l.length ? `<div class="rang groupes-de">${l.map(g => `<a class="etiquette" href="#/groupes">${esc(g.nom)}</a>`).join("")}</div>` : ""; };
+const htmlGroupesDe = id => groupesDe(id).map(g => `<a class="etiquette" href="#/groupes">${esc(g.nom)}</a>`).join("");
 /* une personne dans une liste : son nom, de quoi lui écrire, au besoin ses groupes, et ce qu'elle dit d'elle */
-const ligneMembre = (m, avecGroupes) => `<div class="ligne-champ"><div class="rang entre"><strong>${esc(m.nom)}</strong>${Base.connecte && m.id !== Store.moi ? lienIco("ecrire", `Écrire à ${m.nom}`, `#/contact/${encodeURIComponent(m.id)}`) : ""}</div>${avecGroupes === true ? htmlGroupesDe(m.id) : ""}${m.presentation ? `<p>${paragraphe(m.presentation)}</p>` : ""}</div>`;
+const ligneMembre = (m, avecGroupes) => `<div class="ligne-champ"><div class="rang entre"><span class="rang groupes-de"><strong>${esc(m.nom)}</strong>${avecGroupes === true ? htmlGroupesDe(m.id) : ""}</span>${Base.connecte && m.id !== Store.moi ? lienIco("ecrire", `Écrire à ${m.nom}`, `#/contact/${encodeURIComponent(m.id)}`) : ""}</div>${m.presentation ? `<p>${paragraphe(m.presentation)}</p>` : ""}</div>`;
 /* les membres d'un groupe, repliés derrière leur nombre */
 function htmlMembresGroupe(g) {
   const l = g.membres.map(id => Store.membre(id)).filter(Boolean).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));

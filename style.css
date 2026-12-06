@@ -143,7 +143,7 @@ summary { cursor: pointer; font-weight: 600; }
 .ligne-champ details summary { font-weight: 400; font-size: .82rem; color: var(--doux); }
 .invitation { margin-top: 8px; }
 .membres-groupe { margin: 6px 0 10px; } .membres-groupe summary { font-size: .88rem; } .membres-groupe .ligne-champ p { margin: 2px 0 0; font-size: .88rem; }
-.groupes-de { gap: 4px; margin: 3px 0; }
+.groupes-de { gap: 2px 5px; margin: 0; } .groupes-de .etiquette { font-size: .68rem; padding: 0 5px; line-height: 1.5; }
 .tuto-invite p { margin: 0 0 8px; } .tuto-lien { margin-top: 18px; font-size: .88rem; text-align: center; }
 html[data-theme] ol.sommaire { padding-left: 48px; } .sommaire li { margin-bottom: 4px; } .sommaire .discret { font-size: .95rem; text-align: left; }
 /* la visite guidée : une lumière sur ce dont on parle, sans rien bloquer, et une fiche en bas (ou en haut) de l'écran */

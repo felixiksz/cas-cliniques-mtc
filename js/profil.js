@@ -65,7 +65,7 @@ const Bionique = {
 };
 
 /* le nom sous lequel chacun apparaît : le prénom seul, et jamais deux fois le même */
-const champPseudo = v => `<p class="alerte">Ton prénom uniquement : n'écris pas ton nom de famille.</p><label>Prénom<input name="pseudo" maxlength="30" autocomplete="off" value="${esc(v)}"></label><p class="refus-prenom" aria-live="polite"></p>`;
+const champPseudo = v => `<p class="alerte">Ton prénom uniquement : pour des raisons de sécurité, on ne dévoile pas les noms de famille. N'écris pas le tien.</p><label>Prénom<input name="pseudo" maxlength="30" autocomplete="off" value="${esc(v)}"></label><p class="refus-prenom" aria-live="polite"></p>`;
 const prenomPris = (nom, moi) => Store.db.membres.some(m => m.id !== moi && normaliser(m.nom).trim() === normaliser(nom).trim());
 /* le même prénom, ou le premier de « Prénom 2 », « Prénom 3 »… qui soit libre */
 function prenomLibre(nom, moi) {
@@ -80,7 +80,7 @@ const prenomNet = v => v.trim().replace(/\s+/g, " ");
 function refusFormat(nom) {
   if (!nom) return { texte: "Indique ton prénom." };
   const [premier, ...suite] = nom.split(/\s+/);
-  return suite.some(m => !/^\d+$/.test(m)) ? { texte: "Il semble y avoir un nom de famille. Garde seulement ton prénom (un prénom composé s'écrit avec un trait d'union).", propose: premier } : null;
+  return suite.some(m => !/^\d+$/.test(m)) ? { texte: "Il semble y avoir un nom de famille, que l'on ne dévoile pas pour des raisons de sécurité. Garde seulement ton prénom (un prénom composé s'écrit avec un trait d'union).", propose: premier } : null;
 }
 function refusPrenom(nom, moi) {
   const forme = refusFormat(nom);
