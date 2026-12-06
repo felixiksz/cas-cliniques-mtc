@@ -1,14 +1,31 @@
 "use strict";
 /* Les formulaires de saisie : les consulter, et les modifier quand on en a le droit. */
 const de = nom => nom === "Membre parti" ? "d'un ancien membre" : /^([aàâäeéèêëiîïoôöuùûüœæh]|y(?![aàâeéèêioôu]))/i.test(nom) ? `d'${nom}` : `de ${nom}`;
-const aQui = m => m.prive ? "Privé : visible par toi seulement" : m.groupe ? `Groupe ${(Store.db.groupes.find(g => g.id === m.groupe) || { nom: "inconnu" }).nom}`
+const nomsDuPartage = m => [...(m.avecGroupes || []).map(g => `groupe ${(Store.db.groupes.find(x => x.id === g) || { nom: "inconnu" }).nom}`), ...(m.avecMembres || []).map(id => Store.nom(id))];
+const aQui = m => m.prive ? (m.auteur !== Store.moi ? `Formulaire ${de(Store.nom(m.auteur))}, partagé avec toi` : nomsDuPartage(m).length ? `Partagé avec : ${nomsDuPartage(m).join(", ")}` : "Privé : visible par toi seulement") : m.groupe ? `Groupe ${(Store.db.groupes.find(g => g.id === m.groupe) || { nom: "inconnu" }).nom}`
   : m.auteur ? `Formulaire ${de(Store.nom(m.auteur))}, ouvert à tous` : "Ouvert à tous";
 const modification = m => m.modifiePar ? ` · modifié par ${Store.nom(m.modifiePar)} ${quand(m.date)}` : "";
 
 function pageFormulaires(page) {
-  page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Un formulaire privé n'est vu que par la personne qui l'a créé. Les autres sont ouverts à tous.")}</h2>` +
-    Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><span class="rang"><a class="bouton" href="#/formulaires/${m.id}">Voir</a>${Modeles.modifiable(m) ? lienIco("modifier", `Modifier ${m.nom}`, `#/formulaires/${m.id}/modifier`) : ""}</span></div>` +
+  page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Un formulaire privé n'est vu que par la personne qui l'a créé, et par celles avec qui elle le partage. Les autres sont ouverts à tous.")}</h2>` +
+    Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre ligne-form"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><span class="rang"><a class="bouton" href="#/formulaires/${m.id}">Voir</a>${Modeles.modifiable(m) ? lienIco("modifier", `Modifier ${m.nom}`, `#/formulaires/${m.id}/modifier`) : ""}${peutPartager(m) ? boutonIco("profil", `Choisir qui peut utiliser ${m.nom}`, `data-partager="${esc(m.id)}"`) : ""}</span></div>` +
       `<p class="meta">${esc(aQui(m))}${esc(modification(m))}</p></div>`).join("");
+  $$("[data-partager]", page).forEach(b => b.onclick = async () => { if (await tenter(() => partagerFormulaire(Modeles.get(b.dataset.partager)))) pageFormulaires(page); });
+}
+
+/* le formulaire d'une personne se partage avec tout le monde, ou seulement avec des groupes et des personnes qu'elle choisit */
+const peutPartager = m => Base.connecte && m.enLigne && m.auteur === Store.moi && !m.groupe;
+async function partagerFormulaire(m) {
+  const coche = oui => oui ? " checked" : "", groupes = Store.db.groupes.filter(g => (g.membres.includes(Store.moi) || g.createur === Store.moi) && !g.aCreer);
+  const html = `<fieldset class="portee-form"><label class="case"><input type="radio" name="portee" value="tous"${coche(!m.prive)}> Tout le monde</label>` +
+    `<label class="case"><input type="radio" name="portee" value="choix"${coche(m.prive)}> Seulement toi, et les groupes ou personnes cochés</label><div>` +
+    `<p class="aide">Groupes</p>${groupes.map(g => `<label class="case"><input type="checkbox" name="groupe" value="${esc(g.id)}"${coche((m.avecGroupes || []).includes(g.id))}> ${esc(g.nom)}</label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
+    `<p class="aide">Personnes</p>${membresActifs().filter(x => x.id !== Store.moi).map(x => `<label class="case"><input type="checkbox" name="membre" value="${esc(x.id)}"${coche((m.avecMembres || []).includes(x.id))}> ${esc(x.nom)}</label>`).join("")}</div></fieldset>`;
+  if (!await demander({ titre: `Qui peut utiliser « ${m.nom} » ?`, texte: "Les personnes cochées le voient et s'en servent pour leurs cas. Toi seule le modifies.", html, ok: "Enregistrer" })) return;
+  const d = $("#dlg"), tous = d.querySelector("[name=portee]:checked").value === "tous";
+  await Base.faire(() => Base.rpc("partager_formulaire", { f: m.id, tous,
+    qui: tous ? [] : $$("[name=membre]:checked", d).map(x => Store.membre(x.value).uid), dans: tous ? [] : $$("[name=groupe]:checked", d).map(x => x.value) }));
+  toast(tous ? "Ouvert à tous." : "Partage enregistré.");
 }
 
 /* le formulaire tel qu'il se présente à la saisie : ses cases peuvent s'essayer, rien n'est gardé */

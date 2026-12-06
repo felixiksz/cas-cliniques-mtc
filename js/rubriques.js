@@ -31,7 +31,7 @@ const Modeles = {
     this.terrain = [...d.terrain]; this.communs = d.communs || {}; this.liste = [...d.modeles];
     this.proprietaire = d.proprietaire || null; this.groupes = d.groupes || [];
     for (const f of enLigne) {
-      const o = f.origine, m = { id: f.id, nom: o.nom, quand: o.quand || "", blocs: o.blocs, auteur: f.auteur, groupe: f.groupe, prive: f.prive, enLigne: true };
+      const o = f.origine, m = { id: f.id, nom: o.nom, quand: o.quand || "", blocs: o.blocs, auteur: f.auteur, groupe: f.groupe, prive: f.prive, avecMembres: f.avecMembres || [], avecGroupes: f.avecGroupes || [], enLigne: true };
       definir(o.champs); definir((f.version || {}).champs);
       for (const k of o.terrain || []) if (!this.terrain.includes(k)) this.terrain.push(k);
       const i = this.liste.findIndex(x => x.id === f.id), libre = this.liste.findIndex(x => x.id === "libre");
@@ -45,8 +45,8 @@ const Modeles = {
   actuel(m) { return { aides: {}, ...m, blocs: this.blocsOrigine(m), ...((Store.db.formulaires || {})[m.id] || {}) }; },
   get(id) { return this.actuel(this.origine(id) || this.liste.find(m => this.accede(m))); },
   membreDe(g) { const x = Store.db.groupes.find(y => y.id === g); return !!x && (x.createur === Store.moi || x.membres.includes(Store.moi)); },
-  /* un formulaire privé n'est proposé qu'à son auteur */
-  accede(m) { return m.prive ? m.auteur === Store.moi : !m.groupe || this.membreDe(m.groupe); },
+  /* un formulaire privé n'est proposé qu'à son auteur, aux personnes et aux groupes avec qui il le partage */
+  accede(m) { return m.prive ? m.auteur === Store.moi || (m.avecMembres || []).includes(Store.moi) || (m.avecGroupes || []).some(g => this.membreDe(g)) : !m.groupe || this.membreDe(m.groupe); },
   modifiable(m) { return m.groupe && !m.prive ? this.membreDe(m.groupe) : m.auteur === Store.moi; },
   disponibles() { return this.liste.filter(m => this.accede(m)).map(m => this.actuel(m)); },
   /* les champs des formulaires que ce membre peut utiliser */

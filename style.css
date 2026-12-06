@@ -31,6 +31,8 @@ label.rang, label.bouton { flex: 0 0 auto; } label.rang select { width: auto; ma
 .rang { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rang.entre { justify-content: space-between; align-items: flex-start; } .rang.fin { justify-content: flex-end; }
 /* un titre long se replie à côté de son statut, qui reste en haut à droite */
+.rang.ligne-form { flex-wrap: nowrap; } .ligne-form > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; } .ligne-form > .rang { flex: 0 0 auto; flex-wrap: nowrap; }
+#dlg .portee-form { border: 0; padding: 0; margin: 8px 0; } #dlg .portee-form .aide { margin: 8px 0 2px; }
 .rang.titre-cas { flex-wrap: nowrap; align-items: baseline; } .titre-cas > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
 .puces { margin: 4px 0 10px; }
 .pousse { margin-left: auto; }
