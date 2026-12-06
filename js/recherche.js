@@ -3,7 +3,7 @@
 const sansFiltre = () => ({ mode: "tous", sans: "", rubrique: "", types: [], statut: [], sexe: [], ageMin: "", ageMax: "", salon: "", auteur: "", depuis: "", modele: "", echanges: "", pieces: [] });
 const Recherche = { q: "", ouvert: false, f: sansFiltre(), pour: null };
 
-const TYPES_RESULTATS = ["Cas", "Commentaires", "Formulaires", "Champs partagés", "Groupes", "Membres"];
+const TYPES_RESULTATS = ["Cas", "Commentaires", "Formulaires", "Champs", "Groupes", "Membres"];
 const MODES = { tous: "Tous les mots", un: "Au moins un des mots", exact: "L'expression exacte" };
 const DEPUIS = { 7: "Depuis une semaine", 31: "Depuis un mois", 92: "Depuis trois mois", 366: "Depuis un an" };
 const ECHANGES = { sans: "Sans aucun commentaire", miens: "Que j'ai commentés", neufs: "Avec du nouveau pour moi" };
@@ -158,7 +158,7 @@ function resultats(q) {
     const formulaires = Modeles.disponibles().map(m => [m, [["Formulaire", m.quand || m.nom], ["Nom", m.nom], ["Rubriques et champs", m.blocs.flatMap(b => [b.nom, ...b.champs.map(k => Modeles.def(k).nom)]).join(" · ")]]]);
     ajouter("Formulaires", formulaires.filter(x => tient(x[1])).map(([m, textes]) => ligne(`#/formulaires/${m.id}`, m.nom, textes)));
   }
-  if (voulu("Champs partagés")) ajouter("Champs partagés", [...champsDesFormulaires(), ...champsPartages()].map(c => [c, [["Champ", c.nom], ["Aide", c.aide], ["Choix", c.options.join(" · ")]]]).filter(x => tient(x[1])).map(([c, textes]) => ligne("#/champs", c.nom, textes)));
+  if (voulu("Champs")) ajouter("Champs", [...champsDesFormulaires(), ...champsPartages()].map(c => [c, [["Champ", c.nom], ["Aide", c.aide], ["Choix", c.options.join(" · ")]]]).filter(x => tient(x[1])).map(([c, textes]) => ligne("#/champs", c.nom, textes)));
   if (voulu("Groupes")) ajouter("Groupes", Store.db.groupes.filter(g => (g.membres.includes(moi) || g.createur === moi) && tient([["", g.nom]])).map(g => ligne("#/groupes", g.nom, [["Groupe", g.nom]])));
   if (voulu("Membres")) ajouter("Membres", membresActifs().filter(m => tient([["", m.nom]])).map(m => ligne("#/membres", m.nom, [["Membre", m.nom]])));
 

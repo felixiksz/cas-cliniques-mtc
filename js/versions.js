@@ -2,6 +2,10 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.10", date: "2026-12-06", notes: [
+    "« Champs partagés » devient « Champs » : tous les champs des formulaires qui te sont ouverts, avec un filtre « Tous », « Ouverts à tous » ou « Privés ».",
+    "Chaque champ indique les formulaires qui le contiennent, et signale s'il appartient à un formulaire privé."
+  ] },
   { n: "1.9", date: "2026-12-06", notes: [
     "Le numéro de version, en haut, se met à jour tout seul ; en le touchant, tu vois ce qui a changé à chaque version.",
     "Dans la modification d'un formulaire, les champs se déplacent en les faisant glisser par leur poignée (les flèches restent disponibles)."

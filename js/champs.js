@@ -104,15 +104,21 @@ function zoneChamps(zone, { modele = null, plan = null, valeurs = {}, ajouts = [
 
 /* ---------- bibliothèque ---------- */
 const champsPartages = () => Store.db.champs.filter(c => !c.retire && !c.signale);
-/* les champs des formulaires ouverts à tous, avec le nom des formulaires qui les contiennent */
+/* les champs des formulaires qui te sont ouverts, avec le nom des formulaires qui les contiennent ; « tous » dès qu'un formulaire ouvert à tous le contient */
 function champsDesFormulaires() {
-  const noms = new Map();
-  Modeles.liste.filter(m => !m.prive && !m.groupe).forEach(m => {
-    const f = Modeles.actuel(m);
-    new Set([...Modeles.blocsOrigine(m), ...f.blocs].flatMap(b => b.champs)).forEach(id => noms.set(id, [...(noms.get(id) || []), f.nom]));
+  const vus = new Map();
+  Modeles.liste.filter(m => Modeles.accede(m)).forEach(m => {
+    const f = Modeles.actuel(m), ouvert = !m.prive && !m.groupe;
+    new Set([...Modeles.blocsOrigine(m), ...f.blocs].flatMap(b => b.champs)).forEach(id => {
+      const x = vus.get(id) || { id, acces: "prive", formulaires: [] };
+      x.formulaires.push(ouvert ? f.nom : `${f.nom} (${m.prive ? "privé" : "groupe"})`);
+      if (ouvert) x.acces = "tous";
+      vus.set(id, x);
+    });
   });
-  return [...noms].map(([id, formulaires]) => ({ ...(Modeles.fixes.get(id) || {}), formulaires })).filter(c => c.nom);
+  return [...vus.values()].map(x => ({ ...(Modeles.fixes.get(x.id) || {}), ...x })).filter(c => c.nom);
 }
+const filtreChamps = { acces: "" };
 
 /* En ligne (supabase/008_champs_place.sql), les champs créés sont ceux de tous les membres ; sinon ils restent sur
    l'appareil, et partent à la première visite une fois la base prête. */
@@ -218,18 +224,21 @@ function editerChamp(c, nomPropose = "") {
 }
 
 function pageChamps(page) {
-  const moi = Store.moi, liste = Store.db.champs.filter(c => !c.retire || c.auteur === moi), deForm = champsDesFormulaires();
-  page.innerHTML = `<div class="rang entre"><h2>Champs partagés ${bulle("Les champs des formulaires ouverts à tous, et ceux créés par les membres. Chacun peut les ajouter à ses séances ou aux informations épinglées d'un cas.")}</h2><button class="ajout" id="creer">+ Créer un champ</button></div>` +
-    (deForm.length ? `<h3>Champs des formulaires ouverts à tous</h3>` + deForm.map(c => `<div class="carte"><div class="rang entre"><span><strong>${esc(c.nom)}</strong> ${bulle(esc(c.aide))}</span><span class="badge type">${TYPES[c.type]}</span></div>` +
-      (c.options.length ? `<p>${c.options.map(esc).join(SEPARATEUR)}</p>` : "") + `<p class="meta">dans ${c.formulaires.map(esc).join(", ")}</p></div>`).join("") + `<h3>Créés par les membres</h3>` : "") +
-    (liste.map(c => {
-      if (c.signale && c.auteur !== moi) return `<div class="carte aide">Champ signalé, en attente de correction.</div>`;
-      return `<div class="carte"><div class="rang entre"><span><strong>${esc(c.nom)}</strong> ${bulle(esc(c.aide))}</span><span class="badge type">${TYPES[c.type]}</span></div>` +
-        (c.options.length ? `<p>${c.options.map(esc).join(SEPARATEUR)}</p>` : "") +
-        (c.signale ? `<p class="alerte">Signalé : ${esc(c.signale.motif)}. Corrige-le pour le proposer à nouveau.</p>` : "") +
-        `<div class="rang"><span class="meta">par ${esc(Store.nom(c.auteur))}${c.retire ? " · retiré de la liste" : ""}</span><span class="rang pousse">` +
-        (c.auteur === moi ? boutonIco("modifier", "Modifier le champ", `data-a="modifier" data-id="${c.id}"`) + (c.retire ? `<button data-a="retirer" data-id="${c.id}">Remettre</button>` : boutonIco("retirer", "Retirer de la liste", `data-a="retirer" data-id="${c.id}"`)) : boutonIco("signaler", "Signaler le champ", `data-a="signaler" data-id="${c.id}"`)) + `</span></div></div>`;
-    }).join("") || `<p class="aide">Aucun champ créé pour l'instant.</p>`);
+  const moi = Store.moi, crees = Store.db.champs.filter(c => !c.retire || c.auteur === moi);
+  const fiche = (c, pied) => `<div class="carte"><div class="rang entre"><span><strong>${esc(c.nom)}</strong> ${bulle(esc(c.aide))}</span><span class="badge type">${TYPES[c.type]}</span></div>` +
+    (c.options.length ? `<p>${c.options.map(esc).join(SEPARATEUR)}</p>` : "") + pied + `</div>`;
+  const liste = [
+    ...champsDesFormulaires().map(c => ({ acces: c.acces, html: fiche(c, `<p class="meta">${c.acces === "prive" ? "Privé · " : ""}dans ${c.formulaires.map(esc).join(", ")}</p>`) })),
+    ...crees.map(c => ({ acces: "tous", html: c.signale && c.auteur !== moi ? `<div class="carte aide">Champ signalé, en attente de correction.</div>` : fiche(c,
+      (c.signale ? `<p class="alerte">Signalé : ${esc(c.signale.motif)}. Corrige-le pour le proposer à nouveau.</p>` : "") +
+      `<div class="rang"><span class="meta">créé par ${esc(Store.nom(c.auteur))}${c.retire ? " · retiré de la liste" : ""}</span><span class="rang pousse">` +
+      (c.auteur === moi ? boutonIco("modifier", "Modifier le champ", `data-a="modifier" data-id="${c.id}"`) + (c.retire ? `<button data-a="retirer" data-id="${c.id}">Remettre</button>` : boutonIco("retirer", "Retirer de la liste", `data-a="retirer" data-id="${c.id}"`)) : boutonIco("signaler", "Signaler le champ", `data-a="signaler" data-id="${c.id}"`)) + `</span></div>`) }))
+  ];
+  const vus = liste.filter(x => !filtreChamps.acces || x.acces === filtreChamps.acces);
+  page.innerHTML = `<div class="rang entre"><h2>Champs ${bulle("Les champs des formulaires qui te sont ouverts, et ceux créés par les membres. Chacun peut les ajouter à ses séances ou aux informations épinglées d'un cas. Un champ créé par un membre est ouvert à tous ; un champ « privé » appartient à un formulaire qui n'est partagé qu'avec certains.")}</h2><button class="ajout" id="creer">+ Créer un champ</button></div>` +
+    `<div class="rang puces" role="group" aria-label="Accès">${[["", "Tous"], ["tous", "Ouverts à tous"], ["prive", "Privés"]].map(([k, n]) => `<button type="button" data-acces="${k}" class="${filtreChamps.acces === k ? "actif" : ""}" aria-pressed="${filtreChamps.acces === k}">${n}</button>`).join("")}</div>` +
+    (vus.map(x => x.html).join("") || `<p class="aide">Aucun champ pour ce filtre.</p>`);
+  $$("[data-acces]", page).forEach(b => b.onclick = () => { filtreChamps.acces = b.dataset.acces; pageChamps(page); });
   $("#creer").onclick = async () => { if (await editerChamp(null)) pageChamps(page); };
   $$("[data-a]", page).forEach(b => b.onclick = async () => {
     const c = Store.db.champs.find(x => x.id === b.dataset.id);
