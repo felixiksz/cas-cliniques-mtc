@@ -2,6 +2,12 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.11", date: "2026-12-06", notes: [
+    "Un champ que tu crées peut rester à toi seule, ou n'être ouvert qu'aux personnes et aux groupes que tu choisis, comme un formulaire.",
+    "Dans « Champs », le filtre d'accès devient : Tous, Ouverts à tout le monde, Privés. Dessous, des pastilles de couleur, une par personne ou par groupe, montrent les champs auxquels cette personne ou ce groupe a accès.",
+    "Tu peux modifier les champs que tu as créés, y compris ceux de tes formulaires en ligne. Pour les autres, « Proposer une modification » envoie ton idée en message privé chiffré à la personne qui en est à l'origine. Même chose pour les formulaires d'une autre personne.",
+    "Les listes (champs, formulaires, membres) s'affichent au choix en détaillé, compact ou mosaïque ; les champs ont aussi un tableau. Le choix est retenu sur chaque appareil."
+  ] },
   { n: "1.10", date: "2026-12-06", notes: [
     "« Champs partagés » devient « Champs » : tous les champs des formulaires qui te sont ouverts, avec un filtre « Tous », « Ouverts à tous » ou « Privés ».",
     "Chaque champ indique les formulaires qui le contiennent, et signale s'il appartient à un formulaire privé."

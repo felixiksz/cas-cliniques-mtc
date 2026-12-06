@@ -3,29 +3,26 @@
 const de = nom => nom === "Membre parti" ? "d'un ancien membre" : /^([aàâäeéèêëiîïoôöuùûüœæh]|y(?![aàâeéèêioôu]))/i.test(nom) ? `d'${nom}` : `de ${nom}`;
 const nomsDuPartage = m => [...(m.avecGroupes || []).map(g => `groupe ${(Store.db.groupes.find(x => x.id === g) || { nom: "inconnu" }).nom}`), ...(m.avecMembres || []).map(id => Store.nom(id))];
 const aQui = m => m.prive ? (m.auteur !== Store.moi ? `Formulaire ${de(Store.nom(m.auteur))}, partagé avec toi` : nomsDuPartage(m).length ? `Partagé avec : ${nomsDuPartage(m).join(", ")}` : "Privé : visible par toi seulement") : m.groupe ? `Groupe ${(Store.db.groupes.find(g => g.id === m.groupe) || { nom: "inconnu" }).nom}`
-  : m.auteur ? `Formulaire ${de(Store.nom(m.auteur))}, ouvert à tous` : "Ouvert à tous";
+  : m.auteur ? `Formulaire ${de(Store.nom(m.auteur))}, ouvert à tout le monde` : "Ouvert à tout le monde";
 const modification = m => m.modifiePar ? ` · modifié par ${Store.nom(m.modifiePar)} ${quand(m.date)}` : "";
 
 function pageFormulaires(page) {
-  page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Un formulaire privé n'est vu que par la personne qui l'a créé, et par celles avec qui elle le partage. Les autres sont ouverts à tous.")}</h2>` +
-    Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre ligne-form"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><span class="rang"><a class="bouton" href="#/formulaires/${m.id}">Voir</a>${Modeles.modifiable(m) ? lienIco("modifier", `Modifier ${m.nom}`, `#/formulaires/${m.id}/modifier`) : ""}${peutPartager(m) ? boutonIco("profil", `Choisir qui peut utiliser ${m.nom}`, `data-partager="${esc(m.id)}"`) : ""}</span></div>` +
-      `<p class="meta">${esc(aQui(m))}${esc(modification(m))}</p></div>`).join("");
+  const mode = Vues.mode("formulaires", ["detail", "compact", "mosaique"]);
+  page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Un formulaire privé n'est vu que par la personne qui l'a créé, et par celles avec qui elle le partage. Les autres sont ouverts à tout le monde.")}</h2>` + Vues.barre("formulaires", ["detail", "compact", "mosaique"]) + `<div class="liste vue-${mode}">` +
+    Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre ligne-form"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><span class="rang"><a class="bouton" href="#/formulaires/${m.id}">Voir</a>${Modeles.modifiable(m) ? lienIco("modifier", `Modifier ${m.nom}`, `#/formulaires/${m.id}/modifier`) : ""}${peutPartager(m) ? boutonIco("profil", `Choisir qui peut utiliser ${m.nom}`, `data-partager="${esc(m.id)}"`) : ""}${!Modeles.modifiable(m) && auteurDuFormulaire(m).length ? `<button type="button" data-proposer="${esc(m.id)}">Proposer une modification</button>` : ""}</span></div>` +
+      `<p class="meta detail">${esc(aQui(m))}${esc(modification(m))}</p></div>`).join("") + `</div>`;
+  Vues.brancher(page, "formulaires", () => pageFormulaires(page));
+  $$("[data-proposer]", page).forEach(b => b.onclick = () => { const f = Modeles.get(b.dataset.proposer); proposer(auteurDuFormulaire(f), "formulaire", f.nom); });
   $$("[data-partager]", page).forEach(b => b.onclick = async () => { if (await tenter(() => partagerFormulaire(Modeles.get(b.dataset.partager)))) pageFormulaires(page); });
 }
 
 /* le formulaire d'une personne se partage avec tout le monde, ou seulement avec des groupes et des personnes qu'elle choisit */
 const peutPartager = m => Base.connecte && m.enLigne && m.auteur === Store.moi && !m.groupe;
 async function partagerFormulaire(m) {
-  const coche = oui => oui ? " checked" : "", groupes = Store.db.groupes.filter(g => (g.membres.includes(Store.moi) || g.createur === Store.moi) && !g.aCreer);
-  const html = `<fieldset class="portee-form"><label class="case"><input type="radio" name="portee" value="tous"${coche(!m.prive)}> Tout le monde</label>` +
-    `<label class="case"><input type="radio" name="portee" value="choix"${coche(m.prive)}> Seulement toi, et les groupes ou personnes cochés</label><div>` +
-    `<p class="aide">Groupes</p>${groupes.map(g => `<label class="case"><input type="checkbox" name="groupe" value="${esc(g.id)}"${coche((m.avecGroupes || []).includes(g.id))}> ${esc(g.nom)}</label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
-    `<p class="aide">Personnes</p>${membresActifs().filter(x => x.id !== Store.moi).map(x => `<label class="case"><input type="checkbox" name="membre" value="${esc(x.id)}"${coche((m.avecMembres || []).includes(x.id))}> ${esc(x.nom)}</label>`).join("")}</div></fieldset>`;
-  if (!await demander({ titre: `Qui peut utiliser « ${m.nom} » ?`, texte: "Les personnes cochées le voient et s'en servent pour leurs cas. Toi seule le modifies.", html, ok: "Enregistrer" })) return;
-  const d = $("#dlg"), tous = d.querySelector("[name=portee]:checked").value === "tous";
-  await Base.faire(() => Base.rpc("partager_formulaire", { f: m.id, tous,
-    qui: tous ? [] : $$("[name=membre]:checked", d).map(x => Store.membre(x.value).uid), dans: tous ? [] : $$("[name=groupe]:checked", d).map(x => x.value) }));
-  toast(tous ? "Ouvert à tous." : "Partage enregistré.");
+  if (!await demander({ titre: `Qui peut utiliser « ${m.nom} » ?`, texte: "Les personnes cochées le voient et s'en servent pour leurs cas. Toi seule le modifies.", html: htmlPortee(m), ok: "Enregistrer" })) return;
+  const { tous, qui, dans } = lirePortee($("#dlg"));
+  await Base.faire(() => Base.rpc("partager_formulaire", { f: m.id, tous, qui, dans }));
+  toast(tous ? "Ouvert à tout le monde." : "Partage enregistré.");
 }
 
 /* le formulaire tel qu'il se présente à la saisie : ses cases peuvent s'essayer, rien n'est gardé */
@@ -40,8 +37,9 @@ function pageUnFormulaire(page, id, modifier) {
   if (!origine || !Modeles.accede(origine)) { page.innerHTML = retour + `<p>Ce formulaire n'existe pas ou ne t'est pas ouvert.</p>`; return; }
   const m = Modeles.actuel(origine);
   if (!modifier || !Modeles.modifiable(origine)) {
-    page.innerHTML = retour + `<div class="rang entre"><h2>${esc(m.nom)} ${bulle(esc(m.quand))}</h2>${Modeles.modifiable(origine) ? `<a class="bouton" href="#/formulaires/${m.id}/modifier">Modifier</a>` : ""}</div><p class="meta">${esc(aQui(m))}${esc(modification(m))}</p>` +
+    page.innerHTML = retour + `<div class="rang entre"><h2>${esc(m.nom)} ${bulle(esc(m.quand))}</h2>${Modeles.modifiable(origine) ? `<a class="bouton" href="#/formulaires/${m.id}/modifier">Modifier</a>` : auteurDuFormulaire(origine).length ? `<button type="button" id="proposer">Proposer une modification</button>` : ""}</div><p class="meta">${esc(aQui(m))}${esc(modification(m))}</p>` +
       AVIS_APERCU + htmlApercu(m.blocs, m.aides);
+    if ($("#proposer", page)) $("#proposer", page).onclick = () => proposer(auteurDuFormulaire(origine), "formulaire", m.nom);
     return;
   }
   const etat = { nom: m.nom, quand: m.quand, blocs: Modeles.copie(m.blocs), aides: { ...m.aides } };

@@ -86,7 +86,8 @@ function pageGroupes(page, editer) {
 function pageMembres(page) {
   page.innerHTML = `<h2>Membres ${bulle("On entre sur invitation, puis un membre confirme l'accès. Chaque membre peut inviter, sans limite de nombre. Sous chaque nom : les groupes de cette personne dont tu fais aussi partie.")}</h2>` + Demandes.html() +
     `<div class="carte" id="inviter"><h3>Inviter quelqu'un ${bulle(`Un lien d'invitation permet de créer un compte. Pour inviter dans un groupe, passe par <a href="#/groupes">Groupes</a>.`)}</h3>${Invitations.html(null)}</div>` +
-    `<div class="carte">${membresActifs().map(m => ligneMembre(m, true)).join("")}</div>`;
+    Vues.barre("membres", ["detail", "compact", "mosaique"]) + `<div class="carte liste vue-${Vues.mode("membres", ["detail", "compact", "mosaique"])}">${membresActifs().map(m => ligneMembre(m, true)).join("")}</div>`;
+  Vues.brancher(page, "membres", () => pageMembres(page));
   Invitations.brancher(page, () => pageMembres(page));
   Demandes.brancher(page, () => pageMembres(page));
 }
