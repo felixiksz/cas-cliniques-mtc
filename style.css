@@ -33,6 +33,8 @@ label.rang, label.bouton { flex: 0 0 auto; } label.rang select { width: auto; ma
 /* un titre long se replie à côté de son statut, qui reste en haut à droite */
 .rang.ligne-form { flex-wrap: nowrap; } .ligne-form > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; } .ligne-form > .rang { flex: 0 0 auto; flex-wrap: nowrap; }
 #dlg .portee-form { border: 0; padding: 0; margin: 8px 0; } #dlg .portee-form .aide { margin: 8px 0 2px; }
+html button.poignee { min-width: 0; width: 28px; height: 28px; padding: 0; margin-right: 2px; border: 0; background: transparent; box-shadow: none; color: var(--doux); font-size: 1.2rem; line-height: 1; cursor: grab; touch-action: none; vertical-align: middle; }
+.ligne-champ.glisse { opacity: .4; } .depot { position: fixed; z-index: 60; height: 4px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .rang.titre-cas { flex-wrap: nowrap; align-items: baseline; } .titre-cas > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
 .puces { margin: 4px 0 10px; }
 .pousse { margin-left: auto; }
@@ -196,7 +198,7 @@ html body select.s-avis { border: 1.5px solid var(--avis); } html body select.s-
 .pastille + .pastille { margin-left: -.2em; }
 .pastille.bois { background: #2ebd67; } .pastille.feu { background: #ff4f4f; } .pastille.terre { background: #e5a820; } .pastille.metal { background: #fff; box-shadow: 0 0 0 2px #8e98a8 inset, 0 0 0 1px rgba(0, 0, 0, .15); } .pastille.eau { background: #1b3f9e; box-shadow: 0 0 0 1px rgba(255, 255, 255, .45); }
 /* en-tête : version, icônes, sous-menu */
-.version { display: inline-block; font-size: .7rem; font-weight: 400; vertical-align: middle; border: 1px solid var(--trait); border-radius: 999px; padding: 1px 9px; margin-left: 6px; }
+.version { cursor: pointer; font-family: inherit; color: inherit; background: transparent; display: inline-block; font-size: .7rem; font-weight: 400; vertical-align: middle; border: 1px solid var(--trait); border-radius: 999px; padding: 1px 9px; margin-left: 6px; }
 nav { align-items: center; }
 /* loupe, comparaison, enveloppe : une petite barre toujours à l'écran */
 .icones { position: fixed; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--trait); border-radius: 999px; background: color-mix(in srgb, var(--carte) 84%, transparent); backdrop-filter: blur(6px); }

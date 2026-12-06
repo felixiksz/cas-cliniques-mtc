@@ -196,3 +196,15 @@ function soutenir() {
   d.showModal();
 }
 $(".icones .goutte").onclick = e => { e.preventDefault(); soutenir(); };
+
+/* ---------- le numéro de version, en haut : celui de la première ligne de js/versions.js ; le toucher détaille les changements ---------- */
+const VERSION_EN_COURS = VERSIONS[0];
+$("#version").textContent = VERSION_EN_COURS.n;
+$("#version").onclick = () => {
+  const d = $("#dlg"), jour = s => new Date(s + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  d.innerHTML = `<h2>Ce qui a changé</h2><div class="defile">${VERSIONS.map(v => `<h3>Version ${esc(v.n)} <small>${jour(v.date)}</small></h3><ul>${v.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>`).join("")}</div>` +
+    `<div class="rang fin"><button type="button" class="principal" data-non>Fermer</button></div>`;
+  d.oncancel = null;
+  $("[data-non]", d).onclick = () => d.close();
+  d.showModal();
+};
