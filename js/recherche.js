@@ -158,7 +158,7 @@ function resultats(q) {
     const formulaires = Modeles.disponibles().map(m => [m, [["Formulaire", m.quand || m.nom], ["Nom", m.nom], ["Rubriques et champs", m.blocs.flatMap(b => [b.nom, ...b.champs.map(k => Modeles.def(k).nom)]).join(" · ")]]]);
     ajouter("Formulaires", formulaires.filter(x => tient(x[1])).map(([m, textes]) => ligne(`#/formulaires/${m.id}`, m.nom, textes)));
   }
-  if (voulu("Champs partagés")) ajouter("Champs partagés", champsPartages().map(c => [c, [["Champ", c.nom], ["Aide", c.aide], ["Choix", c.options.join(" · ")]]]).filter(x => tient(x[1])).map(([c, textes]) => ligne("#/champs", c.nom, textes)));
+  if (voulu("Champs partagés")) ajouter("Champs partagés", [...champsDesFormulaires(), ...champsPartages()].map(c => [c, [["Champ", c.nom], ["Aide", c.aide], ["Choix", c.options.join(" · ")]]]).filter(x => tient(x[1])).map(([c, textes]) => ligne("#/champs", c.nom, textes)));
   if (voulu("Groupes")) ajouter("Groupes", Store.db.groupes.filter(g => (g.membres.includes(moi) || g.createur === moi) && tient([["", g.nom]])).map(g => ligne("#/groupes", g.nom, [["Groupe", g.nom]])));
   if (voulu("Membres")) ajouter("Membres", membresActifs().filter(m => tient([["", m.nom]])).map(m => ligne("#/membres", m.nom, [["Membre", m.nom]])));
 

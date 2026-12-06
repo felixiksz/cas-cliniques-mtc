@@ -104,6 +104,15 @@ function zoneChamps(zone, { modele = null, plan = null, valeurs = {}, ajouts = [
 
 /* ---------- bibliothèque ---------- */
 const champsPartages = () => Store.db.champs.filter(c => !c.retire && !c.signale);
+/* les champs des formulaires ouverts à tous, avec le nom des formulaires qui les contiennent */
+function champsDesFormulaires() {
+  const noms = new Map();
+  Modeles.liste.filter(m => !m.prive && !m.groupe).forEach(m => {
+    const f = Modeles.actuel(m);
+    new Set([...Modeles.blocsOrigine(m), ...f.blocs].flatMap(b => b.champs)).forEach(id => noms.set(id, [...(noms.get(id) || []), f.nom]));
+  });
+  return [...noms].map(([id, formulaires]) => ({ ...(Modeles.fixes.get(id) || {}), formulaires })).filter(c => c.nom);
+}
 
 /* En ligne (supabase/008_champs_place.sql), les champs créés sont ceux de tous les membres ; sinon ils restent sur
    l'appareil, et partent à la première visite une fois la base prête. */
@@ -209,8 +218,10 @@ function editerChamp(c, nomPropose = "") {
 }
 
 function pageChamps(page) {
-  const moi = Store.moi, liste = Store.db.champs.filter(c => !c.retire || c.auteur === moi);
-  page.innerHTML = `<div class="rang entre"><h2>Champs partagés ${bulle("Les champs créés par les membres. Chacun peut les ajouter à ses séances ou aux informations épinglées d'un cas.")}</h2><button class="ajout" id="creer">+ Créer un champ</button></div>` +
+  const moi = Store.moi, liste = Store.db.champs.filter(c => !c.retire || c.auteur === moi), deForm = champsDesFormulaires();
+  page.innerHTML = `<div class="rang entre"><h2>Champs partagés ${bulle("Les champs des formulaires ouverts à tous, et ceux créés par les membres. Chacun peut les ajouter à ses séances ou aux informations épinglées d'un cas.")}</h2><button class="ajout" id="creer">+ Créer un champ</button></div>` +
+    (deForm.length ? `<h3>Champs des formulaires ouverts à tous</h3>` + deForm.map(c => `<div class="carte"><div class="rang entre"><span><strong>${esc(c.nom)}</strong> ${bulle(esc(c.aide))}</span><span class="badge type">${TYPES[c.type]}</span></div>` +
+      (c.options.length ? `<p>${c.options.map(esc).join(SEPARATEUR)}</p>` : "") + `<p class="meta">dans ${c.formulaires.map(esc).join(", ")}</p></div>`).join("") + `<h3>Créés par les membres</h3>` : "") +
     (liste.map(c => {
       if (c.signale && c.auteur !== moi) return `<div class="carte aide">Champ signalé, en attente de correction.</div>`;
       return `<div class="carte"><div class="rang entre"><span><strong>${esc(c.nom)}</strong> ${bulle(esc(c.aide))}</span><span class="badge type">${TYPES[c.type]}</span></div>` +
