@@ -118,5 +118,23 @@ const Coffre = {
       try { this.clairs.set(m.id, autre ? { texte: await Secret.dechiffrer(await this.partagee(autre), b) } : { perdu: true }); }
       catch (e) { this.clairs.set(m.id, { perdu: true }); }
     }
+  },
+  /* les messages que cette personne a envoyés avant le chiffrement sont rangés en clair : elle les remplace par leur version
+     chiffrée. Elle seule peut le faire, pour les siens ; un échec n'empêche rien, on réessaiera à la prochaine visite. */
+  async chiffrerAnciens(messages) {
+    const mes = messages.filter(m => m.de === Store.moi && (this.clairs.get(m.id) || {}).avant && Store.membre(m.a));
+    if (!mes.length || !this.prive) return;
+    let cles;
+    try { cles = await Base.rpc("cles_publiques"); } catch (e) { return; }
+    for (const m of mes) {
+      const c = cles.find(x => x.membre === Store.membre(m.a).uid), texte = m.texte;
+      if (!c) continue;
+      try {
+        const scelle = await this.sceller(c.publique, texte);
+        await Base.rpc("chiffrer_ancien_message", { m: m.id, message: scelle });
+        m.texte = scelle; this.clairs.set(m.id, { texte });
+      } catch (e) { return; }
+    }
+    Store.sauver();
   }
 };

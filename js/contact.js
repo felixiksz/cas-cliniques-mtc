@@ -106,6 +106,7 @@ async function pageContact(page, qui) {
     if (parti()) return;
     if (!pret) return pageActivation(page, refaire);
     await Coffre.lire(Contact.tous());
+    await Coffre.chiffrerAnciens(Contact.tous());
     if (parti()) return;
   }
   if (!actifs) {
