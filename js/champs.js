@@ -67,6 +67,20 @@ const Marques = {
     if (liste.length) m[k] = liste; else delete m[k];
     if (Object.keys(m).length) s.marques = m; else delete s.marques;
   },
+  /* combien de passages surlignés dans des champs d'une séance : { mieux, pire } */
+  compter(s, champs) {
+    const n = { mieux: 0, pire: 0 };
+    for (const k of champs) {
+      const l = (s.marques || {})[k];
+      if (l && s.champs[k]) for (const [t] of this.passages(Modeles.def(k), s.champs[k])) { const m = l.find(x => x.t === t); if (t && m && m.s in n) n[m.s]++; }
+    }
+    return n;
+  },
+  /* la barre d'une séance : sa part de vert et d'orangé ; grise sans surlignage */
+  barre({ mieux, pire }) {
+    const pl = (n, nom) => `${n} ${nom}${n > 1 ? "s" : ""}`, dit = mieux + pire ? `Surligné : ${pl(mieux, "amélioration")}, ${pl(pire, "aggravation")}` : "Rien de surligné";
+    return `<span class="bilan-barre" role="img" aria-label="${dit}" title="${dit}"><span class="reglette">${mieux ? `<i class="mieux" style="flex:${mieux}"></i>` : ""}${pire ? `<i class="pire" style="flex:${pire}"></i>` : ""}</span>${mieux + pire ? `<span>${mieux}&nbsp;↗ ${pire}&nbsp;↘</span>` : ""}</span>`;
+  },
   legende: () => `<span class="rang legende-marques">${Object.entries(Marques.SENS).map(([k, [nom, signe]]) => `<span class="marque ${k}">${signe} ${nom}</span>`).join("")}</span>`,
   /* la saisie : chaque passage, et deux boutons qu'on allume ou qu'on éteint */
   saisie(d, v, marques) {

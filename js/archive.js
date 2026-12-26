@@ -27,7 +27,7 @@ const Archive = {
     let seances = "";
     for (const [i, s] of t.seances.entries()) {
       const blocs = blocsSeance(s).map(b => { const l = b.champs.filter(k => s.champs[k]).map(k => { cibles.set(`${s.id}.${k}`, `Séance ${i + 1} : ${Modeles.def(k).nom}`); return [k, s.champs[k]]; }); return l.length ? `<h3>${esc(b.nom)}</h3>${champs(l, s.marques)}` : ""; }).join("");
-      seances += `<h2>Séance ${i + 1}${s.delai ? `, ${esc(s.delai)}` : ""}</h2>${blocs}${await pieces(s.medias)}`;
+      seances += `<h2>Séance ${i + 1}${s.delai ? `, ${esc(s.delai)}` : ""}</h2>${i && Bilan.nom(s) ? `<p><strong>Dans l'ensemble : ${Bilan.nom(s).toLowerCase()}</strong> par rapport à la séance précédente.</p>` : ""}${blocs}${await pieces(s.medias)}`;
     }
     let commentaires = "";
     for (const m of t.commentaires.filter(m => !m.signale || m.auteur === Store.moi))

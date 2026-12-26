@@ -123,11 +123,29 @@ function htmlTerrainDetache(c, t, boutonCommenter) {
   }).join("")}</dl></div>` : "";
 }
 
+/* l'avis global de l'auteur sur une séance, comparée à la précédente : s.bilan, de 2 (beaucoup mieux) à -2 */
+const Bilan = {
+  NIVEAUX: [[2, "Beaucoup mieux"], [1, "Un peu mieux"], [0, "Stable"], [-1, "Un peu moins bien"], [-2, "Beaucoup moins bien"]],
+  nom(s) { return (this.NIVEAUX.find(([n]) => n === s.bilan) || [])[1] || ""; },
+  classe(s) { return this.nom(s) ? ` bilan-${s.bilan < 0 ? "m" : "p"}${Math.abs(s.bilan)}` : ""; },
+  /* rend le niveau choisi, null pour aucun avis, undefined si on annule */
+  async demander(s, n) {
+    const rang = (v, nom, classe) => `<label class="case niveau${classe}"><input type="radio" name="niveau" value="${v}"${String(v) === (this.nom(s) ? String(s.bilan) : "") ? " checked" : ""}> ${nom}</label>`;
+    if (!await demander({ titre: `Séance ${n} : comment va la personne ?`, texte: "Dans l'ensemble, par rapport à la séance précédente. Toutes les personnes qui ouvrent le cas voient cet avis.", ok: "Enregistrer",
+      html: `<div class="niveaux">${this.NIVEAUX.map(([v, nom]) => rang(v, nom, this.classe({ bilan: v }))).join("")}${rang("", "Pas d'avis", "")}</div>` })) return undefined;
+    const v = $("#dlg [name=niveau]:checked").value;
+    return v === "" ? null : +v;
+  }
+};
+
 /* l'évolution : un long tableau, une colonne par séance, de la plus ancienne à gauche à la plus récente à droite. Il glisse
    de côté ; les numéros des séances suivent en haut, et le nom de chaque champ reste à gauche. */
 function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur, caches, replis }) {
   const num = v => `<span class="num">S${v.n}</span>`;
-  const tete = vues.map(v => `<div class="evo-seance"><div class="rang entre"><strong>Séance ${v.n}${v.s.delai && !v.cachee ? ` <small>${esc(v.s.delai)}</small>` : ""}</strong>${v.cachee ? "" : boutonSeance(v.s)}</div>` +
+  /* en haut de chaque séance : sa couleur dit l'avis global, sa barre compte ce qui est surligné */
+  const comptes = vues.map(v => Marques.compter(v.s, v.blocs.flatMap(b => b.champs))), barres = comptes.some(n => n.mieux + n.pire);
+  const avis = v => v.cachee || v.n < 2 ? "" : auteur ? `<button type="button" class="bilan" data-bilan="${esc(v.s.id)}" aria-label="Avis global, séance ${v.n} : ${esc(Bilan.nom(v.s) || "à donner")}">${Bilan.nom(v.s) || "+ Avis global"}</button>` : Bilan.nom(v.s) ? `<span class="bilan">${Bilan.nom(v.s)}</span>` : "";
+  const tete = vues.map((v, i) => `<div class="evo-seance${v.cachee ? "" : Bilan.classe(v.s)}"><div class="rang entre"><strong>Séance ${v.n}${v.s.delai && !v.cachee ? ` <small>${esc(v.s.delai)}</small>` : ""}</strong>${v.cachee ? "" : boutonSeance(v.s)}</div>${avis(v)}${barres && !v.cachee ? Marques.barre(comptes[i]) : ""}` +
     (v.cachee ? `<small>Signalée, en attente de correction</small>` : "") +
     (v.s.signale && !v.cachee ? `<span class="alerte">Signalée : ${esc(v.s.signale.motif)}. Modifie-la pour qu'elle redevienne visible.</span>` : "") + `</div>`).join("");
   const rangee = (nom, cellules) => `<div class="evo-champ${cellules ? "" : " replie"}">${nom ? `<div class="evo-nom">${nom}</div>` : `<div class="evo-nom sans"></div>`}${cellules}</div>`;

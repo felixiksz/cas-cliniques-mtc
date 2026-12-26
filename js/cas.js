@@ -152,7 +152,7 @@ function pageDetail(page, id) {
   const uneParUne = () => vues.map(v => {
     if (v.cachee) return `<div class="carte aide">Séance ${v.n} signalée, en attente de correction.</div>`;
     const s = v.s, blocs = v.blocs.map(b => `<h4 class="rubrique">${esc(b.nom)}</h4><dl class="fiche">${b.champs.map(k => { const d = Modeles.def(k); return `<div><dt><span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="actions">${boutonCommenter(`${s.id}.${k}`)}${Epingles.bouton(c, t, k, d.nom)}</span></dt><dd>${Champ.afficher(d, s.champs[k], (s.marques || {})[k])}</dd></div>`; }).join("")}</dl>`).join("");
-    return `<section class="carte"><div class="rang entre"><h3>Séance ${v.n}${s.delai ? ` <small>${esc(s.delai)}</small>` : ""}</h3>${boutonSeance(s)}</div>` +
+    return `<section class="carte"><div class="rang entre"><h3>Séance ${v.n}${s.delai ? ` <small>${esc(s.delai)}</small>` : ""}</h3>${boutonSeance(s)}</div>${v.n > 1 && Bilan.nom(s) ? `<p><span class="bilan${Bilan.classe(s)}">${Bilan.nom(s)}</span> <small>par rapport à la séance précédente</small></p>` : ""}` +
       `<p class="meta">Formulaire : ${esc(Modeles.nomDe(s))}</p>` +
       (s.signale ? `<p class="alerte">Séance signalée : ${esc(s.signale.motif)}. Modifie-la pour qu'elle redevienne visible.</p>` : "") + blocs + htmlPieces(s.medias) + `</section>`;
   }).join("");
@@ -230,14 +230,14 @@ function pageDetail(page, id) {
   const changer = async (bouton, attribut, seance, faire) => {
     const s = seance();
     if (!s) return "Cette séance n'existe plus : recharge la page.";
-    const avant = JSON.stringify([s.champs, s.ajouts, s.signale, s.marques]), cle = bouton.getAttribute(attribut), refus = faire(s);
+    const avant = JSON.stringify([s.champs, s.ajouts, s.signale, s.marques, s.bilan]), cle = bouton.getAttribute(attribut), refus = faire(s);
     if (refus) return refus;
     activite(c);
     let garde = false;
     try { garde = await sauverCas(c); } catch (e) { console.error(e); }
     if (!garde) {
       const x = seance();
-      if (x) { const [champs, ajouts, signale, marques] = JSON.parse(avant); Object.assign(x, { champs, ajouts: ajouts || [] }); if (signale) x.signale = signale; if (marques) x.marques = marques; else delete x.marques; }
+      if (x) { const [champs, ajouts, signale, marques, bilan] = JSON.parse(avant); Object.assign(x, { champs, ajouts: ajouts || [] }); if (signale) x.signale = signale; if (marques) x.marques = marques; else delete x.marques; if (bilan === null) delete x.bilan; else x.bilan = bilan; }
       return "Non enregistré : réessaie.";
     }
     if (!page.contains(bouton) && !$(".evo-corps", page)) return "";
@@ -247,7 +247,7 @@ function pageDetail(page, id) {
     choix.innerHTML = cibles.map(([q, n]) => `<option value="${esc(q)}">${esc(n)}</option>`).join(""); choix.value = choisi; if (choix.selectedIndex < 0) choix.selectedIndex = 0;
     surPlace(() => { rendreSeances(); rendreEpingles(); });
     const b = $$(`[${attribut}]`, page).find(z => z.getAttribute(attribut) === cle);
-    if (b) { b.closest(".evo-val").classList.add("vise"); b.focus({ preventScroll: true }); }
+    if (b) { b.closest(".evo-val, .evo-seance").classList.add("vise"); b.focus({ preventScroll: true }); }
     toast("Enregistré.");
     return "";
   };
@@ -258,6 +258,13 @@ function pageDetail(page, id) {
       ecrireCase(t, s, k, v);
       delete s.signale; delete c.signale;
     }));
+  };
+  const juger = async bouton => {
+    if (!Case.libre()) return;
+    const id = bouton.dataset.bilan, seance = () => t.seances.find(x => x.id === id), s = seance(), niveau = await Bilan.demander(s, t.seances.indexOf(s) + 1);
+    if (niveau === undefined || niveau === (s.bilan ?? null)) return;
+    const refus = await changer(bouton, "data-bilan", seance, x => { if (niveau === null) delete x.bilan; else x.bilan = niveau; });
+    if (refus) toast(refus);
   };
   const surligner = bouton => {
     const { k, seance } = viser(bouton.dataset.surligner), s = seance();
@@ -270,6 +277,7 @@ function pageDetail(page, id) {
     const feutre = e.target.closest("[data-surligner]");
     if (crayon) editer(crayon);
     else if (feutre) surligner(feutre);
+    else if (e.target.closest("[data-bilan]")) await juger(e.target.closest("[data-bilan]"));
     else if (e.target.closest("[data-replier]")) replier(e.target.closest("[data-replier]").dataset.replier);
     else if (e.target.closest("[data-tout-replier]")) {
       if (!Case.libre()) return;

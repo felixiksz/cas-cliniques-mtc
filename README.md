@@ -67,7 +67,8 @@ deux séances, la vue « Évolution » donne chaque champ séance par séance, t
 colonne par séance, de la plus ancienne à gauche à la plus récente à droite, qui glisse de côté ;
 son auteur corrige une case sur place (`Case`, dans `js/suivi.js`), et chacun masque de sa vue les
 champs qu'il veut (`Caches`) ou replie (`Replis`), choix gardés sur l'appareil. L'auteur surligne les améliorations et les aggravations (`Marques`, dans
-`js/champs.js`), pour tous ceux qui lisent le cas. Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
+`js/champs.js`), pour tous ceux qui lisent le cas ; l'en-tête de chaque séance les compte, et prend la couleur
+de l'avis global (`Bilan`, `s.bilan` de 2 à -2, par rapport à la séance précédente). Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
 
 L'auteur peut dupliquer une séance : la nouvelle s'ouvre remplie comme elle, à corriger ; photos et vocaux restent à leur date.
 
