@@ -2,6 +2,9 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.13", date: "2026-12-26", notes: [
+    "Import d'Itiaki : la douleur, les sensations, la transpiration, « Autre » (observations) et « Ce patient m'apprend » vont dans les champs correspondants de « Suivi simple » ; les allergies et le motif de chaque séance se rangent dans la bonne rubrique."
+  ] },
   { n: "1.12", date: "2026-12-26", notes: [
     "Le site s'installe comme une appli, avec son icône sur l'écran d'accueil : « Installer l'appli », en bas de la page des cas. Elle s'ouvre aussi sans réseau.",
     "Importer des séances exportées d'Itiaki en PDF, une ou plusieurs à la fois, dans un nouveau cas ou à la suite d'un cas. Les PDF sont lus sur ton appareil, sans être envoyés ni gardés ; le nom de la personne, celui du praticien et les dates ne sont pas repris.",

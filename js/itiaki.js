@@ -131,6 +131,9 @@ const Itiaki = {
     "digestion": "digestion", "soif et bouche": "soif", "selles": "selles", "urines": "urines", "etat emotionnel": "emotions", "sommeil": "sommeil", "vertige acouphenes": "vertiges", "menstruation": "menstruations",
     "diag": "diagnostic", "diagnostic": "diagnostic", "principe de traitement": "principe", "choix de canaux logique": "canaux", "selection de points zones": "points", "prescription": "prescription",
     "conseils dieto": "dietetique", "conseils mode de vie": "conseils", "notes pour une prochaine seance": "prochaine" },
+  /* le même champ, ou la même rubrique, sous un autre intitulé */
+  AUTREMENT: { "ce patient m apprend": "ce que ce cas m apprend" },
+  RUBRIQUES: { "motif": "histoire", "allergies respiration et immunite": "respiration et immunite" },
   MOTIF: "motif de consultation principal",
   INUTILES: new Set(["reprise de rdv"]),
   /* ce que l'avis demandé au lecteur ne doit pas laisser voir avant l'heure */
@@ -138,17 +141,18 @@ const Itiaki = {
   /* où va un champ : { id, ajout } ; ce que le site n'a pas garde son intitulé d'Itiaki */
   place(champ, plan) {
     const nom = this.epure(champ.nom), rubrique = this.epure(champ.rubrique), dansPlan = plan.flatMap(b => b.champs), connu = id => Modeles.fixes.has(id);
-    const memeNom = ids => ids.find(id => this.epure(Modeles.def(id).nom) === nom), seul = nom === rubrique, vague = seul || nom === "autre" || nom === "observations";
-    let id = vague ? null : memeNom([...dansPlan, ...Modeles.terrain]) || (connu(this.VERS[nom]) ? this.VERS[nom] : null) || memeNom([...Modeles.champsDisponibles(), ...champsPartages()].map(c => c.id));
+    const memeNom = ids => ids.find(id => [nom, this.AUTREMENT[nom]].includes(this.epure(Modeles.def(id).nom))), sienne = plan.filter(b => this.epure(b.nom) === rubrique).flatMap(b => b.champs), seul = nom === rubrique && nom === "observations", vague = seul || nom === "autre" || nom === "observations";
+    /* « Autre » ne veut rien dire hors de sa rubrique */
+    let id = seul ? null : vague ? memeNom(sienne) : memeNom([...dansPlan, ...Modeles.terrain]) || (connu(this.VERS[nom]) ? this.VERS[nom] : null) || memeNom([...Modeles.champsDisponibles(), ...champsPartages()].map(c => c.id));
     if (!id) {
       /* une rubrique « Observations » sans champ : ce que le praticien note après la séance */
-      const titre = seul ? (nom === "observations" ? "Observations après la séance" : champ.nom) : vague ? `${champ.nom} (${champ.rubrique})` : champ.nom.replace(/\s*[?:]+$/, "");
+      const titre = seul ? "Observations après la séance" : vague ? `${champ.nom} (${champ.rubrique})` : champ.nom.replace(/\s*[?:]+$/, "");
       id = "it-" + this.epure(vague && !seul ? `${rubrique} ${nom}` : nom).replace(/ /g, "-").slice(0, 60);
       (Store.db.champsImportes = Store.db.champsImportes || {})[id] = { id, nom: titre, type: "long", aide: "", options: [] };
     }
     if (Modeles.terrain.includes(id)) return { id, terrain: true };
     if (dansPlan.includes(id)) return { id };
-    const masque = this.MASQUE.test(rubrique) || (seul && nom === "observations"), bloc = plan.find(b => { const n = this.epure(b.nom); return n === rubrique && !!b.masquable === masque; });
+    const masque = this.MASQUE.test(rubrique) || seul, bloc = plan.find(b => { const n = this.epure(b.nom); return (n === rubrique || n === this.RUBRIQUES[rubrique]) && !!b.masquable === masque; });
     return { id, ajout: { c: id, bloc: bloc ? bloc.id : "autres", masque } };
   },
 
