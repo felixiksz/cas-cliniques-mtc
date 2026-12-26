@@ -31,8 +31,10 @@ const Modeles = {
     this.terrain = [...d.terrain]; this.communs = d.communs || {}; this.liste = [...d.modeles];
     this.proprietaire = d.proprietaire || null; this.groupes = d.groupes || [];
     for (const f of enLigne) {
-      const o = f.origine, m = { id: f.id, nom: o.nom, quand: o.quand || "", blocs: o.blocs, auteur: f.auteur, groupe: f.groupe, prive: f.prive, avecMembres: f.avecMembres || [], avecGroupes: f.avecGroupes || [], enLigne: true };
-      definir(o.champs); definir((f.version || {}).champs);
+      const o = f.origine, m = { id: f.id, nom: o.nom, quand: o.quand || "", blocs: o.blocs, auteur: f.auteur, groupe: f.groupe, prive: f.prive, avecMembres: f.avecMembres || [], avecGroupes: f.avecGroupes || [], enLigne: true, source: o.source };
+      /* un formulaire créé d'après un PDF apporte ses champs, sans changer ceux que le site a déjà */
+      const siens = { ...o.champs, ...(f.version || {}).champs };
+      if (f.id.startsWith("i-")) definir(Object.fromEntries(Object.entries(siens).filter(([k]) => !this.fixes.has(k)))); else definir(siens);
       for (const k of o.terrain || []) if (!this.terrain.includes(k)) this.terrain.push(k);
       const i = this.liste.findIndex(x => x.id === f.id), libre = this.liste.findIndex(x => x.id === "libre");
       if (i >= 0) this.liste[i] = m; else this.liste.splice(libre < 0 ? this.liste.length : libre, 0, m);
@@ -81,7 +83,9 @@ const Modeles = {
 };
 
 const AGES = ["0-9 ans", "10-17 ans", "18-24 ans", "25-29 ans", "30-34 ans", "35-39 ans", "40-44 ans", "45-49 ans", "50-54 ans", "55-59 ans", "60-64 ans", "65-69 ans", "70-79 ans", "80 ans et plus"];
-const SEXES = ["Femme", "Homme", "Autre", "Non précisé"];
+const SEXES = ["Femme", "Homme", "Femme trans", "Homme trans", "Autre", "Non précisé"];
+/* un cas en deux mots : le genre et l'âge ; un genre non précisé ne s'écrit pas */
+const quiEst = c => [c.sexe === "Non précisé" ? "" : c.sexe, c.age].filter(Boolean).join(", ");
 /* la taille et le poids, à la louche : des tranches, qui renseignent sans désigner personne */
 const TAILLES = ["moins de 1,40 m", "1,40-1,49 m", "1,50-1,59 m", "1,60-1,69 m", "1,70-1,79 m", "1,80-1,89 m", "1,90 m et plus"];
 const POIDS = ["moins de 30 kg", "30-44 kg", "45-54 kg", "55-64 kg", "65-74 kg", "75-84 kg", "85-94 kg", "95-109 kg", "110 kg et plus"];

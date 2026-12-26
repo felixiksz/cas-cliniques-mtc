@@ -2,6 +2,11 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.14", date: "2026-12-26", notes: [
+    "Import d'Itiaki : le site choisit le formulaire qui ressemble le plus au PDF. S'il lui manque des champs, il propose de créer un formulaire d'après le PDF, avec ses rubriques et ses champs, à relire avant de l'enregistrer.",
+    "Genre : « Femme trans » et « Homme trans » s'ajoutent aux choix. Quand le genre n'est pas précisé, un cas affiche seulement la tranche d'âge.",
+    "Un formulaire créé ainsi est privé au départ ; tu choisis qui peut l'utiliser. Tu peux le modifier, le compléter à un prochain import ou le supprimer."
+  ] },
   { n: "1.13", date: "2026-12-26", notes: [
     "Import d'Itiaki : la douleur, les sensations, la transpiration, « Autre » (observations) et « Ce patient m'apprend » vont dans les champs correspondants de « Suivi simple » ; les allergies et le motif de chaque séance se rangent dans la bonne rubrique."
   ] },

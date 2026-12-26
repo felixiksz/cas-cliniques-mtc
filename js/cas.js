@@ -40,7 +40,7 @@ const badge = c => `<span class="badge ${c.statut}">${STATUTS[c.statut]}</span>`
 
 /* ce qu'on peut lire d'un cas, sous la forme [rubrique, texte] : la recherche ne voit rien de plus que la page */
 function textesDe(c) {
-  const t = contenuDe(c), l = [["Titre", c.titre], ["Fiche", [`${c.sexe}, ${c.age}`, morpho(t), Store.nom(c.auteur)].filter(Boolean).join(", ")]];
+  const t = contenuDe(c), l = [["Titre", c.titre], ["Fiche", [`${quiEst(c)}`, morpho(t), Store.nom(c.auteur)].filter(Boolean).join(", ")]];
   if (!t) return l;
   const ouvert = revele(c, t);
   const ajouter = (nom, texte) => { if (texte) l.push([nom, texte]); };
@@ -93,7 +93,7 @@ function pageCas(page) {
       const passage = mots.length ? textesDe(c).find(x => x[0] !== "Titre" && motsUtiles(mots).some(m => normaliser(x[1]).includes(m))) : null;
       if (mots.length) trouves.set(`#/cas/${c.id}`, passage ? passage[1] : c.titre);
       return `<a class="carte cas s-${c.statut}" href="#/cas/${c.id}"><div class="rang entre titre-cas"><strong>${mots.length ? extrait(c.titre, mots) : esc(c.titre)}</strong>${badge(c)}</div>` +
-        `<p class="meta">${esc(c.sexe)}, ${esc(c.age)} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
+        `<p class="meta">${esc(quiEst(c))} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
         (passage ? `<p><span class="meta">${esc(passage[0].replace(/\s*:$/, ""))} : </span>${extrait(passage[1], mots)}</p>` : t ? `<p>${esc(t.motif)}</p>` : "") +
         `<div class="rang">${c.protege ? `<span class="etiquette">Protégé par mot de passe</span>` : ""}${Partage.actif && !c.enligne ? `<span class="etiquette">${estEssai(c) ? "Cas d'essai" : "Sur cet appareil"}</span>` : ""}` +
         `<span class="meta pousse">${c.nb} commentaire${c.nb > 1 ? "s" : ""}${neuf ? ` · <strong class="neuf">du nouveau</strong>` : ""}${c.signale ? " · signalé" : ""}</span></div></a>`;
@@ -116,7 +116,7 @@ function pageDetail(page, id) {
     return;
   }
   const auteur = c.auteur === moi, t = contenuDe(c);
-  const tete = `<p><a href="#/cas">‹ Cas</a></p><div class="rang entre titre-cas"><h2>${esc(c.titre)}</h2>${badge(c)}</div><p class="meta">${esc(c.sexe)}, ${esc(c.age)}${morpho(t) ? ` · ${esc(morpho(t))}` : ""} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
+  const tete = `<p><a href="#/cas">‹ Cas</a></p><div class="rang entre titre-cas"><h2>${esc(c.titre)}</h2>${badge(c)}</div><p class="meta">${esc(quiEst(c))}${morpho(t) ? ` · ${esc(morpho(t))}` : ""} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
     (c.signale ? `<p class="alerte">Signalé : ${esc(c.signale.motif)}. Personne d'autre ne le voit tant que tu ne l'as pas corrigé, avec « Modifier le cas » ou « Modifier la séance ».</p>` : "");
   if (!t) {
     page.innerHTML = tete + `<form class="carte" id="deverrouiller"><p>Ce cas est protégé. Demande le mot de passe à ${esc(Store.nom(c.auteur))}.</p><div class="rang"><input type="password" name="m" aria-label="Mot de passe"><button class="principal">Ouvrir</button></div><p class="erreur"></p></form>`;
@@ -163,7 +163,7 @@ function pageDetail(page, id) {
 
   page.innerHTML = tete +
     (Partage.actif && !c.enligne && auteur && !estEssai(c) ? `<div class="carte question"><p>Ce cas n'existe que sur cet appareil : les autres ne le voient pas.</p><button type="button" class="principal" id="mettre-en-ligne">Mettre en ligne</button></div>` : "") +
-    `<div class="dossier"><aside>${t.question ? `<div class="aide-demandee"><div class="aide-texte"><h3>J'ai besoin de votre aide pour&nbsp;:</h3><p>${paragraphe(t.question)}</p></div></div>` : ""}<details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(c.sexe)}, ${esc(c.age)} <small>informations épinglées</small>${morpho(t) ? `<small class="morpho">${esc(morpho(t))}</small>` : ""}</summary><div id="panneau"></div></details></aside><div class="suite">` +
+    `<div class="dossier"><aside>${t.question ? `<div class="aide-demandee"><div class="aide-texte"><h3>J'ai besoin de votre aide pour&nbsp;:</h3><p>${paragraphe(t.question)}</p></div></div>` : ""}<details class="carte epingle"${epingleOuvert ? " open" : ""}><summary>${esc(quiEst(c))} <small>informations épinglées</small>${morpho(t) ? `<small class="morpho">${esc(morpho(t))}</small>` : ""}</summary><div id="panneau"></div></details></aside><div class="suite">` +
     `<div class="rang actions-cas">${auteur ? `<label class="rang">Statut <select id="statut" class="s-${c.statut}">${Object.entries(STATUTS).map(([k, n]) => `<option value="${k}"${c.statut === k ? " selected" : ""}>${n}</option>`).join("")}</select></label>` : ""}<span class="rang pousse">${boutonIco("lien", "Copier le lien", `id="lien"`)}${boutonIco("comparer", "Comparer", `id="comparer"`)}${auteur ? lienIco("modifier", "Modifier le cas", `#/cas/${c.id}/modifier`) + boutonIco("archiver", "Archiver le cas dans un fichier", `id="archiver"`) + boutonIco("supprimer", "Supprimer le cas", `id="supprimer"`, "danger") : estEssai(c) ? boutonIco("supprimer", "Supprimer ce cas d'essai", `id="supprimer"`, "danger") : boutonIco("signaler", "Signaler ce cas", `id="signaler"`)}${bulle(`${ico("lien")} copier le lien · ${ico("comparer")} comparer${auteur ? ` · ${ico("modifier")} modifier · ${ico("archiver")} archiver dans un fichier · ${ico("supprimer")} supprimer<br>Sur une séance : ${ico("dupliquer")} la dupliquer pour en faire une nouvelle · ${ico("modifier")} la modifier` : estEssai(c) ? ` · ${ico("supprimer")} supprimer ce cas d'essai` : ` · ${ico("signaler")} signaler`}`)}</span></div>` + Place.htmlCas(c) + Archive.note(t) +
     (t.synthese ? `<div class="carte retenir"><h3>Ce qu'on retient</h3><p>${paragraphe(t.synthese)}</p></div>` : "") +
     `<div class="carte"><h3>Motif de consultation</h3><p>${paragraphe(t.motif)}</p></div><div id="detache"></div>` +

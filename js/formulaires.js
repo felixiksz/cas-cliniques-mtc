@@ -9,10 +9,15 @@ const modification = m => m.modifiePar ? ` · modifié par ${Store.nom(m.modifie
 function pageFormulaires(page) {
   const mode = Vues.mode("formulaires", ["detail", "compact", "mosaique"]);
   page.innerHTML = `<h2>Formulaires de saisie ${bulle("Un formulaire lié à un groupe est réservé à ses membres, qui peuvent tous le modifier. Un formulaire privé n'est vu que par la personne qui l'a créé, et par celles avec qui elle le partage. Les autres sont ouverts à tout le monde.")}</h2>` + Vues.barre("formulaires", ["detail", "compact", "mosaique"]) + `<div class="liste vue-${mode}">` +
-    Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre ligne-form"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><span class="rang"><a class="bouton" href="#/formulaires/${m.id}">Voir</a>${Modeles.modifiable(m) ? lienIco("modifier", `Modifier ${m.nom}`, `#/formulaires/${m.id}/modifier`) : ""}${peutPartager(m) ? boutonIco("profil", `Choisir qui peut utiliser ${m.nom}`, `data-partager="${esc(m.id)}"`) : ""}${!Modeles.modifiable(m) && auteurDuFormulaire(m).length ? `<button type="button" data-proposer="${esc(m.id)}">Proposer une modification</button>` : ""}</span></div>` +
+    Modeles.disponibles().map(m => `<div class="carte"><div class="rang entre ligne-form"><span><strong>${esc(m.nom)}</strong> ${bulle(esc(m.quand))}</span><span class="rang"><a class="bouton" href="#/formulaires/${m.id}">Voir</a>${Modeles.modifiable(m) ? lienIco("modifier", `Modifier ${m.nom}`, `#/formulaires/${m.id}/modifier`) : ""}${peutPartager(m) ? boutonIco("profil", `Choisir qui peut utiliser ${m.nom}`, `data-partager="${esc(m.id)}"`) : ""}${m.id.startsWith("i-") && m.enLigne && m.auteur === Store.moi ? boutonIco("supprimer", `Supprimer ${m.nom}`, `data-supprimer-form="${esc(m.id)}"`, "danger") : ""}${!Modeles.modifiable(m) && auteurDuFormulaire(m).length ? `<button type="button" data-proposer="${esc(m.id)}">Proposer une modification</button>` : ""}</span></div>` +
       `<p class="meta detail">${esc(aQui(m))}${esc(modification(m))}</p></div>`).join("") + `</div>`;
   Vues.brancher(page, "formulaires", () => pageFormulaires(page));
   $$("[data-proposer]", page).forEach(b => b.onclick = () => { const f = Modeles.get(b.dataset.proposer); proposer(auteurDuFormulaire(f), "formulaire", f.nom); });
+  $$("[data-supprimer-form]", page).forEach(b => b.onclick = async () => {
+    const m = Modeles.get(b.dataset.supprimerForm);
+    if (!await demander({ titre: `Supprimer « ${m.nom} » ?`, texte: "Il ne sera plus proposé à personne. Les séances déjà saisies gardent leurs rubriques et leurs réponses.", ok: "Supprimer" })) return;
+    if (await tenter(() => Base.faire(() => Base.rpc("supprimer_formulaire", { f: m.id })))) pageFormulaires(page);
+  });
   $$("[data-partager]", page).forEach(b => b.onclick = async () => { if (await tenter(() => partagerFormulaire(Modeles.get(b.dataset.partager)))) pageFormulaires(page); });
 }
 

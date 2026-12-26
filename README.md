@@ -54,6 +54,10 @@ Noms de la personne et du praticien, et dates, ne sont pas repris ; seuls resten
 qu'aucun champ du site ne recouvre garde son intitulé (identifiant `it-…`) et voyage avec le cas. Les correspondances
 sont dans `Itiaki.VERS`. Sur Android, l'appli installée reçoit aussi les PDF par « Partager ».
 
+Le PDF est comparé aux formulaires du site ; s'il manque des champs au plus proche, `Itiaki.dessiner` en propose un nouveau
+d'après le PDF (`supabase/013_creer_formulaires.sql`). Ces formulaires ont un identifiant en `i-…` : leur auteur peut les
+supprimer, et ils ne redéfinissent jamais un champ que le site a déjà.
+
 Ne jamais mettre de PDF d'Itiaki dans ce dépôt : il est public.
 
 ## La page d'un cas
