@@ -123,6 +123,12 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
 .evo-val > .texte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .evo-val.vide { color: var(--doux); }
 .evo-val > .num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* le surligneur : les mêmes couleurs dans toutes les palettes, et un signe pour qui les distingue mal */
+.marque { padding: 1px 5px; border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.marque.mieux, .choix-marque.mieux[aria-pressed=true] { background: #b5f0c0; color: #08361a; } .marque.pire, .choix-marque.pire[aria-pressed=true] { background: #ffc4b0; color: #561203; }
+.marque-sens { font-weight: 700; } .legende-marques { gap: 6px; font-size: .8rem; }
+.passages { max-height: 46vh; overflow-y: auto; margin: 6px 0; } .passage { padding: 8px 0; border-top: 1px solid var(--trait); } .passage p { margin: 0 0 6px; }
+.passage .rang { gap: 6px; } button.choix-marque { padding: 4px 9px; font-size: .8rem; box-shadow: none; } button.choix-marque[aria-pressed=true] { font-weight: 700; }
 .evo-choix { margin: 4px 0 8px; } .evo-choix button { display: inline-flex; align-items: center; gap: 6px; }
 .evo-outils-champ { display: flex; flex: 0 0 auto; } .evo-outils-champ [data-cacher], .evo-bloc h3 [data-cacher] { opacity: .55; } .evo-bloc [data-cacher]:is(:hover, :focus-visible) { opacity: 1; }
 .evo-bloc h3 .ico { width: 28px; height: 28px; vertical-align: middle; }

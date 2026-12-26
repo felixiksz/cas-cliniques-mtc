@@ -151,7 +151,7 @@ function pageDetail(page, id) {
   const boutonSeance = s => auteur ? `<span class="gestes">${lienIco("dupliquer", "Dupliquer la séance", `#/cas/${c.id}/seance/${s.id}/copie`)}${lienIco("modifier", "Modifier toute la séance", `#/cas/${c.id}/seance/${s.id}`)}</span>` : boutonIco("signaler", "Signaler la séance", `data-signaler-seance="${s.id}"`);
   const uneParUne = () => vues.map(v => {
     if (v.cachee) return `<div class="carte aide">Séance ${v.n} signalée, en attente de correction.</div>`;
-    const s = v.s, blocs = v.blocs.map(b => `<h4 class="rubrique">${esc(b.nom)}</h4><dl class="fiche">${b.champs.map(k => { const d = Modeles.def(k); return `<div><dt><span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="actions">${boutonCommenter(`${s.id}.${k}`)}${Epingles.bouton(c, t, k, d.nom)}</span></dt><dd>${Champ.afficher(d, s.champs[k])}</dd></div>`; }).join("")}</dl>`).join("");
+    const s = v.s, blocs = v.blocs.map(b => `<h4 class="rubrique">${esc(b.nom)}</h4><dl class="fiche">${b.champs.map(k => { const d = Modeles.def(k); return `<div><dt><span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="actions">${boutonCommenter(`${s.id}.${k}`)}${Epingles.bouton(c, t, k, d.nom)}</span></dt><dd>${Champ.afficher(d, s.champs[k], (s.marques || {})[k])}</dd></div>`; }).join("")}</dl>`).join("");
     return `<section class="carte"><div class="rang entre"><h3>Séance ${v.n}${s.delai ? ` <small>${esc(s.delai)}</small>` : ""}</h3>${boutonSeance(s)}</div>` +
       `<p class="meta">Formulaire : ${esc(Modeles.nomDe(s))}</p>` +
       (s.signale ? `<p class="alerte">Séance signalée : ${esc(s.signale.motif)}. Modifie-la pour qu'elle redevienne visible.</p>` : "") + blocs + htmlPieces(s.medias) + `</section>`;
@@ -213,39 +213,51 @@ function pageDetail(page, id) {
   };
   const cacher = ids => { if (!Case.libre()) return; Caches.fixer(c, new Set([...(toutVoir ? [] : Caches.de(c)), ...ids])); toutVoir = false; surPlace(rendreSeances); };
   /* corriger une case : le tableau se redessine sur place, sans bouger, et un commentaire en cours n'est pas perdu */
+  const viser = cle => { const [sid, ...reste] = cle.split("."), k = reste.join("."); return { k, seance: () => t.seances.find(x => x.id === sid) }; };
+  /* change la séance, enregistre et redessine ; en cas d'échec elle revient à ce qu'elle était. Rend le motif d'un refus. */
+  const changer = async (bouton, attribut, seance, faire) => {
+    const s = seance();
+    if (!s) return "Cette séance n'existe plus : recharge la page.";
+    const avant = JSON.stringify([s.champs, s.ajouts, s.signale, s.marques]), cle = bouton.getAttribute(attribut), refus = faire(s);
+    if (refus) return refus;
+    activite(c);
+    let garde = false;
+    try { garde = await sauverCas(c); } catch (e) { console.error(e); }
+    if (!garde) {
+      const x = seance();
+      if (x) { const [champs, ajouts, signale, marques] = JSON.parse(avant); Object.assign(x, { champs, ajouts: ajouts || [] }); if (signale) x.signale = signale; if (marques) x.marques = marques; else delete x.marques; }
+      return "Non enregistré : réessaie.";
+    }
+    if (!page.contains(bouton) && !$(".evo-corps", page)) return "";
+    const choix = $("#commenter").cible, choisi = choix.value;
+    Case.ouverte = null;
+    vues = seancesVues(c, t, ouvert); cibles = lesCibles();
+    choix.innerHTML = cibles.map(([q, n]) => `<option value="${esc(q)}">${esc(n)}</option>`).join(""); choix.value = choisi; if (choix.selectedIndex < 0) choix.selectedIndex = 0;
+    surPlace(() => { rendreSeances(); rendreEpingles(); });
+    const b = $$(`[${attribut}]`, page).find(z => z.getAttribute(attribut) === cle);
+    if (b) { b.closest(".evo-val").classList.add("vise"); b.focus({ preventScroll: true }); }
+    toast("Enregistré.");
+    return "";
+  };
   const editer = bouton => {
-    const [sid, ...reste] = bouton.dataset.editer.split("."), k = reste.join("."), seance = () => t.seances.find(x => x.id === sid);
-    Case.ouvrir(bouton.closest(".evo-val"), Modeles.def(k), seance().champs[k] || "", async v => {
-      const s = seance();
-      if (!s) return "Cette séance n'existe plus : recharge la page.";
+    const { k, seance } = viser(bouton.dataset.editer);
+    Case.ouvrir(bouton.closest(".evo-val"), Modeles.def(k), seance().champs[k] || "", v => changer(bouton, "data-editer", seance, s => {
       if (!v && !s.medias.length && Object.keys(s.champs).every(x => x === k)) return "C'est la seule réponse de la séance : elle ne peut pas rester vide.";
-      const avant = JSON.stringify([s.champs, s.ajouts, s.signale]);
       ecrireCase(t, s, k, v);
-      delete s.signale; delete c.signale; activite(c);
-      let garde = false;
-      try { garde = await sauverCas(c); } catch (e) { console.error(e); }
-      if (!garde) {
-        const x = seance();
-        if (x) { const [champs, ajouts, signale] = JSON.parse(avant); Object.assign(x, { champs, ajouts: ajouts || [] }); if (signale) x.signale = signale; }
-        return "Non enregistré : réessaie.";
-      }
-      if (!page.contains(bouton) && !$(".evo-corps", page)) return "";
-      const choix = $("#commenter").cible, choisi = choix.value;
-      Case.ouverte = null;
-      vues = seancesVues(c, t, ouvert); cibles = lesCibles();
-      choix.innerHTML = cibles.map(([q, n]) => `<option value="${esc(q)}">${esc(n)}</option>`).join(""); choix.value = choisi; if (choix.selectedIndex < 0) choix.selectedIndex = 0;
-      surPlace(() => { rendreSeances(); rendreEpingles(); });
-      const b = $$("[data-editer]", page).find(z => z.dataset.editer === bouton.dataset.editer);
-      if (b) { const z = b.closest(".evo-val"); z.classList.add("vise"); b.focus({ preventScroll: true }); }
-      toast("Enregistré.");
-      return "";
-    });
+      delete s.signale; delete c.signale;
+    }));
+  };
+  const surligner = bouton => {
+    const { k, seance } = viser(bouton.dataset.surligner), s = seance();
+    Case.surligner(bouton.closest(".evo-val"), Modeles.def(k), s.champs[k], (s.marques || {})[k] || [], v => changer(bouton, "data-surligner", seance, x => { Marques.poser(x, k, JSON.parse(v)); }));
   };
   $(".dossier", page).onclick = async e => {
     const epingle = e.target.closest("[data-epingle]"), cible = e.target.closest("[data-cible]"), seance = e.target.closest("[data-signaler-seance]");
     const crayon = e.target.closest("[data-editer]");
     const masquer = e.target.closest("[data-cacher]");
+    const feutre = e.target.closest("[data-surligner]");
     if (crayon) editer(crayon);
+    else if (feutre) surligner(feutre);
     else if (masquer) cacher(masquer.dataset.cacher.split("|"));
     else if (e.target.closest("[data-tout-montrer]")) { if (Case.libre()) { Caches.fixer(c, []); surPlace(rendreSeances); } }
     else if (e.target.closest("[data-choisir-champs]")) { if (Case.libre() && await Caches.choisir(c, vues)) { toutVoir = false; surPlace(rendreSeances); } }

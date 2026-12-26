@@ -55,7 +55,7 @@ function pageComparer(page) {
       `<select data-seance="${x.c.id}" aria-label="Séance à comparer : ${esc(x.c.titre)}">${x.vues.map((v, n) => `<option value="${n}"${n === x.n ? " selected" : ""}>Séance ${v.n}${v.s.delai && !v.cachee ? `, ${esc(v.s.delai)}` : ""}</option>`).join("")}</select>`));
     corps += ligne("", si(x => x.vue && x.vue.cachee ? `<span class="meta">Séance signalée, en attente de correction.</span>` : x.ouvert ? "" : `<span class="meta">Diagnostic et traitement masqués.</span>`));
     const vues = cotes.map(x => x.vue || { s: { champs: {}, medias: [] }, blocs: [] });
-    corps += lignesCommunes(vues).map(b => bloc(b.nom) + b.champs.map(k => { const d = Modeles.def(k); return ligne(Mouvements.champ(k) + esc(d.nom), vues.map(v => valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k)) : ""), b.id === "traitement" || b.id === "pharma" ? "soin" : ""); }).join("")).join("");
+    corps += lignesCommunes(vues).map(b => bloc(b.nom) + b.champs.map(k => { const d = Modeles.def(k); return ligne(Mouvements.champ(k) + esc(d.nom), vues.map(v => valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k), marquesDe(v, k)) : ""), b.id === "traitement" || b.id === "pharma" ? "soin" : ""); }).join("")).join("");
     const pieces = vues.map(v => v.cachee ? "" : htmlPieces(v.s.medias));
     if (pieces.some(Boolean)) corps += bloc("Photos et notes vocales") + ligne("", pieces);
   }

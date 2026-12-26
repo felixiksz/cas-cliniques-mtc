@@ -78,6 +78,7 @@ function lignesCommunes(vues) {
 }
 /* par l'identifiant dans les formulaires du site, par le nom dans ceux créés d'après un PDF */
 const rangBloc = b => b.id === "traitement" || /^traitement/i.test(b.nom) ? 0 : b.id === "pharma" || /^pharma/i.test(b.nom) ? 1 : b.id.startsWith("autres") ? 3 : 2;
+const marquesDe = (v, k) => (v.s.marques || {})[k];
 const valeurDe = (v, k) => v.blocs.some(b => b.champs.includes(k)) ? v.s.champs[k] : "";
 
 /* pour une échelle ou un nombre : l'écart avec la dernière séance qui renseigne le champ */
@@ -100,7 +101,7 @@ function htmlPanneau(c, t, ouvert, boutonCommenter) {
   });
   const suivis = lignesCommunes(vues).flatMap(b => b.champs).filter(k => Epingles.est(c, t, k)).map(k => {
     const d = Modeles.def(k);
-    const valeurs = vues.map((v, i) => valeurDe(v, k) ? `<dd><span class="num">S${v.n}</span> ${Champ.afficher(d, valeurDe(v, k))}${ecart(vues, i, k)}</dd>` : "").join("");
+    const valeurs = vues.map((v, i) => valeurDe(v, k) ? `<dd><span class="num">S${v.n}</span> ${Champ.afficher(d, valeurDe(v, k), marquesDe(v, k))}${ecart(vues, i, k)}</dd>` : "").join("");
     return `<div class="epingle-champ"><dt>${Mouvements.champ(k)}${esc(d.nom)}</dt>${valeurs}<div class="actions">${Epingles.bouton(c, t, k, d.nom)}</div></div>`;
   });
   const tout = [...terrain, ...suivis].join("");
@@ -128,10 +129,11 @@ function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, aute
   const cellule = (v, contenu, action = "") => `<div class="evo-val${contenu ? "" : " vide"}">${num(v)}<div class="texte">${contenu || "—"}</div>${action ? `<span class="evo-actions">${action}</span>` : ""}</div>`;
   /* l'auteur corrige ou remplit une case sans quitter le tableau */
   const crayon = (v, k, nom) => auteur && !v.cachee ? boutonIco("modifier", `${valeurDe(v, k) ? "Modifier" : "Remplir"} : ${nom}, séance ${v.n}`, `data-editer="${esc(`${v.s.id}.${k}`)}"`, "crayon") : "";
+  const feutre = (v, k, nom) => auteur && !v.cachee ? boutonIco("surligner", `Surligner une amélioration ou une aggravation : ${nom}, séance ${v.n}`, `data-surligner="${esc(`${v.s.id}.${k}`)}"`, "crayon") : "";
   const ligne = k => {
     const d = Modeles.def(k);
     return rangee(`<span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="evo-outils-champ">${Epingles.bouton(c, t, k, d.nom)}${boutonIco("cacher", `Masquer de ma vue : ${d.nom}`, `data-cacher="${esc(k)}"`)}</span>`,
-      vues.map((v, i) => cellule(v, valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k)) + ecart(vues, i, k) : "", (valeurDe(v, k) ? boutonCommenter(`${v.s.id}.${k}`) : "") + crayon(v, k, d.nom))).join(""));
+      vues.map((v, i) => cellule(v, valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k), marquesDe(v, k)) + ecart(vues, i, k) : "", (valeurDe(v, k) ? boutonCommenter(`${v.s.id}.${k}`) + feutre(v, k, d.nom) : "") + crayon(v, k, d.nom))).join(""));
   };
   const section = (nom, corps, soin, champs) => `<section class="evo-bloc${soin ? " soin" : ""}">${nom ? `<h3><span>${esc(nom)}${champs ? ` ${boutonIco("cacher", `Masquer de ma vue toute la rubrique : ${nom}`, `data-cacher="${esc(champs.join("|"))}"`)}` : ""}</span></h3>` : ""}${corps}</section>`;
   /* le diagnostic ouvre le tableau ; masqué, il laisse sa place à la demande d'avis */
@@ -143,7 +145,7 @@ function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, aute
     .map(b => section(b.nom, b.champs.map(ligne).join(""), rangBloc(b) < 2, b.champs)).join("");
   const pieces = vues.some(v => !v.cachee && v.s.medias.length) ? section("Photos et notes vocales", rangee("", vues.map(v => cellule(v, v.cachee || !v.s.medias.length ? "" : htmlPieces(v.s.medias))).join(""))) : "";
   const n = ids.length - restent.length;
-  const barre = ids.length ? `<div class="rang evo-choix"><button type="button" class="discret" data-choisir-champs>${ico("voir")} Champs affichés : ${restent.length} sur ${ids.length}</button>${n ? `<button type="button" class="discret" data-tout-montrer>Tout afficher</button>` : ""}</div>` : "";
+  const barre = ids.length ? `<div class="rang evo-choix"><button type="button" class="discret" data-choisir-champs>${ico("voir")} Champs affichés : ${restent.length} sur ${ids.length}</button>${n ? `<button type="button" class="discret" data-tout-montrer>Tout afficher</button>` : ""}${restent.some(k => vues.some(v => valeurDe(v, k) && marquesDe(v, k))) ? Marques.legende() : ""}</div>` : "";
   return barre + `<div class="evolution" style="--seances:${vues.length}"><div class="evo-haut"><div class="evo-tete"><div class="evo-coin">${bulle("Les séances vont de la plus ancienne, à gauche, à la plus récente, à droite. Le traitement est placé en tête : on voit ses effets dans les séances suivantes.")}</div>${tete}</div></div>` +
     `<div class="evo-corps" tabindex="0" role="region" aria-label="Évolution, de la première à la dernière séance">${diagnostic}${corps}${pieces}${ids.length && !restent.length ? `<p class="aide">Tous les champs sont masqués.</p>` : ""}</div></div>`;
 }
@@ -151,7 +153,7 @@ function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, aute
 /* une case du tableau devient une zone de saisie, à sa place. enregistrer(valeur) rend un message en cas de refus. */
 const Case = {
   ouverte: null,
-  valeur() { return Object.values(Champ.lire(this.ouverte.zone))[0] || ""; },
+  valeur() { return this.ouverte.lire(); },
   /* vrai si la voie est libre : une saisie en cours n'est pas jetée sans le dire */
   libre() {
     const o = this.ouverte;
@@ -160,20 +162,28 @@ const Case = {
     this.fermer(); return true;
   },
   fermer() { const o = this.ouverte; this.ouverte = null; if (o) { o.zone.className = o.classe; o.zone.replaceChildren(...o.dedans); } },
+  /* corriger la réponse */
   ouvrir(zone, def, valeur, enregistrer) {
-    if (!this.libre()) return;
-    const o = this.ouverte = { zone, classe: zone.className, dedans: [...zone.childNodes], avant: "" }, bord = zone.nextElementSibling ? "" : " derniere";
+    this.saisir(zone, Champ.html({ ...def, aide: "" }, valeur), () => Object.values(Champ.lire(zone))[0] || "", v => identifiants([v]), enregistrer);
+  },
+  /* surligner ses passages ; la valeur est la liste des marques, en texte */
+  surligner(zone, def, valeur, marques, enregistrer) {
+    if (this.saisir(zone, Marques.saisie(def, valeur, marques), () => JSON.stringify(Marques.lire(zone)), () => [], enregistrer)) { Marques.brancher(zone); this.ouverte.avant = this.valeur(); }
+  },
+  saisir(zone, html, lire, douteux, enregistrer) {
+    if (!this.libre()) return false;
+    const o = this.ouverte = { zone, lire, classe: zone.className, dedans: [...zone.childNodes], avant: "" }, bord = zone.nextElementSibling ? "" : " derniere";
     zone.className = `evo-val saisie${bord}`;
-    zone.innerHTML = `<form>${Champ.html({ ...def, aide: "" }, valeur)}<p class="erreur" aria-live="polite"></p><div class="rang"><button class="principal">Enregistrer</button><button type="button" data-a="non">Annuler</button></div></form>`;
+    zone.innerHTML = `<form>${html}<p class="erreur" aria-live="polite"></p><div class="rang"><button class="principal">Enregistrer</button><button type="button" data-a="non">Annuler</button></div></form>`;
     o.avant = this.valeur();
-    const f = $("form", zone), champ = $("[data-c]", f);
+    const f = $("form", zone), champ = $("[data-c], [data-sens]", f);
     let averti = null, enCours = false;
     $("[data-a=non]", f).onclick = () => this.fermer();
     f.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); this.fermer(); } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); f.requestSubmit(); } };
     f.onsubmit = async e => {
       e.preventDefault();
       if (enCours) return;
-      const v = this.valeur(), erreur = $(".erreur", f), trouves = identifiants([v]);
+      const v = this.valeur(), erreur = $(".erreur", f), trouves = douteux(v);
       if (v === o.avant) return this.fermer();
       if (trouves.length && averti !== v) { averti = v; erreur.textContent = `Ceci pourrait identifier quelqu'un : ${trouves.join(", ")}. Corrige, ou enregistre à nouveau pour confirmer.`; return; }
       enCours = true; $(".principal", f).disabled = true; erreur.textContent = "";
@@ -183,13 +193,15 @@ const Case = {
     zone.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
     champ.focus({ preventScroll: true });
     if (champ.setSelectionRange && champ.tagName === "TEXTAREA") champ.setSelectionRange(champ.value.length, champ.value.length);
+    return true;
   }
 };
 
 /* écrit une réponse dans une séance ; un champ absent de son formulaire s'y ajoute, dans la rubrique qu'il a ailleurs */
 function ecrireCase(t, s, k, v) {
-  if (!v) { delete s.champs[k]; return; }
+  if (!v) { delete s.champs[k]; Marques.garder(s, k); return; }
   s.champs[k] = v;
+  Marques.garder(s, k);
   if (Modeles.planDe(s).some(b => b.champs.includes(k)) || (s.ajouts || []).some(a => a.c === k)) return;
   const b = t.seances.filter(x => x !== s && x.champs[k]).flatMap(blocsSeance).find(x => x.champs.includes(k));
   (s.ajouts = s.ajouts || []).push({ c: k, bloc: b ? b.id : "autres", masque: !!(b && b.masquable) });

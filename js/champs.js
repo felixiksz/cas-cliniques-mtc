@@ -30,7 +30,61 @@ const Champ = {
     });
     return v;
   },
-  afficher(d, v) { return paragraphe(d.type === "echelle" ? `${v} / 10` : v); }
+  afficher(d, v, marques) { const texte = d.type === "echelle" ? `${v} / 10` : v; return marques && marques.length ? Marques.html(d, v, texte, marques) : paragraphe(texte); }
+};
+
+/* Le surligneur : l'auteur marque ce qui s'améliore ou s'aggrave, phrase par phrase. Dans une séance,
+   s.marques = { champ: [{ t: le passage, s: "mieux" ou "pire" }] }, avec le contenu du cas, donc chiffré comme lui. Un
+   passage réécrit perd sa marque. */
+const Marques = {
+  SENS: { mieux: ["Amélioration", "↗"], pire: ["Aggravation", "↘"] },
+  /* le texte découpé en lignes et en phrases : [passage, ce qui le sépare du suivant] ; mis bout à bout, c'est le texte */
+  passages(d, v) {
+    if (d.type !== "long" && d.type !== "court") return [[v, ""]];
+    const l = [], fin = /[.!?;…]+[ \t]+(?=\S)|\s*\n\s*/g;
+    let i = 0;
+    for (let m = fin.exec(v); m; m = fin.exec(v)) {
+      const signe = m[0].match(/^[.!?;…]*/)[0].length;
+      l.push([v.slice(i, m.index + signe), m[0].slice(signe)]); i = m.index + m[0].length;
+    }
+    l.push([v.slice(i), ""]);
+    return l;
+  },
+  un: (sens, html) => `<span class="marque ${sens}"><span class="marque-sens" role="img" aria-label="${Marques.SENS[sens][0]} :">${Marques.SENS[sens][1]}</span> ${html}</span>`,
+  html(d, v, texte, marques) {
+    const sens = t => { const m = marques.find(x => x.t === t && this.SENS[x.s]); return m && m.s; };
+    if (texte !== v) return sens(v) ? this.un(sens(v), paragraphe(texte)) : paragraphe(texte);
+    return this.passages(d, v).map(([t, suite]) => (t && sens(t) ? this.un(sens(t), esc(t)) : esc(t)) + paragraphe(suite)).join("");
+  },
+  /* ce qui reste valable une fois le texte corrigé */
+  garder(s, k) {
+    if (!s.marques || !s.marques[k]) return;
+    const passages = new Set(this.passages(Modeles.def(k), s.champs[k] || "").map(x => x[0]));
+    this.poser(s, k, s.marques[k].filter(m => passages.has(m.t)));
+  },
+  poser(s, k, liste) {
+    const m = { ...s.marques };
+    if (liste.length) m[k] = liste; else delete m[k];
+    if (Object.keys(m).length) s.marques = m; else delete s.marques;
+  },
+  legende: () => `<span class="rang legende-marques">${Object.entries(Marques.SENS).map(([k, [nom, signe]]) => `<span class="marque ${k}">${signe} ${nom}</span>`).join("")}</span>`,
+  /* la saisie : chaque passage, et deux boutons qu'on allume ou qu'on éteint */
+  saisie(d, v, marques) {
+    const l = this.passages(d, v).map(x => x[0]).filter(t => /[\p{L}\p{N}]/u.test(t)), sens = t => (marques.find(m => m.t === t) || {}).s;
+    const rang = (t, texte, nom) => `<div class="passage" role="group" aria-label="${esc(nom)}"${t === null ? " data-tout" : ` data-passage="${esc(t)}"`}><p>${texte}</p><div class="rang">${Object.entries(this.SENS).map(([k, [n, signe]]) => `<button type="button" class="choix-marque ${k}" data-sens="${k}" aria-pressed="${t !== null && sens(t) === k}">${signe} ${n}</button>`).join("")}</div></div>`;
+    return `<span class="titre-champ">Surligner : ${esc(d.nom)}</span><div class="passages">${l.length > 1 ? rang(null, "<em>Toute la case</em>", "Toute la case") : ""}${l.map(t => rang(t, d.type === "echelle" ? esc(`${t} / 10`) : esc(t), t)).join("")}</div>`;
+  },
+  lire: zone => $$("[data-passage]", zone).flatMap(p => { const b = $("[aria-pressed=true]", p); return b ? [{ t: p.dataset.passage, s: b.dataset.sens }] : []; }),
+  brancher(zone) {
+    const tout = $("[data-tout]", zone), passages = $$("[data-passage]", zone);
+    const accorder = () => { if (tout) $$("[data-sens]", tout).forEach(b => b.setAttribute("aria-pressed", passages.every(p => $(`[data-sens=${b.dataset.sens}]`, p).getAttribute("aria-pressed") === "true"))); };
+    $$("[data-sens]", zone).forEach(b => b.onclick = () => {
+      const p = b.closest(".passage"), oui = b.getAttribute("aria-pressed") !== "true";
+      for (const q of p === tout ? passages : [p]) $$("[data-sens]", q).forEach(x => x.setAttribute("aria-pressed", oui && x.dataset.sens === b.dataset.sens));
+      accorder();
+    });
+    accorder();
+  }
 };
 
 /* zone de saisie à rubriques : le formulaire choisi, ses champs, ceux qu'on ajoute. terrain : les informations épinglées.

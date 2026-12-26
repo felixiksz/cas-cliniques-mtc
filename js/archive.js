@@ -2,7 +2,7 @@
 /* Archive d'un cas : un seul fichier à ouvrir dans le navigateur (textes, photos et notes vocales compris), imprimable en
    PDF. Les pièces qui y figurent peuvent ensuite être retirées de la plateforme pour gagner de la place ; les textes restent. */
 const Archive = {
-  STYLE: "body{font:15px/1.55 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:20px;color:#111c3d}h1,h2{line-height:1.25}h2{border-bottom:1px solid #c9cde0;padding-bottom:3px;margin-top:28px}dt{font-weight:600;margin-top:8px}dd{margin:0}.meta{color:#555d7c;font-size:.86rem}.com{border-left:3px solid #c9cde0;padding-left:12px;margin:12px 0}img{max-width:100%;max-height:420px;display:block;margin:8px 0;border-radius:8px}audio{display:block;margin:8px 0;max-width:100%}@media print{audio{display:none}img{break-inside:avoid}}",
+  STYLE: ".marque{padding:1px 5px;border-radius:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.mieux{background:#b5f0c0;color:#08361a}.pire{background:#ffc4b0;color:#561203}body{font:15px/1.55 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:20px;color:#111c3d}h1,h2{line-height:1.25}h2{border-bottom:1px solid #c9cde0;padding-bottom:3px;margin-top:28px}dt{font-weight:600;margin-top:8px}dd{margin:0}.meta{color:#555d7c;font-size:.86rem}.com{border-left:3px solid #c9cde0;padding-left:12px;margin:12px 0}img{max-width:100%;max-height:420px;display:block;margin:8px 0;border-radius:8px}audio{display:block;margin:8px 0;max-width:100%}@media print{audio{display:none}img{break-inside:avoid}}",
   dataURL: blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ko(r.error); r.readAsDataURL(blob); }),
 
   /* le fichier, avec la liste des pièces qu'il contient et le nombre de celles qui n'ont pas pu être lues */
@@ -21,12 +21,12 @@ const Archive = {
       }
       return h;
     };
-    const champs = valeurs => valeurs.length ? `<dl>${valeurs.map(([k, v]) => `<dt>${esc(Modeles.def(k).nom)}</dt><dd>${Champ.afficher(Modeles.def(k), v)}</dd>`).join("")}</dl>` : "";
+    const champs = (valeurs, marques = {}) => valeurs.length ? `<dl>${valeurs.map(([k, v]) => `<dt>${esc(Modeles.def(k).nom)}</dt><dd>${Champ.afficher(Modeles.def(k), v, marques[k])}</dd>`).join("")}</dl>` : "";
     const partie = (titre, texte) => texte ? `<h2>${titre}</h2><p>${paragraphe(texte)}</p>` : "";
     const cibles = new Map(Object.keys(t.terrain).map(k => [`terrain.${k}`, Modeles.def(k).nom]));
     let seances = "";
     for (const [i, s] of t.seances.entries()) {
-      const blocs = blocsSeance(s).map(b => { const l = b.champs.filter(k => s.champs[k]).map(k => { cibles.set(`${s.id}.${k}`, `Séance ${i + 1} : ${Modeles.def(k).nom}`); return [k, s.champs[k]]; }); return l.length ? `<h3>${esc(b.nom)}</h3>${champs(l)}` : ""; }).join("");
+      const blocs = blocsSeance(s).map(b => { const l = b.champs.filter(k => s.champs[k]).map(k => { cibles.set(`${s.id}.${k}`, `Séance ${i + 1} : ${Modeles.def(k).nom}`); return [k, s.champs[k]]; }); return l.length ? `<h3>${esc(b.nom)}</h3>${champs(l, s.marques)}` : ""; }).join("");
       seances += `<h2>Séance ${i + 1}${s.delai ? `, ${esc(s.delai)}` : ""}</h2>${blocs}${await pieces(s.medias)}`;
     }
     let commentaires = "";
