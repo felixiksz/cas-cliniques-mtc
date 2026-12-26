@@ -185,9 +185,11 @@ function pageDetail(page, id) {
     $("#detache").innerHTML = htmlTerrainDetache(c, t, boutonCommenter);
     $$("#seances [data-epingle]").forEach(b => { b.outerHTML = Epingles.bouton(c, t, b.dataset.epingle, Modeles.def(b.dataset.epingle).nom); });
   };
+  /* venu d'une recherche, on voit tout : le passage trouvé est peut-être dans un champ mis de côté */
+  let toutVoir = !!Surligne.cible && Surligne.cible.adresse === location.hash;
   const rendreSeances = () => {
     const cote = coteACote && vues.length > 1, zone = $("#seances");
-    zone.innerHTML = cote ? htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur }) : uneParUne();
+    zone.innerHTML = cote ? htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur, caches: toutVoir ? new Set() : Caches.de(c) }) : uneParUne();
     suivreEvolution(zone);
     $$("[data-vue]", page).forEach(b => { const actif = (b.dataset.vue === "cote") === cote; b.classList.toggle("actif", actif); b.setAttribute("aria-pressed", actif); });
     afficherPieces(zone, cleDe(c));
@@ -201,6 +203,15 @@ function pageDetail(page, id) {
   /* ouvert ou replié par la recherche : le choix du lecteur ne change pas */
   bloc.ontoggle = () => { if (bloc.dataset.recherche) delete bloc.dataset.recherche; else epingleOuvert = bloc.open; };
   $$("[data-vue]", page).forEach(b => b.onclick = () => { if (!Case.libre()) return; coteACote = b.dataset.vue === "cote"; rendreSeances(); });
+  /* redessiner le tableau sans qu'il bouge */
+  const surPlace = dessiner => {
+    const x = ($(".evo-corps", page) || {}).scrollLeft || 0, y = scrollY;
+    dessiner();
+    const corps = $(".evo-corps", page);
+    if (corps) corps.scrollLeft = x;
+    window.scrollTo(0, y);
+  };
+  const cacher = ids => { if (!Case.libre()) return; Caches.fixer(c, new Set([...(toutVoir ? [] : Caches.de(c)), ...ids])); toutVoir = false; surPlace(rendreSeances); };
   /* corriger une case : le tableau se redessine sur place, sans bouger, et un commentaire en cours n'est pas perdu */
   const editer = bouton => {
     const [sid, ...reste] = bouton.dataset.editer.split("."), k = reste.join("."), seance = () => t.seances.find(x => x.id === sid);
@@ -219,12 +230,11 @@ function pageDetail(page, id) {
         return "Non enregistré : réessaie.";
       }
       if (!page.contains(bouton) && !$(".evo-corps", page)) return "";
-      const x = $(".evo-corps", page).scrollLeft, y = scrollY, choix = $("#commenter").cible, choisi = choix.value;
+      const choix = $("#commenter").cible, choisi = choix.value;
       Case.ouverte = null;
       vues = seancesVues(c, t, ouvert); cibles = lesCibles();
       choix.innerHTML = cibles.map(([q, n]) => `<option value="${esc(q)}">${esc(n)}</option>`).join(""); choix.value = choisi; if (choix.selectedIndex < 0) choix.selectedIndex = 0;
-      rendreSeances(); rendreEpingles();
-      $(".evo-corps", page).scrollLeft = x; window.scrollTo(0, y);
+      surPlace(() => { rendreSeances(); rendreEpingles(); });
       const b = $$("[data-editer]", page).find(z => z.dataset.editer === bouton.dataset.editer);
       if (b) { const z = b.closest(".evo-val"); z.classList.add("vise"); b.focus({ preventScroll: true }); }
       toast("Enregistré.");
@@ -234,7 +244,11 @@ function pageDetail(page, id) {
   $(".dossier", page).onclick = async e => {
     const epingle = e.target.closest("[data-epingle]"), cible = e.target.closest("[data-cible]"), seance = e.target.closest("[data-signaler-seance]");
     const crayon = e.target.closest("[data-editer]");
+    const masquer = e.target.closest("[data-cacher]");
     if (crayon) editer(crayon);
+    else if (masquer) cacher(masquer.dataset.cacher.split("|"));
+    else if (e.target.closest("[data-tout-montrer]")) { if (Case.libre()) { Caches.fixer(c, []); surPlace(rendreSeances); } }
+    else if (e.target.closest("[data-choisir-champs]")) { if (Case.libre() && await Caches.choisir(c, vues)) { toutVoir = false; surPlace(rendreSeances); } }
     else if (epingle) { await Epingles.basculer(c, t, epingle.dataset.epingle); rendreEpingles(); }
     else if (e.target.closest("[data-avis]")) { const f = $("#hypothese"); f.scrollIntoView({ behavior: "smooth", block: "center" }); f.t.focus({ preventScroll: true }); }
     else if (cible) {
@@ -254,6 +268,9 @@ function pageDetail(page, id) {
     }
   };
   const allerAuChamp = k => {
+    /* un commentaire sur un champ mis de côté le fait revenir */
+    const id = k.slice(k.indexOf(".") + 1), caches = Caches.de(c);
+    if (!toutVoir && coteACote && !k.startsWith("terrain.") && caches.has(id) && Case.libre()) { caches.delete(id); Caches.fixer(c, caches); surPlace(rendreSeances); }
     /* sa place dans le cas ; à défaut, dans les informations épinglées */
     const reperes = $$("[data-cible]", page).filter(b => b.dataset.cible === k);
     const repere = reperes.find(b => !b.closest(".epingle")) || reperes[0];

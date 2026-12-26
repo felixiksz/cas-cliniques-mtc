@@ -65,7 +65,8 @@ Ne jamais mettre de PDF d'Itiaki dans ce dépôt : il est public.
 À gauche (en haut sur téléphone, replié sur une ligne), le genre, l'âge et les champs épinglés restent à portée. Dès
 deux séances, la vue « Évolution » donne chaque champ séance par séance, traitement en tête : un long tableau, une
 colonne par séance, de la plus ancienne à gauche à la plus récente à droite, qui glisse de côté ;
-son auteur corrige une case sur place (`Case`, dans `js/suivi.js`). Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
+son auteur corrige une case sur place (`Case`, dans `js/suivi.js`), et chacun masque de sa vue les
+champs qu'il veut (`Caches`, gardé sur l'appareil). Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
 
 L'auteur peut dupliquer une séance : la nouvelle s'ouvre remplie comme elle, à corriger ; photos et vocaux restent à leur date.
 

@@ -2,6 +2,9 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.17", date: "2026-12-26", notes: [
+    "Dans « Évolution », l'œil barré à côté d'un champ ou d'une rubrique le masque, pour mieux regarder le reste. « Champs affichés », au-dessus du tableau, permet de choisir d'un coup et de tout faire revenir. Ce choix ne change que ta vue, sur ton appareil."
+  ] },
   { n: "1.16", date: "2026-12-26", notes: [
     "Dans « Évolution », le crayon d'une case permet de la corriger ou de la remplir sans quitter le tableau. Le crayon en haut d'une colonne ouvre toujours la séance entière."
   ] },

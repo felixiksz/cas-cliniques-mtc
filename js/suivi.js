@@ -22,6 +22,33 @@ const Epingles = {
   }
 };
 
+/* les champs que chacun met de côté dans l'évolution d'un cas, pour mieux regarder les autres : sa vue seule, sur cet
+   appareil. Rien n'est effacé, et personne d'autre ne le voit. */
+const Caches = {
+  cle: c => `${Store.moi}:${c.id}`,
+  de(c) { return new Set((Store.db.champsCaches || {})[this.cle(c)] || []); },
+  fixer(c, ids) {
+    const tout = Store.db.champsCaches = Store.db.champsCaches || {}, l = [...ids];
+    if (l.length) tout[this.cle(c)] = l; else delete tout[this.cle(c)];
+    Store.sauver();
+  },
+  /* la liste des champs à cocher, par rubrique ; vrai si le choix a changé */
+  async choisir(c, vues) {
+    const blocs = lignesCommunes(vues), caches = this.de(c), coche = oui => oui ? " checked" : "";
+    const reponse = demander({ titre: "Champs affichés", ok: "Appliquer", html: `<p class="aide">Ce choix ne change que ta vue de ce cas, sur cet appareil.</p><div class="rang"><button type="button" class="discret" data-tous="oui">Tout cocher</button><button type="button" class="discret" data-tous="">Tout décocher</button></div>` +
+      `<div class="defile choix-champs">${blocs.map(b => `<fieldset><label class="case"><input type="checkbox" data-rubrique> <strong>${esc(b.nom)}</strong></label>${b.champs.map(k => `<label class="case"><input type="checkbox" data-montrer="${esc(k)}"${coche(!caches.has(k))}> ${esc(Modeles.def(k).nom)}</label>`).join("")}</fieldset>`).join("")}</div>` });
+    const d = $("#dlg"), cases = z => $$("[data-montrer]", z);
+    const accorder = () => $$("fieldset", d).forEach(z => { const l = cases(z), n = l.filter(x => x.checked).length, r = $("[data-rubrique]", z); r.checked = n === l.length; r.indeterminate = n > 0 && n < l.length; });
+    $$("[data-tous]", d).forEach(b => b.onclick = () => { cases(d).forEach(x => { x.checked = !!b.dataset.tous; }); accorder(); });
+    $(".choix-champs", d).onchange = e => { if ("rubrique" in e.target.dataset) cases(e.target.closest("fieldset")).forEach(x => { x.checked = e.target.checked; }); accorder(); };
+    accorder();
+    if (!await reponse) return false;
+    const vus = new Set(blocs.flatMap(b => b.champs));
+    this.fixer(c, [...[...caches].filter(k => !vus.has(k)), ...cases(d).filter(x => !x.checked).map(x => x.dataset.montrer)]);
+    return true;
+  }
+};
+
 /* les séances telles que ce lecteur peut les voir */
 const seancesVues = (c, t, ouvert) => t.seances.map((s, i) => {
   const cachee = !!s.signale && c.auteur !== Store.moi;
@@ -92,7 +119,7 @@ function htmlTerrainDetache(c, t, boutonCommenter) {
 
 /* l'évolution : un long tableau, une colonne par séance, de la plus ancienne à gauche à la plus récente à droite. Il glisse
    de côté ; les numéros des séances suivent en haut, et le nom de chaque champ reste à gauche. */
-function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur }) {
+function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur, caches }) {
   const num = v => `<span class="num">S${v.n}</span>`;
   const tete = vues.map(v => `<div class="evo-seance"><div class="rang entre"><strong>Séance ${v.n}${v.s.delai && !v.cachee ? ` <small>${esc(v.s.delai)}</small>` : ""}</strong>${v.cachee ? "" : boutonSeance(v.s)}</div>` +
     (v.cachee ? `<small>Signalée, en attente de correction</small>` : "") +
@@ -103,19 +130,22 @@ function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, aute
   const crayon = (v, k, nom) => auteur && !v.cachee ? boutonIco("modifier", `${valeurDe(v, k) ? "Modifier" : "Remplir"} : ${nom}, séance ${v.n}`, `data-editer="${esc(`${v.s.id}.${k}`)}"`, "crayon") : "";
   const ligne = k => {
     const d = Modeles.def(k);
-    return rangee(`<span>${Mouvements.champ(k)}${esc(d.nom)}</span>${Epingles.bouton(c, t, k, d.nom)}`,
+    return rangee(`<span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="evo-outils-champ">${Epingles.bouton(c, t, k, d.nom)}${boutonIco("cacher", `Masquer de ma vue : ${d.nom}`, `data-cacher="${esc(k)}"`)}</span>`,
       vues.map((v, i) => cellule(v, valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k)) + ecart(vues, i, k) : "", (valeurDe(v, k) ? boutonCommenter(`${v.s.id}.${k}`) : "") + crayon(v, k, d.nom))).join(""));
   };
-  const section = (nom, corps, soin) => `<section class="evo-bloc${soin ? " soin" : ""}">${nom ? `<h3><span>${esc(nom)}</span></h3>` : ""}${corps}</section>`;
+  const section = (nom, corps, soin, champs) => `<section class="evo-bloc${soin ? " soin" : ""}">${nom ? `<h3><span>${esc(nom)}${champs ? ` ${boutonIco("cacher", `Masquer de ma vue toute la rubrique : ${nom}`, `data-cacher="${esc(champs.join("|"))}"`)}` : ""}</span></h3>` : ""}${corps}</section>`;
   /* le diagnostic ouvre le tableau ; masqué, il laisse sa place à la demande d'avis */
   const masque = v => !v.cachee && !ouvert && v.s.champs.diagnostic;
-  const diagnostic = vues.some(v => valeurDe(v, "diagnostic")) ? section("", ligne("diagnostic"))
+  const lignes = lignesCommunes(vues), ids = lignes.flatMap(b => b.champs), restent = ids.filter(k => !caches.has(k));
+  const diagnostic = restent.includes("diagnostic") ? section("", ligne("diagnostic"))
     : vues.some(masque) ? section("Diagnostic", rangee("", vues.map(v => cellule(v, masque(v) ? `<button type="button" class="discret" data-avis>Masqué : donner mon avis</button>` : "")).join(""))) : "";
-  const corps = lignesCommunes(vues).map(b => ({ ...b, champs: b.champs.filter(k => k !== "diagnostic") })).filter(b => b.champs.length)
-    .map(b => section(b.nom, b.champs.map(ligne).join(""), rangBloc(b) < 2)).join("");
+  const corps = lignes.map(b => ({ ...b, champs: b.champs.filter(k => k !== "diagnostic" && !caches.has(k)) })).filter(b => b.champs.length)
+    .map(b => section(b.nom, b.champs.map(ligne).join(""), rangBloc(b) < 2, b.champs)).join("");
   const pieces = vues.some(v => !v.cachee && v.s.medias.length) ? section("Photos et notes vocales", rangee("", vues.map(v => cellule(v, v.cachee || !v.s.medias.length ? "" : htmlPieces(v.s.medias))).join(""))) : "";
-  return `<div class="evolution" style="--seances:${vues.length}"><div class="evo-haut"><div class="evo-tete"><div class="evo-coin">${bulle("Les séances vont de la plus ancienne, à gauche, à la plus récente, à droite. Le traitement est placé en tête : on voit ses effets dans les séances suivantes.")}</div>${tete}</div></div>` +
-    `<div class="evo-corps" tabindex="0" role="region" aria-label="Évolution, de la première à la dernière séance">${diagnostic}${corps}${pieces}</div></div>`;
+  const n = ids.length - restent.length;
+  const barre = ids.length ? `<div class="rang evo-choix"><button type="button" class="discret" data-choisir-champs>${ico("voir")} Champs affichés : ${restent.length} sur ${ids.length}</button>${n ? `<button type="button" class="discret" data-tout-montrer>Tout afficher</button>` : ""}</div>` : "";
+  return barre + `<div class="evolution" style="--seances:${vues.length}"><div class="evo-haut"><div class="evo-tete"><div class="evo-coin">${bulle("Les séances vont de la plus ancienne, à gauche, à la plus récente, à droite. Le traitement est placé en tête : on voit ses effets dans les séances suivantes.")}</div>${tete}</div></div>` +
+    `<div class="evo-corps" tabindex="0" role="region" aria-label="Évolution, de la première à la dernière séance">${diagnostic}${corps}${pieces}${ids.length && !restent.length ? `<p class="aide">Tous les champs sont masqués.</p>` : ""}</div></div>`;
 }
 
 /* une case du tableau devient une zone de saisie, à sa place. enregistrer(valeur) rend un message en cas de refus. */

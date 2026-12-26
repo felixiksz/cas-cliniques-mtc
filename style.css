@@ -123,6 +123,10 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
 .evo-val > .texte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .evo-val.vide { color: var(--doux); }
 .evo-val > .num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.evo-choix { margin: 4px 0 8px; } .evo-choix button { display: inline-flex; align-items: center; gap: 6px; }
+.evo-outils-champ { display: flex; flex: 0 0 auto; } .evo-outils-champ [data-cacher], .evo-bloc h3 [data-cacher] { opacity: .55; } .evo-bloc [data-cacher]:is(:hover, :focus-visible) { opacity: 1; }
+.evo-bloc h3 .ico { width: 28px; height: 28px; vertical-align: middle; }
+.choix-champs { max-height: 50vh; } .choix-champs fieldset { border: 0; padding: 0; margin: 0 0 12px; } .choix-champs label + label { margin-left: 26px; }
 .evo-actions { display: flex; flex-direction: column; flex: 0 0 auto; }
 .evo-val .crayon { opacity: .55; } .evo-val .crayon:is(:hover, :focus-visible) { opacity: 1; }
 /* la case qu'on corrige déborde sur ses voisines, le temps d'écrire à l'aise ; la dernière déborde vers la gauche */
