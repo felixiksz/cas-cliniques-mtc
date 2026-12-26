@@ -186,6 +186,7 @@ function pageDetail(page, id) {
   const rendreSeances = () => {
     const cote = coteACote && vues.length > 1, zone = $("#seances");
     zone.innerHTML = cote ? htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert }) : uneParUne();
+    suivreEvolution(zone);
     $$("[data-vue]", page).forEach(b => { const actif = (b.dataset.vue === "cote") === cote; b.classList.toggle("actif", actif); b.setAttribute("aria-pressed", actif); });
     afficherPieces(zone, cleDe(c));
   };
@@ -228,7 +229,7 @@ function pageDetail(page, id) {
     else if (innerWidth < 760) panneau.open = false;
     /* le panneau replié ou déplié change la hauteur de la page : on vise ensuite */
     setTimeout(() => {
-      champ.scrollIntoView({ behavior: "smooth", block: "center" });
+      champ.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
       champ.classList.remove("vise"); void champ.offsetWidth; champ.classList.add("vise");
     }, 60);
   };

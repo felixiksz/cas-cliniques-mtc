@@ -100,47 +100,49 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
 }
 /* les séances : l'évolution champ par champ, ou une séance à la fois. La mise en page suit la place disponible */
 .suite { container-type: inline-size; }
-.evolution { margin-bottom: 14px; }
-.evo-tete, .evo-champ { display: grid; grid-template-columns: 160px repeat(var(--seances), minmax(0, 1fr)); }
-.evo-tete { position: sticky; top: var(--haut, 0px); z-index: 4; background: var(--fond); padding: 6px 1px 8px; }
-.evo-coin { padding: 8px 14px; }
-.evo-seance { min-width: 0; padding: 6px 12px; border-left: 3px solid var(--accent); }
+/* un long tableau : l'en-tête et le corps ont les mêmes colonnes et glissent ensemble (js/suivi.js) */
+.evolution { --nom: 150px; --col: 230px; margin-bottom: 14px; }
+.evo-haut { position: sticky; top: var(--haut, 0px); z-index: 4; background: var(--fond); overflow-x: hidden; }
+.evo-corps { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
+.evo-tete, .evo-bloc { box-sizing: border-box; width: max(100%, calc(var(--nom) + var(--seances) * var(--col))); }
+.evo-tete, .evo-champ { display: grid; grid-template-columns: var(--nom) repeat(var(--seances), minmax(0, 1fr)); }
+.evo-tete { padding: 6px 1px 8px; }
+.evo-coin { position: sticky; left: 0; z-index: 1; background: var(--fond); padding: 8px 14px; }
+.evo-seance { min-width: 0; padding: 4px 8px 4px 12px; border-left: 3px solid var(--accent); }
 .evo-seance strong small { display: block; }
-.evo-seance .diag { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: .88rem; line-height: 1.4; margin-top: 4px; overflow-wrap: anywhere; }
+.evo-seance .rang { flex-wrap: nowrap; align-items: flex-start; }
 .evo-seance .alerte { display: block; margin-top: 4px; }
 .evo-bloc { background: var(--carte); border: 1px solid var(--trait); border-radius: 18px; margin-bottom: 12px; overflow: clip; }
-.evo-bloc > h3 { margin: 0; padding: 11px 14px 9px; border-bottom: 1px solid var(--trait); }
+.evo-bloc > h3 { margin: 0; padding: 11px 0 9px; border-bottom: 1px solid var(--trait); }
+.evo-bloc > h3 > span { position: sticky; left: 0; display: inline-block; padding: 0 14px; }
 .evo-bloc.soin { border-width: 2px; border-color: var(--accent); }
 .evo-champ + .evo-champ { border-top: 1px solid var(--trait); }
-.evo-nom { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; padding: 11px 6px 11px 14px; font-size: .82rem; font-weight: 600; line-height: 1.4; color: var(--doux); }
-.evo-val { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 10px 8px 10px 12px; border-left: 1px solid var(--trait); line-height: 1.55; }
+.evo-nom { position: sticky; left: 0; z-index: 1; background: var(--carte); display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; padding: 11px 6px 11px 14px; font-size: .82rem; font-weight: 600; line-height: 1.4; color: var(--doux); }
+.evo-nom > span { min-width: 0; overflow-wrap: anywhere; }
+.evo-val { position: relative; display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 10px 8px 10px 12px; border-left: 1px solid var(--trait); line-height: 1.55; }
 .evo-val > .texte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .evo-val.vide { color: var(--doux); }
 .evo-val > .num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.evo-val .medias img { max-height: 200px; }
+.evo-val .medias img { max-height: 200px; max-width: 100%; }
 .ecart { display: inline-block; font-size: .76rem; padding: 0 6px; border-radius: 6px; border: 1px solid var(--trait); color: var(--doux); }
 .rubrique { margin: 18px 0 0; }
 .fiche > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 2px 14px; padding: 10px 0; border-top: 1px solid var(--trait); }
 .fiche dt { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; align-content: flex-start; margin: 0; font-size: .82rem; color: var(--doux); }
 .fiche dt .actions { display: flex; }
 .fiche dd { line-height: 1.55; overflow-wrap: anywhere; }
-/* plus de quatre séances sur un grand écran : des colonnes de largeur fixe, qui défilent de côté */
-@container (min-width: 621px) {
-  .evolution.nombreuses { overflow-x: auto; }
-  .nombreuses :is(.evo-tete, .evo-champ) { grid-template-columns: 150px repeat(var(--seances), 210px); width: max-content; }
-  .nombreuses .evo-bloc { width: max-content; }
-  .nombreuses .evo-tete { position: static; }
-}
+/* sur un téléphone, le nom du champ passe au-dessus de ses réponses : deux séances tiennent côte à côte, la suivante dépasse */
 @container (max-width: 620px) {
-  .evo-tete { display: block; position: static; padding: 0; margin-bottom: 12px; }
-  .evo-coin { display: none; }
-  .evo-seance { margin-bottom: 8px; }
-  .evo-seance strong small { display: inline; margin-left: 4px; }
-  .evo-champ { display: block; padding: 9px 0; }
-  .evo-nom { padding: 0 8px 2px 14px; }
-  .evo-val { border-left: 0; padding: 4px 8px 4px 14px; }
-  .evo-val.vide { display: none; }
-  .evo-val > .num { position: static; width: auto; height: auto; overflow: visible; clip-path: none; flex: 0 0 auto; min-width: 28px; margin-top: 2px; border-radius: 6px; background: var(--accent-fond); color: var(--encre); font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; }
+  .evolution { --nom: 0px; --col: max(150px, 44cqw); }
+  .evo-tete, .evo-champ { grid-template-columns: repeat(var(--seances), minmax(0, 1fr)); }
+  .evo-coin, .evo-nom.sans { display: none; }
+  .evo-seance { padding: 4px 2px 4px 9px; }
+  .evo-seance .rang { gap: 0; }
+  .evo-seance strong { white-space: nowrap; font-size: .92rem; } .evo-seance strong small { white-space: normal; line-height: 1.3; }
+  .evo-seance .ico { width: 26px; height: 26px; }
+  .evo-nom { justify-self: start; grid-column: 1 / -1; max-width: 100cqw; align-items: center; background: none; padding: 9px 8px 0 12px; }
+  .evo-val { flex-direction: column; gap: 2px; padding: 6px 8px 8px 12px; font-size: .94rem; }
+  .evo-val > .texte { width: 100%; }
+  .evo-val > .ico { align-self: flex-end; }
   .fiche > div { display: block; }
 }
 .retenir { background: var(--bien-fond); }

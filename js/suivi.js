@@ -40,9 +40,10 @@ function lignesCommunes(vues) {
       for (const k of b.champs) if (!places.has(k)) { places.add(k); blocs[i].champs.push(k); }
     }
   }
-  const rang = b => b.id === "traitement" ? 0 : b.id === "pharma" ? 1 : b.id.startsWith("autres") ? 3 : 2;
-  return blocs.filter(b => b.champs.length).sort((a, b) => rang(a) - rang(b));
+  return blocs.filter(b => b.champs.length).sort((a, b) => rangBloc(a) - rangBloc(b));
 }
+/* par l'identifiant dans les formulaires du site, par le nom dans ceux créés d'après un PDF */
+const rangBloc = b => b.id === "traitement" || /^traitement/i.test(b.nom) ? 0 : b.id === "pharma" || /^pharma/i.test(b.nom) ? 1 : b.id.startsWith("autres") ? 3 : 2;
 const valeurDe = (v, k) => v.blocs.some(b => b.champs.includes(k)) ? v.s.champs[k] : "";
 
 /* pour une échelle ou un nombre : l'écart avec la dernière séance qui renseigne le champ */
@@ -82,25 +83,53 @@ function htmlTerrainDetache(c, t, boutonCommenter) {
   }).join("")}</dl></div>` : "";
 }
 
-/* l'évolution : une rubrique après l'autre, chaque champ avec sa valeur à chaque séance. En colonnes quand la place le
-   permet, les unes sous les autres sur un téléphone ; la page seule défile. */
+/* l'évolution : un long tableau, une colonne par séance, de la plus ancienne à gauche à la plus récente à droite. Il glisse
+   de côté ; les numéros des séances suivent en haut, et le nom de chaque champ reste à gauche. */
 function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert }) {
-  const diagnostic = v => {
-    const d = valeurDe(v, "diagnostic");
-    if (d) return `<span class="diag" title="${esc(d)}">${esc(d)}</span>`;
-    return !ouvert && v.s.champs.diagnostic ? `<button type="button" class="discret" data-avis>Diagnostic masqué : donner mon avis</button>` : `<small>Diagnostic non renseigné</small>`;
-  };
   const num = v => `<span class="num">S${v.n}</span>`;
   const tete = vues.map(v => `<div class="evo-seance"><div class="rang entre"><strong>Séance ${v.n}${v.s.delai && !v.cachee ? ` <small>${esc(v.s.delai)}</small>` : ""}</strong>${v.cachee ? "" : boutonSeance(v.s)}</div>` +
-    (v.cachee ? `<small>Signalée, en attente de correction</small>` : diagnostic(v)) +
+    (v.cachee ? `<small>Signalée, en attente de correction</small>` : "") +
     (v.s.signale && !v.cachee ? `<span class="alerte">Signalée : ${esc(v.s.signale.motif)}. Modifie-la pour qu'elle redevienne visible.</span>` : "") + `</div>`).join("");
-  const rangee = (nom, cellules) => `<div class="evo-champ"><div class="evo-nom">${nom}</div>${cellules}</div>`;
+  const rangee = (nom, cellules) => `<div class="evo-champ">${nom ? `<div class="evo-nom">${nom}</div>` : `<div class="evo-nom sans"></div>`}${cellules}</div>`;
   const cellule = (v, contenu, action = "") => contenu ? `<div class="evo-val">${num(v)}<div class="texte">${contenu}</div>${action}</div>` : `<div class="evo-val vide">${num(v)}<div class="texte">—</div></div>`;
-  const corps = lignesCommunes(vues).map(b => `<section class="evo-bloc${b.id === "traitement" || b.id === "pharma" ? " soin" : ""}"><h3>${esc(b.nom)}</h3>` + b.champs.map(k => {
+  const ligne = k => {
     const d = Modeles.def(k);
     return rangee(`<span>${Mouvements.champ(k)}${esc(d.nom)}</span>${Epingles.bouton(c, t, k, d.nom)}`,
       vues.map((v, i) => cellule(v, valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k)) + ecart(vues, i, k) : "", valeurDe(v, k) ? boutonCommenter(`${v.s.id}.${k}`) : "")).join(""));
-  }).join("") + `</section>`).join("");
-  const pieces = vues.some(v => !v.cachee && v.s.medias.length) ? `<section class="evo-bloc"><h3>Photos et notes vocales</h3>${rangee("", vues.map(v => cellule(v, v.cachee || !v.s.medias.length ? "" : htmlPieces(v.s.medias))).join(""))}</section>` : "";
-  return `<div class="evolution${vues.length > 4 ? " nombreuses" : ""}" style="--seances:${vues.length}"><div class="evo-tete"><div class="evo-coin">${bulle("Le traitement est placé en tête : on voit ses effets dans les séances suivantes.")}</div>${tete}</div>${corps}${pieces}</div>`;
+  };
+  const section = (nom, corps, soin) => `<section class="evo-bloc${soin ? " soin" : ""}">${nom ? `<h3><span>${esc(nom)}</span></h3>` : ""}${corps}</section>`;
+  /* le diagnostic ouvre le tableau ; masqué, il laisse sa place à la demande d'avis */
+  const masque = v => !v.cachee && !ouvert && v.s.champs.diagnostic;
+  const diagnostic = vues.some(v => valeurDe(v, "diagnostic")) ? section("", ligne("diagnostic"))
+    : vues.some(masque) ? section("Diagnostic", rangee("", vues.map(v => cellule(v, masque(v) ? `<button type="button" class="discret" data-avis>Masqué : donner mon avis</button>` : "")).join(""))) : "";
+  const corps = lignesCommunes(vues).map(b => ({ ...b, champs: b.champs.filter(k => k !== "diagnostic") })).filter(b => b.champs.length)
+    .map(b => section(b.nom, b.champs.map(ligne).join(""), rangBloc(b) < 2)).join("");
+  const pieces = vues.some(v => !v.cachee && v.s.medias.length) ? section("Photos et notes vocales", rangee("", vues.map(v => cellule(v, v.cachee || !v.s.medias.length ? "" : htmlPieces(v.s.medias))).join(""))) : "";
+  return `<div class="evolution" style="--seances:${vues.length}"><div class="evo-haut"><div class="evo-tete"><div class="evo-coin">${bulle("Les séances vont de la plus ancienne, à gauche, à la plus récente, à droite. Le traitement est placé en tête : on voit ses effets dans les séances suivantes.")}</div>${tete}</div></div>` +
+    `<div class="evo-corps" tabindex="0" role="region" aria-label="Évolution, de la première à la dernière séance">${diagnostic}${corps}${pieces}</div></div>`;
+}
+
+/* l'en-tête colle au haut de l'écran (sous le panneau épinglé, sur un téléphone) : il ne peut pas être dans la zone qui
+   glisse de côté. Les deux avancent donc ensemble. */
+let veilleEvolution = null;
+function suivreEvolution(zone) {
+  if (veilleEvolution) veilleEvolution.disconnect();
+  veilleEvolution = null;
+  const haut = $(".evo-haut", zone), corps = $(".evo-corps", zone), panneau = $(".dossier > aside");
+  if (!haut) return;
+  /* le corps mène, l'en-tête suit : dans les deux sens, l'un freinerait l'autre. Seule exception, le clavier : un bouton de
+     l'en-tête atteint par tabulation amène sa colonne. */
+  corps.addEventListener("scroll", () => { haut.scrollLeft = corps.scrollLeft; }, { passive: true });
+  haut.addEventListener("focusin", e => {
+    const col = e.target.closest(".evo-seance");
+    if (!col || !e.target.matches(":focus-visible")) return;
+    const r = col.getBoundingClientRect(), z = corps.getBoundingClientRect();
+    if (r.left < z.left || r.right > z.right) corps.scrollLeft += r.left - z.left - (r.left < z.left ? z.width / 3 : 0);
+  });
+  /* un panneau déplié couvre l'écran : l'en-tête passe derrière lui */
+  const placer = () => { const h = panneau && innerWidth < 760 ? panneau.offsetHeight : 0; haut.style.top = h && h < innerHeight * .5 ? `${h}px` : ""; };
+  placer();
+  veilleEvolution = new ResizeObserver(placer);
+  if (panneau) veilleEvolution.observe(panneau);
+  veilleEvolution.observe(corps);
 }

@@ -63,8 +63,8 @@ Ne jamais mettre de PDF d'Itiaki dans ce dépôt : il est public.
 ## La page d'un cas
 
 À gauche (en haut sur téléphone, replié sur une ligne), le genre, l'âge et les champs épinglés restent à portée. Dès
-deux séances, la vue « Évolution » donne chaque champ séance par séance, traitement en tête : en colonnes sur un grand
-écran, les unes sous les autres sur un téléphone, sans zone qui défile à part. Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
+deux séances, la vue « Évolution » donne chaque champ séance par séance, traitement en tête : un long tableau, une
+colonne par séance, de la plus ancienne à gauche à la plus récente à droite, qui glisse de côté. Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
 
 L'auteur peut dupliquer une séance : la nouvelle s'ouvre remplie comme elle, à corriger ; photos et vocaux restent à leur date.
 

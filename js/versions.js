@@ -2,6 +2,10 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.15", date: "2026-12-26", notes: [
+    "« Évolution » devient un long tableau, aussi sur téléphone : une colonne par séance, de la plus ancienne à gauche à la plus récente à droite. Il glisse de côté, et les numéros des séances restent en haut.",
+    "Le diagnostic de chaque séance ouvre le tableau, suivi du traitement."
+  ] },
   { n: "1.14", date: "2026-12-26", notes: [
     "Import d'Itiaki : le site choisit le formulaire qui ressemble le plus au PDF. S'il lui manque des champs, il propose de créer un formulaire d'après le PDF, avec ses rubriques et ses champs, à relire avant de l'enregistrer.",
     "Genre : « Femme trans » et « Homme trans » s'ajoutent aux choix. Quand le genre n'est pas précisé, un cas affiche seulement la tranche d'âge.",
