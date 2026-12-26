@@ -59,7 +59,7 @@ const Modeles = {
     const f = this.fixes.get(id);
     if (f) return f;
     const c = Store.db.champs.find(x => x.id === id);
-    if (!c) return Partage.champs.get(id) || { id, nom: "Champ inconnu", type: "long", aide: "", options: [] };
+    if (!c) return Partage.champs.get(id) || (Store.db.champsImportes || {})[id] || { id, nom: "Champ inconnu", type: "long", aide: "", options: [] };
     return c.signale && c.auteur !== Store.moi ? { ...c, nom: "Champ signalé", aide: "" } : c;
   },
   /* le nom du formulaire d'une séance, même reçue de quelqu'un qui en a un que cet appareil n'a pas */

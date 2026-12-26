@@ -109,6 +109,8 @@ function menus(page0) {
 }
 
 function router() {
+  /* des séances lues mais pas enregistrées : elles s'oublient dès qu'on quitte leur page */
+  if (!/^#\/nouveau/.test(location.hash)) Import.lot = null;
   const page = $("#page"), p = location.hash.replace(/^#\/?/, "").split("/");
   /* une fois la base ouverte, on n'entre plus sans se connecter */
   const dehors = Base.ouverte && !Base.connecte;
@@ -134,6 +136,7 @@ function router() {
   else if (p[0] === "champs") pageChamps(page);
   else if (p[0] === "groupes") pageGroupes(page, p[1]);
   else if (p[0] === "membres") pageMembres(page);
+  else if (p[0] === "importer") pageImporter(page, p[1], p[2]);
   else if (p[0] === "nouveau") pageFormulaire(page, undefined, p[1]);
   else if (p[0] === "cas" && p[1]) p[2] === "modifier" ? pageFormulaire(page, p[1]) : p[2] === "seance" ? pageSeance(page, p[1], p[3], p[4] === "copie") : pageDetail(page, p[1]);
   else {
@@ -149,7 +152,7 @@ function router() {
 /* redessiner sous les doigts de quelqu'un ferait perdre ce qui s'écrit : dès qu'on s'est servi de la page, on la laisse */
 let pageTouchee = false;
 for (const type of ["click", "input", "change"]) document.addEventListener(type, e => { if (e.target.closest && e.target.closest("#page")) pageTouchee = true; }, true);
-const saisieEnCours = () => pageTouchee || !!$("dialog[open]") || /^#\/(nouveau|formulaires\/|cas\/[^/]+\/(seance|modifier))/.test(location.hash) ||
+const saisieEnCours = () => pageTouchee || !!$("dialog[open]") || /^#\/(nouveau|importer|formulaires\/|cas\/[^/]+\/(seance|modifier))/.test(location.hash) ||
   $$("#page input:not([type=checkbox], [type=radio]), #page textarea").some(c => c.value !== c.defaultValue);
 /* interroger la base sans faire attendre : la page n'est redessinée que si quelque chose a changé */
 async function actualiser(demande) {

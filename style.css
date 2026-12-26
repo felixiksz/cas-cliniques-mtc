@@ -305,3 +305,9 @@ bio-t b { font-weight: 700; }
 .ico .n { position: absolute; top: 0; right: -2px; min-width: 15px; padding: 0 3px; border-radius: 8px; background: var(--pop, var(--accent)); color: var(--sur-pop, var(--carte)); font-size: .64rem; font-weight: 700; line-height: 15px; }
 .actions-cas { margin-bottom: 8px; } .actions-cas > .rang { gap: 2px; } .actions-cas > .bulle { width: 100%; }
 dt .ico, .evo-nom .ico, .evo-val .ico { width: 26px; height: 26px; }
+
+/* ---------- import des PDF ---------- */
+.choisir-pdf { position: relative; display: inline-block; cursor: pointer; } .choisir-pdf input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.choisir-pdf:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+#resume-import ul { margin: 6px 0; padding-left: 20px; }
+.import textarea, #resume-import ~ #f textarea { field-sizing: content; min-height: 3lh; max-height: 60vh; } .import .carte { margin-inline: 0; }

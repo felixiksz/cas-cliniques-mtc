@@ -40,6 +40,22 @@ python -m http.server 8794
 
 Puis ouvrir http://localhost:8794. Un seul profil par appareil.
 
+## L'appli
+
+Le site s'installe sur l'écran d'accueil (`manifest.webmanifest`, `sw.js`, `js/appli.js`) et s'ouvre sans réseau. Le réseau
+passe toujours en premier : publier suffit, rien à réinstaller. À chaque publication, changer le `?v=` de tous les fichiers
+dans `index.html`, sinon l'ancienne version reste en réserve sur les appareils.
+
+## Importer d'Itiaki
+
+`js/itiaki.js` lit les séances exportées en PDF, sur l'appareil, avec pdf.js (`pdfjs/`, copie de la version 4.10.38). Il
+s'appuie sur la mise en page : couleurs, tailles et colonnes. Si Itiaki change la sienne, c'est là qu'il faut regarder.
+Noms de la personne et du praticien, et dates, ne sont pas repris ; seuls restent les délais entre séances. Un champ
+qu'aucun champ du site ne recouvre garde son intitulé (identifiant `it-…`) et voyage avec le cas. Les correspondances
+sont dans `Itiaki.VERS`. Sur Android, l'appli installée reçoit aussi les PDF par « Partager ».
+
+Ne jamais mettre de PDF d'Itiaki dans ce dépôt : il est public.
+
 ## La page d'un cas
 
 À gauche (en haut sur téléphone, replié sur une ligne), le genre, l'âge et les champs épinglés restent à portée. Dès

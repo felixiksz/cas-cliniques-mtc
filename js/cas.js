@@ -76,7 +76,8 @@ function pageCas(page) {
     `<div class="rang entre"><h2>${esc(salon.nom)} ${bulle(esc(salon.aide))}</h2><a class="bouton principal" href="#/nouveau${salon.groupe ? "/" + salon.groupe : ""}">+ Déposer un cas</a></div>` + (salon.groupe ? htmlMembresGroupe(Invitations.groupe(salon.groupe)) : "") +
     (Partage.attente && !Coffre.aActiver ? `<p class="aide">${Partage.attente > 1 ? `${Partage.attente} cas ne peuvent pas encore s'ouvrir ici : ils s'ouvriront` : "Un cas ne peut pas encore s'ouvrir ici : il s'ouvrira"} dès qu'un membre qui y a déjà accès sera passé sur le site.${Partage.attenteMiennes ? " Exception : un cas à toi que personne d'autre ne pouvait ouvrir restera fermé." : ""}</p>` : "") +
     `<input type="search" id="q" placeholder="Chercher un motif, un signe, un point" aria-label="Chercher" value="${esc(filtreCas.q)}">` +
-    `<div class="rang puces">${[["", "Tous"], ...Object.entries(STATUTS)].map(([k, n]) => `<button type="button" data-s="${k}" class="${k ? "f-" + k : ""}${filtreCas.statut === k ? " actif" : ""}">${n}</button>`).join("")}</div><div id="res"></div><p class="tuto-lien"><a href="#/prise-en-main">Visite guidée</a></p>`;
+    `<div class="rang puces">${[["", "Tous"], ...Object.entries(STATUTS)].map(([k, n]) => `<button type="button" data-s="${k}" class="${k ? "f-" + k : ""}${filtreCas.statut === k ? " actif" : ""}">${n}</button>`).join("")}</div><div id="res"></div><p class="tuto-lien"><a href="#/prise-en-main">Visite guidée</a></p>${Appli.html()}`;
+  Appli.brancher(page);
   Demandes.brancher(page, () => pageCas(page));
   Tuto.brancherInvite(() => pageCas(page));
   $$("[data-salon]", page).forEach(b => b.onclick = () => { filtreCas.salon = b.dataset.salon; pageCas(page); });
@@ -172,7 +173,7 @@ function pageDetail(page, id) {
       Object.keys(t.hypotheses).length ? `<div class="carte propositions"><h3>Propositions de diag</h3>${Object.entries(t.hypotheses).map(([qui, h]) => `<p><strong>${esc(Store.nom(qui))}</strong> : ${paragraphe(h.texte)}</p>`).join("")}` +
         (estEssai(c) && t.hypotheses[moi] ? `<button type="button" id="remasquer">Masquer à nouveau</button>` : "") + `</div>` : "") +
     /* après tout ce qui se lit d'une séance, diagnostic et traitement compris */
-    (auteur ? `<p><a class="bouton ajout" href="#/cas/${c.id}/seance">+ Ajouter une séance</a></p>` : "") +
+    (auteur ? `<p><a class="bouton ajout" href="#/cas/${c.id}/seance">+ Ajouter une séance</a>${estEssai(c) ? "" : ` <a class="bouton ajout" href="#/importer/cas/${c.id}">Importer d'Itiaki (PDF)</a>`}</p>` : "") +
     `<h3>Commentaires</h3>${commentaires || `<p class="aide">Pas encore de commentaire.</p>`}` +
     `<form class="carte" id="commenter"><select name="cible" aria-label="Champ visé">${cibles.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join("")}</select><textarea name="t" rows="3" placeholder="Ton commentaire" aria-label="Ton commentaire"></textarea><div id="cpieces"></div><p class="erreur"></p><button class="principal">Publier</button></form></div></div>`;
 
@@ -319,16 +320,18 @@ function pageFormulaire(page, id, groupe) {
   const c = id ? Store.cas(id) : null, t = c ? contenuDe(c) : null;
   if (id && (!c || c.auteur !== Store.moi || !t)) { location.hash = "#/cas/" + id; return; }
   if (!c && Partage.actif && Coffre.aActiver) { page.innerHTML = `<h2>Déposer un cas</h2><p class="carte question">Les cas sont chiffrés : <a href="#/contact">active d'abord le chiffrement sur cet appareil</a>, avec ton mot de passe.</p>`; return; }
+  /* les séances lues dans des PDF : elles remplissent la page, à relire avant de publier */
+  const lot = c ? null : Import.lot, versImport = "#/importer" + (groupe ? "/groupe/" + groupe : "");
   const v = c ? c.visibilite : { tous: !groupe, membres: [], groupes: groupe ? [groupe] : [] };
   const coche = b => b ? " checked" : "";
   const choisir = (liste, v0) => [...new Set([...liste, ...(v0 ? [v0] : [])])].map(x => `<option${x === v0 ? " selected" : ""}>${esc(x)}</option>`).join("");
-  page.innerHTML = `<p><a href="#/${c ? "cas/" + c.id : "cas"}">‹ Retour</a></p><h2>${c ? "Modifier le cas" : "Déposer un cas"}</h2><form id="f" novalidate>` +
+  page.innerHTML = `<p><a href="#/${c ? "cas/" + c.id : "cas"}">‹ Retour</a></p><h2>${c ? "Modifier le cas" : "Déposer un cas"}</h2>${lot ? Import.resume(lot) : c ? "" : `<p><a class="bouton ajout" href="${versImport}">Importer d'Itiaki (PDF)</a></p>`}<form id="f" novalidate>` +
     `<div class="carte"><label>Titre ${bulle("Il reste visible même si le cas est protégé.")}<input name="titre" value="${esc(c ? c.titre : "")}"></label>` +
     `<div class="rang"><label>Genre<select name="sexe"><option value="">Choisir</option>${choisir(SEXES, c && c.sexe)}</select></label><label>Tranche d'âge<select name="age"><option value="">Choisir</option>${choisir(AGES, c && c.age)}</select></label></div>` +
     `<div class="rang"><label>Taille, à peu près (facultatif)<select name="taille"><option value="">Non précisée</option>${choisir(TAILLES, t && t.taille)}</select></label><label>Poids, à peu près (facultatif)<select name="poids"><option value="">Non précisé</option>${choisir(POIDS, t && t.poids)}</select></label></div>` +
-    `<label>Motif de consultation<textarea name="motif" rows="2">${esc(t ? t.motif : "")}</textarea></label>` +
+    `<label>Motif de consultation<textarea name="motif" rows="2">${esc(t ? t.motif : lot ? lot.motif : "")}</textarea></label>` +
     `<label>J'ai besoin de votre aide pour&nbsp;: (facultatif)<textarea name="question" rows="2">${esc(t ? t.question : "")}</textarea></label></div>` + `<div id="terrain"></div>` +
-    (c ? "" : `<h3>Première séance ${bulle("Tout est facultatif : ouvre seulement les rubriques utiles.")}</h3><div id="seance"></div><div class="carte"><div id="pieces"></div></div>`) +
+    (c ? "" : lot ? `<h3>Séances</h3><div id="seances-import"></div>` : `<h3>Première séance ${bulle("Tout est facultatif : ouvre seulement les rubriques utiles.")}</h3><div id="seance"></div><div class="carte"><div id="pieces"></div></div>`) +
     `<div class="carte"><label class="case"><input type="checkbox" name="masque"${coche(t && t.masque)}> <span>Masquer diagnostic et traitement ${bulle("Chaque personne ne les voit qu'après avoir donné son avis.")}</span></label></div>` +
     `<fieldset class="carte" id="qui-voit"><legend>Qui peut voir ce cas</legend><label class="case"><input type="radio" name="portee" value="tous"${coche(v.tous)}> Tout le monde, dans le salon ouvert</label><label class="case"><input type="radio" name="portee" value="choix"${coche(!v.tous)}> Seulement des groupes ou des personnes</label>` +
     `<div id="choix"${v.tous ? " hidden" : ""}><p class="aide">Groupes</p>${Store.db.groupes.filter(g => (g.membres.includes(Store.moi) || g.createur === Store.moi) && !(g.aCreer && (c ? c.enligne : Partage.actif))).map(g => `<label class="case"><input type="checkbox" name="groupe" value="${g.id}"${coche(v.groupes.includes(g.id))}> ${esc(g.nom)} <small>${g.membres.length} personne${g.membres.length > 1 ? "s" : ""}</small></label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
@@ -336,9 +339,9 @@ function pageFormulaire(page, id, groupe) {
     `<label class="case"><input type="checkbox" name="protege"${coche(c && c.protege)}> Protéger par un mot de passe</label><div id="mdp"${c && c.protege ? "" : " hidden"}><label>${c && c.protege ? "Nouveau mot de passe (vide : inchangé)" : "Mot de passe (8 caractères au moins)"}<input type="password" name="motdepasse" autocomplete="new-password"></label><p class="aide">Un mot de passe oublié ne se retrouve pas : le contenu serait perdu.</p></div></fieldset>` +
     htmlAccord + `<p class="erreur fin"></p><button class="principal">${c ? "Enregistrer" : "Publier le cas"}</button></form>`;
   const f = $("#f");
-  const pieces = c ? null : zonePieces($("#pieces"));
-  const zTerrain = zoneChamps($("#terrain"), { terrain: true, ouvert: true, valeurs: t ? t.terrain : {}, ajouts: t ? t.ajoutsTerrain || [] : [] });
-  const zSeance = c ? null : zoneChamps($("#seance"));
+  const pieces = c || lot ? null : zonePieces($("#pieces"));
+  const zTerrain = zoneChamps($("#terrain"), { terrain: true, ouvert: true, valeurs: t ? t.terrain : lot ? Itiaki.epingler({}, lot.seances, 1) : {}, ajouts: t ? t.ajoutsTerrain || [] : [] });
+  const zSeance = c || lot ? null : zoneChamps($("#seance")), zLot = lot ? Import.zone($("#seances-import"), lot) : null;
   $$("[name=portee]", f).forEach(r => r.onchange = () => { $("#choix").hidden = f.portee.value === "tous"; });
   f.protege.onchange = () => { $("#mdp").hidden = !f.protege.checked; };
   let enCours = false;
@@ -350,8 +353,9 @@ function pageFormulaire(page, id, groupe) {
     const visibilite = f.portee.value === "tous" ? { tous: true, membres: [], groupes: [] } : { tous: false, membres: $$("[name=membre]:checked", f).map(x => x.value), groupes: $$("[name=groupe]:checked", f).map(x => x.value) };
     if (!visibilite.tous && !visibilite.membres.length && !visibilite.groupes.length) { erreur.textContent = "Choisis au moins un groupe ou une personne."; return; }
     if (f.protege.checked && !(c && c.protege && !mdp) && mdp.length < 8) { erreur.textContent = "Le mot de passe doit compter au moins 8 caractères."; return; }
-    const seance = c ? null : zSeance.lire(), epingle = zTerrain.lire(), terrain = epingle.champs;
-    if (!controler(f, [titre, motif, question, ...Object.values(terrain), ...Object.values(seance ? seance.champs : {})])) return;
+    const importees = lot ? zLot.lire() : null, seance = c || lot ? null : zSeance.lire(), epingle = zTerrain.lire(), terrain = epingle.champs;
+    if (lot && !importees.length) { erreur.textContent = "Aucune séance à importer."; return; }
+    if (!controler(f, [titre, motif, question, ...Object.values(terrain), ...Object.values(seance ? seance.champs : {}), ...(importees || []).flatMap(s => [s.delai, ...Object.values(s.champs)])])) return;
     enCours = true;
     const contenu = t || { motif: "", question: "", masque: false, seances: [], commentaires: [], hypotheses: {}, synthese: "" };
     Object.assign(contenu, { motif, question, terrain, ajoutsTerrain: epingle.ajouts, masque: f.masque.checked, taille: f.taille.value, poids: f.poids.value });
@@ -367,7 +371,8 @@ function pageFormulaire(page, id, groupe) {
     /* en ligne, les pièces gardent la clé du cas : le mot de passe ne protège que celle-ci */
     const cle = cas.enligne ? Partage.K(cas) : passe;
     if (c && !cas.enligne && passe !== ancienne) for (const p of toutesPieces(contenu)) { const b = await Medias.lire(p.id, ancienne); if (b) await Medias.ecrire(p.id, b, passe); }
-    if (!c) { await pieces.arreter(); contenu.seances.push({ id: uid(), delai: "", ...seance, medias: await pieces.enregistrer(cle) }); }
+    if (lot) contenu.seances.push(...importees);
+    else if (!c) { await pieces.arreter(); contenu.seances.push({ id: uid(), delai: "", ...seance, medias: await pieces.enregistrer(cle) }); }
     Object.assign(cas, { titre, sexe: f.sexe.value, age: f.age.value, visibilite, protege });
     delete cas.signale;
     if (protege) { delete cas.contenu; Secret.ouverts.set(cas.id, { cle: passe, contenu }); }
@@ -375,6 +380,7 @@ function pageFormulaire(page, id, groupe) {
     activite(cas);
     if (!c) Store.db.cas.push(cas);
     if (!await sauverCas(cas)) { enCours = false; erreur.textContent = "Non enregistré : réessaie."; return; }
+    Import.lot = null;
     location.hash = "#/cas/" + cas.id;
   };
 }

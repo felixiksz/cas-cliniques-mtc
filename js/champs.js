@@ -35,7 +35,7 @@ const Champ = {
 
 /* zone de saisie à rubriques : le formulaire choisi, ses champs, ceux qu'on ajoute. terrain : les informations épinglées.
    plan : les rubriques d'une séance déjà saisie, qu'on garde tant qu'on ne change pas de formulaire. */
-function zoneChamps(zone, { modele = null, plan = null, valeurs = {}, ajouts = [], terrain = false, ouvert = false } = {}) {
+function zoneChamps(zone, { modele = null, plan = null, valeurs = {}, ajouts = [], terrain = false, ouvert = false, replie = false } = {}) {
   const permis = modele && Modeles.origine(modele) && (plan || Modeles.accede(Modeles.origine(modele)));
   const initial = terrain ? null : permis ? modele : Modeles.get(null).id;
   const etat = { modele: initial, valeurs: { ...valeurs }, ajouts: [...ajouts] };
@@ -55,7 +55,7 @@ function zoneChamps(zone, { modele = null, plan = null, valeurs = {}, ajouts = [
       choix = `<div class="carte"><label>Formulaire de saisie ${bulle(esc(m.quand))}<select data-modele>${liste.map(x => `<option value="${x.id}"${x.id === etat.modele ? " selected" : ""}>${esc(x.nom)}</option>`).join("")}</select></label></div>`;
     }
     zone.innerHTML = choix + blocs().map(b => {
-      const deplie = ouverts.has(b.id) || (premier && (terrain ? ouvert : b.champs.some(c => etat.valeurs[c])));
+      const deplie = ouverts.has(b.id) || (premier && !replie && (terrain ? ouvert : b.champs.some(c => etat.valeurs[c])));
       return `<details class="carte" data-bloc="${b.id}"${deplie ? " open" : ""}><summary>${esc(b.nom)}${b.masquable ? ` <small>masquable</small>` : ""}${terrain ? ` ${bulle("Ces informations restent affichées en haut du cas.")}` : ""}</summary>` +
         b.champs.map(c => Champ.html(c in consignes ? { ...Modeles.def(c), aide: consignes[c] } : Modeles.def(c), etat.valeurs[c], !fixes.has(c))).join("") +
         `<button type="button" class="ajout" data-ajout="${b.id}">+ Ajouter un champ</button></details>`;
