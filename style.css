@@ -123,6 +123,14 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
 .evo-val > .texte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .evo-val.vide { color: var(--doux); }
 .evo-val > .num { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.evo-actions { display: flex; flex-direction: column; flex: 0 0 auto; }
+.evo-val .crayon { opacity: .55; } .evo-val .crayon:is(:hover, :focus-visible) { opacity: 1; }
+/* la case qu'on corrige déborde sur ses voisines, le temps d'écrire à l'aise ; la dernière déborde vers la gauche */
+.evo-val.saisie { z-index: 2; scroll-margin-block: 190px 90px; box-sizing: border-box; width: max(100%, min(320px, 88cqw)); padding: 10px 12px 12px; background: var(--carte); border: 2px solid var(--accent); border-radius: 12px; box-shadow: 0 10px 26px -8px rgba(10, 5, 40, .45); }
+.evo-val.saisie.derniere { justify-self: end; }
+.evo-val.saisie > form { width: 100%; margin: 0; } .evo-val.saisie .champ { margin: 0; } .evo-val.saisie .titre-champ { font-size: .82rem; }
+.evo-val.saisie textarea { field-sizing: content; min-height: 4lh; max-height: 46vh; width: 100%; box-sizing: border-box; }
+.evo-val.saisie .erreur { margin: 4px 0; } .evo-val.saisie .erreur:empty { display: none; }
 .evo-val .medias img { max-height: 200px; max-width: 100%; }
 .ecart { display: inline-block; font-size: .76rem; padding: 0 6px; border-radius: 6px; border: 1px solid var(--trait); color: var(--doux); }
 .rubrique { margin: 18px 0 0; }
@@ -142,7 +150,7 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
   .evo-nom { justify-self: start; grid-column: 1 / -1; max-width: 100cqw; align-items: center; background: none; padding: 9px 8px 0 12px; }
   .evo-val { flex-direction: column; gap: 2px; padding: 6px 8px 8px 12px; font-size: .94rem; }
   .evo-val > .texte { width: 100%; }
-  .evo-val > .ico { align-self: flex-end; }
+  .evo-actions { flex-direction: row; align-self: flex-end; margin-top: auto; }
   .fiche > div { display: block; }
 }
 .retenir { background: var(--bien-fond); }

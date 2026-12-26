@@ -133,12 +133,14 @@ function pageDetail(page, id) {
   }
   c.vus[moi] = Date.now(); Store.sauver();
   document.body.classList.add("large");
-  const ouvert = revele(c, t), vues = seancesVues(c, t, ouvert);
+  const ouvert = revele(c, t);
+  let vues = seancesVues(c, t, ouvert);
 
   /* les rubriques qu'on peut viser par un commentaire */
-  const cibles = [["", "Le cas en général"],
+  const lesCibles = () => [["", "Le cas en général"],
     ...Modeles.champsTerrain(t.ajoutsTerrain, t.terrain).filter(k => t.terrain[k]).map(k => [`terrain.${k}`, Modeles.def(k).nom]),
     ...vues.flatMap(v => v.blocs.flatMap(b => b.champs.map(k => [`${v.s.id}.${k}`, `Séance ${v.n} : ${Modeles.def(k).nom}`])))];
+  let cibles = lesCibles();
   const nomCible = k => (cibles.find(x => x[0] === k) || [])[1];
   const surCible = k => commentairesVisibles(c).filter(m => m.cible === k);
   /* l'icône reste pâle tant qu'un champ n'a pas de commentaire, et porte leur nombre dès qu'il en a */
@@ -146,7 +148,7 @@ function pageDetail(page, id) {
     const nb = surCible(cible).length;
     return boutonIco("commenter", nb ? `${nb} commentaire${nb > 1 ? "s" : ""} : ${nomCible(cible)}` : `Commenter : ${nomCible(cible)}`, `data-cible="${esc(cible)}"`, nb ? "com-plein" : "com-vide", nb ? `<span class="n">${nb}</span>` : "");
   };
-  const boutonSeance = s => auteur ? `<span class="gestes">${lienIco("dupliquer", "Dupliquer la séance", `#/cas/${c.id}/seance/${s.id}/copie`)}${lienIco("modifier", "Modifier la séance", `#/cas/${c.id}/seance/${s.id}`)}</span>` : boutonIco("signaler", "Signaler la séance", `data-signaler-seance="${s.id}"`);
+  const boutonSeance = s => auteur ? `<span class="gestes">${lienIco("dupliquer", "Dupliquer la séance", `#/cas/${c.id}/seance/${s.id}/copie`)}${lienIco("modifier", "Modifier toute la séance", `#/cas/${c.id}/seance/${s.id}`)}</span>` : boutonIco("signaler", "Signaler la séance", `data-signaler-seance="${s.id}"`);
   const uneParUne = () => vues.map(v => {
     if (v.cachee) return `<div class="carte aide">Séance ${v.n} signalée, en attente de correction.</div>`;
     const s = v.s, blocs = v.blocs.map(b => `<h4 class="rubrique">${esc(b.nom)}</h4><dl class="fiche">${b.champs.map(k => { const d = Modeles.def(k); return `<div><dt><span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="actions">${boutonCommenter(`${s.id}.${k}`)}${Epingles.bouton(c, t, k, d.nom)}</span></dt><dd>${Champ.afficher(d, s.champs[k])}</dd></div>`; }).join("")}</dl>`).join("");
@@ -185,7 +187,7 @@ function pageDetail(page, id) {
   };
   const rendreSeances = () => {
     const cote = coteACote && vues.length > 1, zone = $("#seances");
-    zone.innerHTML = cote ? htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert }) : uneParUne();
+    zone.innerHTML = cote ? htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur }) : uneParUne();
     suivreEvolution(zone);
     $$("[data-vue]", page).forEach(b => { const actif = (b.dataset.vue === "cote") === cote; b.classList.toggle("actif", actif); b.setAttribute("aria-pressed", actif); });
     afficherPieces(zone, cleDe(c));
@@ -198,10 +200,42 @@ function pageDetail(page, id) {
   const bloc = $(".epingle", page);
   /* ouvert ou replié par la recherche : le choix du lecteur ne change pas */
   bloc.ontoggle = () => { if (bloc.dataset.recherche) delete bloc.dataset.recherche; else epingleOuvert = bloc.open; };
-  $$("[data-vue]", page).forEach(b => b.onclick = () => { coteACote = b.dataset.vue === "cote"; rendreSeances(); });
+  $$("[data-vue]", page).forEach(b => b.onclick = () => { if (!Case.libre()) return; coteACote = b.dataset.vue === "cote"; rendreSeances(); });
+  /* corriger une case : le tableau se redessine sur place, sans bouger, et un commentaire en cours n'est pas perdu */
+  const editer = bouton => {
+    const [sid, ...reste] = bouton.dataset.editer.split("."), k = reste.join("."), seance = () => t.seances.find(x => x.id === sid);
+    Case.ouvrir(bouton.closest(".evo-val"), Modeles.def(k), seance().champs[k] || "", async v => {
+      const s = seance();
+      if (!s) return "Cette séance n'existe plus : recharge la page.";
+      if (!v && !s.medias.length && Object.keys(s.champs).every(x => x === k)) return "C'est la seule réponse de la séance : elle ne peut pas rester vide.";
+      const avant = JSON.stringify([s.champs, s.ajouts, s.signale]);
+      ecrireCase(t, s, k, v);
+      delete s.signale; delete c.signale; activite(c);
+      let garde = false;
+      try { garde = await sauverCas(c); } catch (e) { console.error(e); }
+      if (!garde) {
+        const x = seance();
+        if (x) { const [champs, ajouts, signale] = JSON.parse(avant); Object.assign(x, { champs, ajouts: ajouts || [] }); if (signale) x.signale = signale; }
+        return "Non enregistré : réessaie.";
+      }
+      if (!page.contains(bouton) && !$(".evo-corps", page)) return "";
+      const x = $(".evo-corps", page).scrollLeft, y = scrollY, choix = $("#commenter").cible, choisi = choix.value;
+      Case.ouverte = null;
+      vues = seancesVues(c, t, ouvert); cibles = lesCibles();
+      choix.innerHTML = cibles.map(([q, n]) => `<option value="${esc(q)}">${esc(n)}</option>`).join(""); choix.value = choisi; if (choix.selectedIndex < 0) choix.selectedIndex = 0;
+      rendreSeances(); rendreEpingles();
+      $(".evo-corps", page).scrollLeft = x; window.scrollTo(0, y);
+      const b = $$("[data-editer]", page).find(z => z.dataset.editer === bouton.dataset.editer);
+      if (b) { const z = b.closest(".evo-val"); z.classList.add("vise"); b.focus({ preventScroll: true }); }
+      toast("Enregistré.");
+      return "";
+    });
+  };
   $(".dossier", page).onclick = async e => {
     const epingle = e.target.closest("[data-epingle]"), cible = e.target.closest("[data-cible]"), seance = e.target.closest("[data-signaler-seance]");
-    if (epingle) { await Epingles.basculer(c, t, epingle.dataset.epingle); rendreEpingles(); }
+    const crayon = e.target.closest("[data-editer]");
+    if (crayon) editer(crayon);
+    else if (epingle) { await Epingles.basculer(c, t, epingle.dataset.epingle); rendreEpingles(); }
     else if (e.target.closest("[data-avis]")) { const f = $("#hypothese"); f.scrollIntoView({ behavior: "smooth", block: "center" }); f.t.focus({ preventScroll: true }); }
     else if (cible) {
       const k = cible.dataset.cible, deja = surCible(k);
