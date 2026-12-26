@@ -66,7 +66,7 @@ Ne jamais mettre de PDF d'Itiaki dans ce dépôt : il est public.
 deux séances, la vue « Évolution » donne chaque champ séance par séance, traitement en tête : un long tableau, une
 colonne par séance, de la plus ancienne à gauche à la plus récente à droite, qui glisse de côté ;
 son auteur corrige une case sur place (`Case`, dans `js/suivi.js`), et chacun masque de sa vue les
-champs qu'il veut (`Caches`, gardé sur l'appareil). L'auteur surligne les améliorations et les aggravations (`Marques`, dans
+champs qu'il veut (`Caches`) ou replie (`Replis`), choix gardés sur l'appareil. L'auteur surligne les améliorations et les aggravations (`Marques`, dans
 `js/champs.js`), pour tous ceux qui lisent le cas. Les épingles de l'auteur valent pour tous ; celles d'un lecteur, pour lui seul.
 
 L'auteur peut dupliquer une séance : la nouvelle s'ouvre remplie comme elle, à corriger ; photos et vocaux restent à leur date.

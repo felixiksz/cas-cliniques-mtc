@@ -130,6 +130,11 @@ body.large header, body.large .demo, body.large main, body.large #sous-menu { ma
 .passages { max-height: 46vh; overflow-y: auto; margin: 6px 0; } .passage { padding: 8px 0; border-top: 1px solid var(--trait); } .passage p { margin: 0 0 6px; }
 .passage .rang { gap: 6px; } button.choix-marque { padding: 4px 9px; font-size: .8rem; box-shadow: none; } button.choix-marque[aria-pressed=true] { font-weight: 700; }
 .evo-choix { margin: 4px 0 8px; } .evo-choix button { display: inline-flex; align-items: center; gap: 6px; }
+/* le nom d'un champ ou d'une rubrique se touche pour le replier ; replié, il ne reste que lui */
+html .evo-bloc button.repli { font: inherit; color: inherit; text-align: left; min-width: 0; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; transform: none; overflow-wrap: anywhere; cursor: pointer; }
+.repli::before { content: "▾"; display: inline-block; width: 1.05em; font-family: system-ui, sans-serif; } .repli[aria-expanded=false]::before { content: "▸"; }
+.evo-champ.replie .evo-nom { grid-column: 1 / -1; justify-self: start; justify-content: flex-start; padding-block: 8px; } .evo-bloc.replie > h3 { border-bottom: 0; }
+.evo-sens { gap: 4px; flex-wrap: wrap; } .evo-sens .marque { font-size: .74rem; font-weight: 600; white-space: nowrap; }
 .evo-outils-champ { display: flex; flex: 0 0 auto; } .evo-outils-champ [data-cacher], .evo-bloc h3 [data-cacher] { opacity: .55; } .evo-bloc [data-cacher]:is(:hover, :focus-visible) { opacity: 1; }
 .evo-bloc h3 .ico { width: 28px; height: 28px; vertical-align: middle; }
 .choix-champs { max-height: 50vh; } .choix-champs fieldset { border: 0; padding: 0; margin: 0 0 12px; } .choix-champs label + label { margin-left: 26px; }

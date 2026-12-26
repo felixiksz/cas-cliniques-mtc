@@ -25,10 +25,11 @@ const Epingles = {
 /* les champs que chacun met de côté dans l'évolution d'un cas, pour mieux regarder les autres : sa vue seule, sur cet
    appareil. Rien n'est effacé, et personne d'autre ne le voit. */
 const Caches = {
+  OU: "champsCaches",
   cle: c => `${Store.moi}:${c.id}`,
-  de(c) { return new Set((Store.db.champsCaches || {})[this.cle(c)] || []); },
+  de(c) { return new Set((Store.db[this.OU] || {})[this.cle(c)] || []); },
   fixer(c, ids) {
-    const tout = Store.db.champsCaches = Store.db.champsCaches || {}, l = [...ids];
+    const tout = Store.db[this.OU] = Store.db[this.OU] || {}, l = [...ids];
     if (l.length) tout[this.cle(c)] = l; else delete tout[this.cle(c)];
     Store.sauver();
   },
@@ -48,6 +49,10 @@ const Caches = {
     return true;
   }
 };
+
+/* même chose pour ce qui est replié : il n'en reste que le nom, qu'on touche pour rouvrir. Un champ se note par son
+   identifiant, une rubrique par « # » et le sien. */
+const Replis = { ...Caches, OU: "champsReplies" };
 
 /* les séances telles que ce lecteur peut les voir */
 const seancesVues = (c, t, ouvert) => t.seances.map((s, i) => {
@@ -120,34 +125,38 @@ function htmlTerrainDetache(c, t, boutonCommenter) {
 
 /* l'évolution : un long tableau, une colonne par séance, de la plus ancienne à gauche à la plus récente à droite. Il glisse
    de côté ; les numéros des séances suivent en haut, et le nom de chaque champ reste à gauche. */
-function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur, caches }) {
+function htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur, caches, replis }) {
   const num = v => `<span class="num">S${v.n}</span>`;
   const tete = vues.map(v => `<div class="evo-seance"><div class="rang entre"><strong>Séance ${v.n}${v.s.delai && !v.cachee ? ` <small>${esc(v.s.delai)}</small>` : ""}</strong>${v.cachee ? "" : boutonSeance(v.s)}</div>` +
     (v.cachee ? `<small>Signalée, en attente de correction</small>` : "") +
     (v.s.signale && !v.cachee ? `<span class="alerte">Signalée : ${esc(v.s.signale.motif)}. Modifie-la pour qu'elle redevienne visible.</span>` : "") + `</div>`).join("");
-  const rangee = (nom, cellules) => `<div class="evo-champ">${nom ? `<div class="evo-nom">${nom}</div>` : `<div class="evo-nom sans"></div>`}${cellules}</div>`;
+  const rangee = (nom, cellules) => `<div class="evo-champ${cellules ? "" : " replie"}">${nom ? `<div class="evo-nom">${nom}</div>` : `<div class="evo-nom sans"></div>`}${cellules}</div>`;
   const cellule = (v, contenu, action = "") => `<div class="evo-val${contenu ? "" : " vide"}">${num(v)}<div class="texte">${contenu || "—"}</div>${action ? `<span class="evo-actions">${action}</span>` : ""}</div>`;
   /* l'auteur corrige ou remplit une case sans quitter le tableau */
   const crayon = (v, k, nom) => auteur && !v.cachee ? boutonIco("modifier", `${valeurDe(v, k) ? "Modifier" : "Remplir"} : ${nom}, séance ${v.n}`, `data-editer="${esc(`${v.s.id}.${k}`)}"`, "crayon") : "";
   const feutre = (v, k, nom) => auteur && !v.cachee ? boutonIco("surligner", `Surligner une amélioration ou une aggravation : ${nom}, séance ${v.n}`, `data-surligner="${esc(`${v.s.id}.${k}`)}"`, "crayon") : "";
+  const plier = (cle, nom) => `<button type="button" class="repli" data-replier="${esc(cle)}" aria-expanded="${!replis.has(cle)}">${nom}</button>`;
+  /* un champ replié garde sous les yeux le sens de ses marques */
+  const sens = k => vues.filter(v => valeurDe(v, k)).flatMap(v => [...new Set((marquesDe(v, k) || []).map(m => m.s))].filter(s => Marques.SENS[s]).map(s => `<span class="marque ${s}" title="Séance ${v.n} : ${Marques.SENS[s][0].toLowerCase()}">S${v.n} ${Marques.SENS[s][1]}</span>`)).join("");
   const ligne = k => {
-    const d = Modeles.def(k);
-    return rangee(`<span>${Mouvements.champ(k)}${esc(d.nom)}</span><span class="evo-outils-champ">${Epingles.bouton(c, t, k, d.nom)}${boutonIco("cacher", `Masquer de ma vue : ${d.nom}`, `data-cacher="${esc(k)}"`)}</span>`,
-      vues.map((v, i) => cellule(v, valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k), marquesDe(v, k)) + ecart(vues, i, k) : "", (valeurDe(v, k) ? boutonCommenter(`${v.s.id}.${k}`) + feutre(v, k, d.nom) : "") + crayon(v, k, d.nom))).join(""));
+    const d = Modeles.def(k), replie = replis.has(k), marques = replie ? sens(k) : "";
+    return rangee(`${plier(k, `${Mouvements.champ(k)}${esc(d.nom)}`)}${marques ? `<span class="rang evo-sens">${marques}</span>` : ""}<span class="evo-outils-champ">${Epingles.bouton(c, t, k, d.nom)}${boutonIco("cacher", `Masquer de ma vue : ${d.nom}`, `data-cacher="${esc(k)}"`)}</span>`,
+      replie ? "" : vues.map((v, i) => cellule(v, valeurDe(v, k) ? Champ.afficher(d, valeurDe(v, k), marquesDe(v, k)) + ecart(vues, i, k) : "", (valeurDe(v, k) ? boutonCommenter(`${v.s.id}.${k}`) + feutre(v, k, d.nom) : "") + crayon(v, k, d.nom))).join(""));
   };
-  const section = (nom, corps, soin, champs) => `<section class="evo-bloc${soin ? " soin" : ""}">${nom ? `<h3><span>${esc(nom)}${champs ? ` ${boutonIco("cacher", `Masquer de ma vue toute la rubrique : ${nom}`, `data-cacher="${esc(champs.join("|"))}"`)}` : ""}</span></h3>` : ""}${corps}</section>`;
+  const section = (nom, corps, soin, champs, cle) => `<section class="evo-bloc${soin ? " soin" : ""}${cle && replis.has(cle) ? " replie" : ""}">${nom ? `<h3><span>${cle ? plier(cle, esc(nom)) : esc(nom)}${champs ? ` ${boutonIco("cacher", `Masquer de ma vue toute la rubrique : ${nom}`, `data-cacher="${esc(champs.join("|"))}"`)}` : ""}</span></h3>` : ""}${cle && replis.has(cle) ? "" : corps}</section>`;
   /* le diagnostic ouvre le tableau ; masqué, il laisse sa place à la demande d'avis */
   const masque = v => !v.cachee && !ouvert && v.s.champs.diagnostic;
   const lignes = lignesCommunes(vues), ids = lignes.flatMap(b => b.champs), restent = ids.filter(k => !caches.has(k));
   const diagnostic = restent.includes("diagnostic") ? section("", ligne("diagnostic"))
     : vues.some(masque) ? section("Diagnostic", rangee("", vues.map(v => cellule(v, masque(v) ? `<button type="button" class="discret" data-avis>Masqué : donner mon avis</button>` : "")).join(""))) : "";
-  const corps = lignes.map(b => ({ ...b, champs: b.champs.filter(k => k !== "diagnostic" && !caches.has(k)) })).filter(b => b.champs.length)
-    .map(b => section(b.nom, b.champs.map(ligne).join(""), rangBloc(b) < 2, b.champs)).join("");
-  const pieces = vues.some(v => !v.cachee && v.s.medias.length) ? section("Photos et notes vocales", rangee("", vues.map(v => cellule(v, v.cachee || !v.s.medias.length ? "" : htmlPieces(v.s.medias))).join(""))) : "";
+  const blocs = lignes.map(b => ({ ...b, champs: b.champs.filter(k => k !== "diagnostic" && !caches.has(k)) })).filter(b => b.champs.length), corps = blocs.map(b => section(b.nom, b.champs.map(ligne).join(""), rangBloc(b) < 2, b.champs, "#" + b.id));
+  const pieces = vues.some(v => !v.cachee && v.s.medias.length) ? section("Photos et notes vocales", rangee("", vues.map(v => cellule(v, v.cachee || !v.s.medias.length ? "" : htmlPieces(v.s.medias))).join("")), false, null, "#pieces") : "";
+  /* de quoi tout replier d'un geste : les rubriques, et le diagnostic qui n'en a pas */
+  const plis = [...(restent.includes("diagnostic") ? ["diagnostic"] : []), ...blocs.map(b => "#" + b.id), ...(pieces ? ["#pieces"] : [])], ouvrables = [...plis, ...restent].some(k => replis.has(k));
   const n = ids.length - restent.length;
-  const barre = ids.length ? `<div class="rang evo-choix"><button type="button" class="discret" data-choisir-champs>${ico("voir")} Champs affichés : ${restent.length} sur ${ids.length}</button>${n ? `<button type="button" class="discret" data-tout-montrer>Tout afficher</button>` : ""}${restent.some(k => vues.some(v => valeurDe(v, k) && marquesDe(v, k))) ? Marques.legende() : ""}</div>` : "";
+  const barre = ids.length ? `<div class="rang evo-choix"><button type="button" class="discret" data-choisir-champs>${ico("voir")} Champs affichés : ${restent.length} sur ${ids.length}</button>${n ? `<button type="button" class="discret" data-tout-montrer>Tout afficher</button>` : ""}${plis.some(k => !replis.has(k)) ? `<button type="button" class="discret" data-tout-replier="${esc(plis.join("|"))}">Tout replier</button>` : ""}${ouvrables ? `<button type="button" class="discret" data-tout-replier="">Tout déplier</button>` : ""}${restent.some(k => vues.some(v => valeurDe(v, k) && marquesDe(v, k))) ? Marques.legende() : ""}</div>` : "";
   return barre + `<div class="evolution" style="--seances:${vues.length}"><div class="evo-haut"><div class="evo-tete"><div class="evo-coin">${bulle("Les séances vont de la plus ancienne, à gauche, à la plus récente, à droite. Le traitement est placé en tête : on voit ses effets dans les séances suivantes.")}</div>${tete}</div></div>` +
-    `<div class="evo-corps" tabindex="0" role="region" aria-label="Évolution, de la première à la dernière séance">${diagnostic}${corps}${pieces}${ids.length && !restent.length ? `<p class="aide">Tous les champs sont masqués.</p>` : ""}</div></div>`;
+    `<div class="evo-corps" tabindex="0" role="region" aria-label="Évolution, de la première à la dernière séance">${diagnostic}${corps.join("")}${pieces}${ids.length && !restent.length ? `<p class="aide">Tous les champs sont masqués.</p>` : ""}</div></div>`;
 }
 
 /* une case du tableau devient une zone de saisie, à sa place. enregistrer(valeur) rend un message en cas de refus. */

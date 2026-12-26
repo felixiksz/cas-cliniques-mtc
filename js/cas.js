@@ -189,7 +189,7 @@ function pageDetail(page, id) {
   let toutVoir = !!Surligne.cible && Surligne.cible.adresse === location.hash;
   const rendreSeances = () => {
     const cote = coteACote && vues.length > 1, zone = $("#seances");
-    zone.innerHTML = cote ? htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur, caches: toutVoir ? new Set() : Caches.de(c) }) : uneParUne();
+    zone.innerHTML = cote ? htmlCoteACote(c, t, vues, { boutonCommenter, boutonSeance, ouvert, auteur, caches: toutVoir ? new Set() : Caches.de(c), replis: toutVoir ? new Set() : Replis.de(c) }) : uneParUne();
     suivreEvolution(zone);
     $$("[data-vue]", page).forEach(b => { const actif = (b.dataset.vue === "cote") === cote; b.classList.toggle("actif", actif); b.setAttribute("aria-pressed", actif); });
     afficherPieces(zone, cleDe(c));
@@ -212,6 +212,18 @@ function pageDetail(page, id) {
     window.scrollTo(0, y);
   };
   const cacher = ids => { if (!Case.libre()) return; Caches.fixer(c, new Set([...(toutVoir ? [] : Caches.de(c)), ...ids])); toutVoir = false; surPlace(rendreSeances); };
+  /* replier ou rouvrir : le nom touché reste sous le doigt */
+  const replier = cle => {
+    if (!Case.libre()) return;
+    const l = toutVoir ? new Set() : Replis.de(c), trouver = () => $$("[data-replier]", page).find(b => b.dataset.replier === cle);
+    if (l.has(cle)) l.delete(cle); else l.add(cle);
+    Replis.fixer(c, l);
+    toutVoir = false;
+    const y = trouver().getBoundingClientRect().top;
+    surPlace(rendreSeances);
+    const b = trouver();
+    if (b) { window.scrollBy(0, b.getBoundingClientRect().top - y); b.focus({ preventScroll: true }); }
+  };
   /* corriger une case : le tableau se redessine sur place, sans bouger, et un commentaire en cours n'est pas perdu */
   const viser = cle => { const [sid, ...reste] = cle.split("."), k = reste.join("."); return { k, seance: () => t.seances.find(x => x.id === sid) }; };
   /* change la séance, enregistre et redessine ; en cas d'échec elle revient à ce qu'elle était. Rend le motif d'un refus. */
@@ -258,6 +270,13 @@ function pageDetail(page, id) {
     const feutre = e.target.closest("[data-surligner]");
     if (crayon) editer(crayon);
     else if (feutre) surligner(feutre);
+    else if (e.target.closest("[data-replier]")) replier(e.target.closest("[data-replier]").dataset.replier);
+    else if (e.target.closest("[data-tout-replier]")) {
+      if (!Case.libre()) return;
+      const l = e.target.closest("[data-tout-replier]").dataset.toutReplier;
+      Replis.fixer(c, l ? new Set([...(toutVoir ? [] : Replis.de(c)), ...l.split("|")]) : []);
+      toutVoir = false; surPlace(rendreSeances);
+    }
     else if (masquer) cacher(masquer.dataset.cacher.split("|"));
     else if (e.target.closest("[data-tout-montrer]")) { if (Case.libre()) { Caches.fixer(c, []); surPlace(rendreSeances); } }
     else if (e.target.closest("[data-choisir-champs]")) { if (Case.libre() && await Caches.choisir(c, vues)) { toutVoir = false; surPlace(rendreSeances); } }
@@ -280,9 +299,12 @@ function pageDetail(page, id) {
     }
   };
   const allerAuChamp = k => {
-    /* un commentaire sur un champ mis de côté le fait revenir */
-    const id = k.slice(k.indexOf(".") + 1), caches = Caches.de(c);
-    if (!toutVoir && coteACote && !k.startsWith("terrain.") && caches.has(id) && Case.libre()) { caches.delete(id); Caches.fixer(c, caches); surPlace(rendreSeances); }
+    /* un commentaire sur un champ mis de côté ou replié le fait revenir */
+    const id = k.slice(k.indexOf(".") + 1), caches = Caches.de(c), replis = Replis.de(c), rub = "#" + (lignesCommunes(vues).find(b => b.champs.includes(id)) || {}).id;
+    if (!toutVoir && coteACote && !k.startsWith("terrain.") && (caches.has(id) || replis.has(id) || replis.has(rub)) && Case.libre()) {
+      caches.delete(id); replis.delete(id); replis.delete(rub);
+      Caches.fixer(c, caches); Replis.fixer(c, replis); surPlace(rendreSeances);
+    }
     /* sa place dans le cas ; à défaut, dans les informations épinglées */
     const reperes = $$("[data-cible]", page).filter(b => b.dataset.cible === k);
     const repere = reperes.find(b => !b.closest(".epingle")) || reperes[0];

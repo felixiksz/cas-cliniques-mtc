@@ -2,6 +2,9 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.19", date: "2026-12-26", notes: [
+    "Dans « Évolution », toucher le nom d'un champ ou d'une rubrique le replie : il n'en reste que le nom, qu'on touche à nouveau pour rouvrir. Un champ replié montre encore ses améliorations et ses aggravations. « Tout replier » et « Tout déplier » sont au-dessus du tableau."
+  ] },
   { n: "1.18", date: "2026-12-26", notes: [
     "Surligneur dans « Évolution » : dans tes cas, le feutre d'une case marque en vert ce qui s'améliore, en orangé ce qui s'aggrave, phrase par phrase ou toute la case. Les couleurs se voient aussi dans « Séance par séance », les informations épinglées, la comparaison et l'archive, par toutes les personnes qui ouvrent le cas."
   ] },
