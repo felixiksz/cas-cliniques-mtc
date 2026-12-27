@@ -123,7 +123,7 @@ async function pageContact(page, qui) {
     const dest = Contact.destinataires();
     page.innerHTML = `<h2>Messages ${aideMessages()}</h2>` + Oublis.html() +
       (dest.length ? `<div class="carte"><label>Écrire à<select id="a-qui"><option value="">Choisir une personne</option>${dest.map(k => `<option value="${esc(k)}">${esc(Contact.nom(k))}</option>`).join("")}</select></label></div>` : "") +
-      (liste || `<p class="aide">Aucun message.</p>`) + `<p class="aide">${RAPPEL_PASSE}</p>`;
+      (liste || `<p class="aide">Aucun message.</p>`) + (Notifs.possible && !Notifs.choix ? `<p><a href="#/profil">Recevoir une notification pour un nouveau message</a></p>` : "") + `<p class="aide">${RAPPEL_PASSE}</p>`;
     if ($("#a-qui")) $("#a-qui").onchange = e => { if (e.target.value) location.hash = "#/contact/" + encodeURIComponent(e.target.value); };
   }
   Oublis.brancher(page, refaire);

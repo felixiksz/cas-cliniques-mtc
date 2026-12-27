@@ -2,6 +2,9 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.21", date: "2026-12-27", notes: [
+    "Notifications, même quand l'appli est fermée : pour un message privé, et pour un commentaire ou un avis sur un de tes cas. Elles sont éteintes au départ ; chacun les règle dans « Mon profil », appareil par appareil. Elles ne montrent ni nom, ni titre, ni texte."
+  ] },
   { n: "1.20", date: "2026-12-26", notes: [
     "En haut de chaque séance, dans « Évolution », une barre verte et orangée compte les améliorations et les aggravations surlignées.",
     "« Avis global » : dans tes cas, à partir de la séance 2, choisis un niveau entre « Beaucoup mieux » et « Beaucoup moins bien » par rapport à la séance précédente. L'en-tête de la séance prend sa couleur, pour toutes les personnes qui ouvrent le cas."

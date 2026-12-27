@@ -62,3 +62,26 @@ self.addEventListener("fetch", e => {
   if (e.request.mode === "navigate") { if (u.pathname === new URL(RACINE).pathname || u.pathname.endsWith("/index.html")) e.respondWith(page(e)); return; }
   e.respondWith(fichier(e));
 });
+
+/* une notification : elle dit seulement qu'il y a du nouveau (supabase/functions/notifier) */
+const ANNONCES = {
+  message: ["Nouveau message", "Ouvre l'appli pour le lire.", () => "#/contact"],
+  commentaire: ["Du nouveau sur un de tes cas", "Un membre a laissé un commentaire ou un avis.", cas => cas ? `#/cas/${cas}` : "#/cas"],
+  essai: ["C'est un essai", "Les notifications marchent sur cet appareil.", () => "#/profil"]
+};
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data.json(); } catch (x) {}
+  const [titre, corps, ou] = ANNONCES[d.genre] || ["Cas cliniques", "Il y a du nouveau.", () => "#/cas"];
+  const cas = /^[A-Za-z0-9_-]{1,60}$/.test(d.cas || "") ? d.cas : "";
+  e.waitUntil(self.registration.showNotification(titre, { body: corps, icon: "icone.png", badge: "icone-barre.png", lang: "fr", tag: d.genre || "nouveau", renotify: true, data: { aller: ou(cas) } }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const aller = (e.notification.data || {}).aller || "#/cas";
+  e.waitUntil((async () => {
+    const page = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find(c => c.url.startsWith(RACINE));
+    if (page) { page.postMessage({ aller }); await page.focus().catch(() => {}); }
+    else await self.clients.openWindow(RACINE + aller);
+  })());
+});

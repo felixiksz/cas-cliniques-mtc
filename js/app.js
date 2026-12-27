@@ -185,6 +185,7 @@ Style.habiller();
   /* la page s'affiche tout de suite, sauf à la toute première connexion d'un appareil */
   if (!Base.connecte || Base.connue) router();
   await actualiser(() => Base.demarrer());
+  Notifs.entretenir().catch(e => console.error(e));
 })();
 
 /* ---------- la goutte, en bas : une petite fenêtre, puis PayPal dans un nouvel onglet ; rien ne s'ouvre tout seul ---------- */

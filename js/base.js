@@ -83,7 +83,12 @@ const Base = {
     await this._suite;
     return this.session.acces;
   },
-  async rpc(nom, params = {}) { return this.appel(`/rest/v1/rpc/${nom}`, { methode: "POST", corps: params, jeton: await this.jeton() }); },
+  async rpc(nom, params = {}) {
+    const r = await this.appel(`/rest/v1/rpc/${nom}`, { methode: "POST", corps: params, jeton: await this.jeton() });
+    /* un message ou un commentaire vient de partir : quelqu'un attend peut-être d'en être prévenu */
+    if (nom === "ecrire" || nom === "poser_apport") Notifs.reveiller();
+    return r;
+  },
   async table(chemin, methode, corps) { return this.appel(`/rest/v1/${chemin}`, { methode, corps, jeton: await this.jeton() }); },
 
   noterOuverte(oui) { this.ouverte = oui; localStorage.setItem(this.OUVERTE, oui ? "oui" : "non"); },
@@ -189,6 +194,9 @@ const Base = {
   },
   async changerMotDePasse(password) { await this.appel("/auth/v1/user", { methode: "PUT", corps: { password }, jeton: await this.jeton() }); },
   async deconnecter() {
+    /* cet appareil ne doit plus annoncer ce qui concerne la personne qui s'en va */
+    await Notifs.couper().catch(e => console.error(e));
+    Notifs.noter(null);
     try { await this.appel("/auth/v1/logout?scope=local", { methode: "POST", jeton: await this.jeton() }); } catch (e) {}
     this.oublier();
   },

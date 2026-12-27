@@ -46,6 +46,14 @@ Le site s'installe sur l'écran d'accueil (`manifest.webmanifest`, `sw.js`, `js/
 passe toujours en premier : publier suffit, rien à réinstaller. À chaque publication, changer le `?v=` de tous les fichiers
 dans `index.html`, sinon l'ancienne version reste en réserve sur les appareils.
 
+## Notifications
+
+Facultatives, réglées dans « Mon profil » (`js/notifications.js`) : un message, un commentaire ou un avis sur un de ses cas.
+Mise en route, une fois : exécuter `supabase/014_notifications.sql`, puis créer dans *Edge Functions* la fonction `notifier`
+avec `supabase/functions/notifier/index.ts`, vérification du JWT coupée. Elle crée sa paire de clés elle-même. La base met
+en attente « telle personne, tel genre » ; l'appareil qui vient d'écrire réveille la fonction, qui envoie. Aucun texte ni nom
+n'y passe. `sw.js` affiche la notification et ouvre la bonne page.
+
 ## Importer d'Itiaki
 
 `js/itiaki.js` lit les séances exportées en PDF, sur l'appareil, avec pdf.js (`pdfjs/`, copie de la version 4.10.38). Il
@@ -97,7 +105,8 @@ La loupe, la comparaison, l'enveloppe et un dé (le jeu Connections MTC, dans un
 discrète, fixée en bas à droite de toutes les pages.
 La loupe cherche dans tout ce que le membre a le droit de voir (pas dans les messages). L'enveloppe réunit les messages
 privés entre membres, sans qu'aucune adresse soit montrée ; on écrit aussi depuis la page Membres. Un compte en attente ne
-peut écrire qu'à la développeuse. Chacun efface de son côté. Pas de notification hors du site. Le
+peut écrire qu'à la développeuse. Chacun efface de son côté. Les notifications, facultatives,
+ne disent que « nouveau message » (voir plus bas). Le
 comparateur a deux places par membre : « Comparer » sur un cas remplit la place libre, sinon remplace le cas choisi depuis
 le plus longtemps. Version : 1.2 (dans `index.html`).
 
