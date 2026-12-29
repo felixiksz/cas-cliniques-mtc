@@ -337,7 +337,7 @@ function pageDetail(page, id) {
     const bouton = e.target;
     bouton.disabled = true;
     const neuf = await Partage.publier(c);
-    if (neuf) { toast("Cas mis en ligne."); location.hash = "#/cas/" + neuf; } else bouton.disabled = false;
+    if (neuf) { toast("Cas mis en ligne."); Rappel.proposer(); location.hash = "#/cas/" + neuf; } else bouton.disabled = false;
   };
   $("#comparer").onclick = () => { Comparer.ajouter(c.id); location.hash = "#/comparer"; };
   $("#lien").onclick = async () => {
@@ -388,6 +388,7 @@ function pageDetail(page, id) {
     t.commentaires.push({ id: uid(), auteur: moi, date: Date.now(), cible: f.cible.value, texte, medias });
     c.nb = t.commentaires.length; activite(c);
     if (!await sauverCas(c)) { publication = false; $("#commenter .erreur").textContent = "Non publié : réessaie."; return; }
+    Rappel.proposer();
     refaire();
   };
   if (!ouvert) {
@@ -481,6 +482,7 @@ function pageFormulaire(page, id, groupe) {
     if (!c) Store.db.cas.push(cas);
     if (!await sauverCas(cas)) { enCours = false; erreur.textContent = "Non enregistré : réessaie."; return; }
     Import.lot = null;
+    if (!c) Rappel.proposer();
     location.hash = "#/cas/" + cas.id;
   };
 }

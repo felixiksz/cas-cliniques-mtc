@@ -2,6 +2,10 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.27", date: "2026-12-29", notes: [
+    "Ton lien d'invitation se renouvelle tout seul quand il arrive à échéance ; un bouton « Nouveau lien » permet aussi d'en créer un autre quand tu veux (l'ancien cesse alors de fonctionner).",
+    "Après un commentaire, un cas déposé ou une demande d'entrée dans un groupe, un petit mot t'invite à partager l'outil autour de toi (au plus une fois par semaine)."
+  ] },
   { n: "1.26", date: "2026-12-29", notes: [
     "Le titre du cas d'essai est reformulé : « en cas de stress » au lieu de « sous tension »."
   ] },
