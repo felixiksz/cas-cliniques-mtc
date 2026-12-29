@@ -2,6 +2,10 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.30", date: "2026-12-29", notes: [
+    "Sous « Qui peut voir ce cas », le choix « Moi seulement » dépose un cas privé : il n'apparaît que dans « Mes cas », avec l'étiquette « Privé ».",
+    "Correction : la préparation automatique d'un lien d'invitation n'est tentée qu'une fois par visite, pour ne pas tourner en boucle."
+  ] },
   { n: "1.29", date: "2026-12-29", notes: [
     "« Nouveau lien » crée un lien d'invitation valable un mois à chaque demande, sans couper ceux que tu as déjà envoyés ; seul « Désactiver » coupe un lien.",
     "Le petit mot d'invitation à partager l'outil est écrit de façon inclusive."

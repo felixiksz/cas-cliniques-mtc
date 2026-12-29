@@ -234,8 +234,7 @@ const Partage = {
     const moi = Store.moi, t = contenuDe(c), passe = c.protege ? Secret.ouverts.get(c.id).cle : null;
     if (c.visibilite.groupes.some(g => (Store.db.groupes.find(x => x.id === g) || {}).aCreer)) { toast("Crée d'abord ce groupe en ligne, sur la page Groupes."); return null; }
     const membres = c.visibilite.membres.filter(id => (Store.membre(id) || {}).uid), groupes = c.visibilite.groupes.filter(g => Store.db.groupes.some(x => x.id === g));
-    if (!c.visibilite.tous && !membres.length && !groupes.length) { toast("Choisis d'abord qui peut voir ce cas, avec « Modifier le cas »."); return null; }
-    const qui = c.visibilite.tous ? "tous les membres" : "les personnes et groupes choisis";
+    const qui = c.visibilite.tous ? "tout le monde" : membres.length || groupes.length ? "les personnes et groupes choisis" : "toi seulement";
     if (!await demander({ titre: "Mettre ce cas en ligne ?", texte: `Il sera chiffré, puis visible par ${qui}. La copie en ligne remplacera celle de cet appareil.`, ok: "Mettre en ligne" })) return null;
     const id = uid(), copie = JSON.parse(JSON.stringify(t)), neuf = { ...c, id, enligne: true, visibilite: { tous: c.visibilite.tous, membres, groupes }, vus: {}, protege: null };
     delete neuf.contenu; delete neuf.chiffre; delete neuf.signale;

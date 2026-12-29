@@ -14,6 +14,7 @@ const Invitations = {
   mien(groupe) { return Object.entries(this.tous()).filter(([, i]) => i.par === Store.moi && (i.groupe || null) === groupe && this.valide(i)).sort((a, b) => b[1].date - a[1].date)[0]; },
   /* un nouveau lien se prépare quand il en reste moins de 15 jours : quiconque reçoit celui qui est affiché dispose de 15 jours au moins */
   SEUIL: 15 * 24 * 3600e3,
+  tentes: new Set(),
   adresse: jeton => `${location.origin}${location.pathname}#/invitation/${jeton}`,
   /* mon dernier lien pour ce groupe, valable ou non : un lien arrivé à échéance (et non désactivé à la main) se remplace tout seul */
   expire(groupe) {
@@ -47,8 +48,10 @@ const Invitations = {
       else b.disabled = false;
     });
     /* le lien est arrivé à échéance : un nouveau se crée à l'ouverture de la page */
-    const auto = $("[data-auto]", zone);
-    if (auto) auto.click();
+    /* une seule tentative par groupe et par visite du site : si le nouveau lien ne revient pas de la base (ou si
+       l'horloge de l'appareil est fausse), on ne boucle pas */
+    const auto = $$("[data-auto]", zone).find(b => !this.tentes.has(b.dataset.groupe));
+    if (auto) { this.tentes.add(auto.dataset.groupe); auto.click(); }
   }
 };
 

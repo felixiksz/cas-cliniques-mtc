@@ -36,6 +36,8 @@ function htmlVoile(t) {
   while (l.length < 8) l = l.concat(tries);
   return `<div class="flou" aria-hidden="true">${l.map(([k, n]) => { const long = Math.min(Math.max(n, 45), 150); return `<p><strong>${esc(Modeles.def(k).nom)}</strong><span>${FAUX_TEXTE.repeat(3).slice(0, long)}</span></p>`; }).join("")}</div>`;
 }
+/* ni salon ouvert, ni groupe, ni personne : le cas n'est qu'à son auteur */
+const estPrive = v => !v.tous && !v.membres.length && !v.groupes.length;
 const badge = c => `<span class="badge ${c.statut}">${STATUTS[c.statut]}</span>`;
 
 /* ce qu'on peut lire d'un cas, sous la forme [rubrique, texte] : la recherche ne voit rien de plus que la page */
@@ -96,7 +98,7 @@ function pageCas(page) {
       return `<a class="carte cas s-${c.statut}" href="#/cas/${c.id}"><div class="rang entre titre-cas"><strong>${mots.length ? extrait(c.titre, mots) : esc(c.titre)}</strong>${badge(c)}</div>` +
         `<p class="meta">${esc(quiEst(c))} · par ${esc(Store.nom(c.auteur))} · ${quand(c.date)}</p>` +
         (passage ? `<p><span class="meta">${esc(passage[0].replace(/\s*:$/, ""))} : </span>${extrait(passage[1], mots)}</p>` : t ? `<p>${esc(t.motif)}</p>` : "") +
-        `<div class="rang">${c.protege ? `<span class="etiquette">Protégé par mot de passe</span>` : ""}${Partage.actif && !c.enligne ? `<span class="etiquette">${estEssai(c) ? "Cas d'essai" : "Sur cet appareil"}</span>` : ""}` +
+        `<div class="rang">${c.auteur === Store.moi && estPrive(c.visibilite) ? `<span class="etiquette">Privé</span>` : ""}${c.protege ? `<span class="etiquette">Protégé par mot de passe</span>` : ""}${Partage.actif && !c.enligne ? `<span class="etiquette">${estEssai(c) ? "Cas d'essai" : "Sur cet appareil"}</span>` : ""}` +
         `<span class="meta pousse">${c.nb} commentaire${c.nb > 1 ? "s" : ""}${neuf ? ` · <strong class="neuf">du nouveau</strong>` : ""}${c.signale ? " · signalé" : ""}</span></div></a>`;
     }).join("") : `<p class="aide">${mots.length || filtreCas.statut ? "Aucun cas ne correspond." : "Pas encore de cas dans ce salon."}</p>`;
   };
@@ -434,8 +436,8 @@ function pageFormulaire(page, id, groupe) {
     `<label>J'ai besoin de votre aide pour&nbsp;: (facultatif)<textarea name="question" rows="2">${esc(t ? t.question : "")}</textarea></label></div>` + `<div id="terrain"></div>` +
     (c ? "" : lot ? `<h3>Séances</h3><div id="seances-import"></div>` : `<h3>Première séance ${bulle("Tout est facultatif : ouvre seulement les rubriques utiles.")}</h3><div id="seance"></div><div class="carte"><div id="pieces"></div></div>`) +
     `<div class="carte"><label class="case"><input type="checkbox" name="masque"${coche(t && t.masque)}> <span>Masquer diagnostic et traitement ${bulle("Chaque personne ne les voit qu'après avoir donné son avis.")}</span></label></div>` +
-    `<fieldset class="carte" id="qui-voit"><legend>Qui peut voir ce cas</legend><label class="case"><input type="radio" name="portee" value="tous"${coche(v.tous)}> Tout le monde, dans le salon ouvert</label><label class="case"><input type="radio" name="portee" value="choix"${coche(!v.tous)}> Seulement des groupes ou des personnes</label>` +
-    `<div id="choix"${v.tous ? " hidden" : ""}><p class="aide">Groupes</p>${Store.db.groupes.filter(g => (g.membres.includes(Store.moi) || g.createur === Store.moi) && !(g.aCreer && (c ? c.enligne : Partage.actif))).map(g => `<label class="case"><input type="checkbox" name="groupe" value="${g.id}"${coche(v.groupes.includes(g.id))}> ${esc(g.nom)} <small>${g.membres.length} personne${g.membres.length > 1 ? "s" : ""}</small></label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
+    `<fieldset class="carte" id="qui-voit"><legend>Qui peut voir ce cas</legend><label class="case"><input type="radio" name="portee" value="tous"${coche(v.tous)}> Tout le monde, dans le salon ouvert</label><label class="case"><input type="radio" name="portee" value="choix"${coche(!v.tous && !(c && estPrive(v)))}> Seulement des groupes ou des personnes</label><label class="case"><input type="radio" name="portee" value="moi"${coche(!!c && estPrive(v))}> Moi seulement</label>` +
+    `<div id="choix"${v.tous || (c && estPrive(v)) ? " hidden" : ""}><p class="aide">Groupes</p>${Store.db.groupes.filter(g => (g.membres.includes(Store.moi) || g.createur === Store.moi) && !(g.aCreer && (c ? c.enligne : Partage.actif))).map(g => `<label class="case"><input type="checkbox" name="groupe" value="${g.id}"${coche(v.groupes.includes(g.id))}> ${esc(g.nom)} <small>${g.membres.length} personne${g.membres.length > 1 ? "s" : ""}</small></label>`).join("") || `<p class="aide">Aucun groupe.</p>`}` +
     `<p class="aide">Personnes</p>${membresActifs().filter(m => m.id !== Store.moi).map(m => `<label class="case"><input type="checkbox" name="membre" value="${m.id}"${coche(v.membres.includes(m.id))}> ${esc(m.nom)}</label>`).join("")}</div>` +
     `<label class="case"><input type="checkbox" name="protege"${coche(c && c.protege)}> Protéger par un mot de passe</label><div id="mdp"${c && c.protege ? "" : " hidden"}><label>${c && c.protege ? "Nouveau mot de passe (vide : inchangé)" : "Mot de passe (8 caractères au moins)"}<input type="password" name="motdepasse" autocomplete="new-password"></label><p class="aide">Un mot de passe oublié ne se retrouve pas : le contenu serait perdu.</p></div></fieldset>` +
     htmlAccord + `<p class="erreur fin"></p><button class="principal">${c ? "Enregistrer" : "Publier le cas"}</button></form>`;
@@ -443,7 +445,7 @@ function pageFormulaire(page, id, groupe) {
   const pieces = c || lot ? null : zonePieces($("#pieces"));
   const zTerrain = zoneChamps($("#terrain"), { terrain: true, ouvert: true, valeurs: t ? t.terrain : lot ? Itiaki.epingler({}, lot.seances, 1) : {}, ajouts: t ? t.ajoutsTerrain || [] : [] });
   const zSeance = c || lot ? null : zoneChamps($("#seance")), zLot = lot ? Import.zone($("#seances-import"), lot) : null;
-  $$("[name=portee]", f).forEach(r => r.onchange = () => { $("#choix").hidden = f.portee.value === "tous"; });
+  $$("[name=portee]", f).forEach(r => r.onchange = () => { $("#choix").hidden = f.portee.value !== "choix"; });
   f.protege.onchange = () => { $("#mdp").hidden = !f.protege.checked; };
   let enCours = false;
   f.onsubmit = async e => {
@@ -451,8 +453,8 @@ function pageFormulaire(page, id, groupe) {
     if (enCours) return;
     const erreur = $(".erreur.fin", f), titre = f.titre.value.trim(), motif = f.motif.value.trim(), question = f.question.value.trim(), mdp = f.motdepasse.value;
     if (!titre || !f.sexe.value || !f.age.value || !motif) { erreur.textContent = "Il manque le titre, le genre, la tranche d'âge ou le motif."; return; }
-    const visibilite = f.portee.value === "tous" ? { tous: true, membres: [], groupes: [] } : { tous: false, membres: $$("[name=membre]:checked", f).map(x => x.value), groupes: $$("[name=groupe]:checked", f).map(x => x.value) };
-    if (!visibilite.tous && !visibilite.membres.length && !visibilite.groupes.length) { erreur.textContent = "Choisis au moins un groupe ou une personne."; return; }
+    const visibilite = f.portee.value !== "choix" ? { tous: f.portee.value === "tous", membres: [], groupes: [] } : { tous: false, membres: $$("[name=membre]:checked", f).map(x => x.value), groupes: $$("[name=groupe]:checked", f).map(x => x.value) };
+    if (f.portee.value === "choix" && estPrive(visibilite)) { erreur.textContent = "Choisis au moins un groupe ou une personne."; return; }
     if (f.protege.checked && !(c && c.protege && !mdp) && mdp.length < 8) { erreur.textContent = "Le mot de passe doit compter au moins 8 caractères."; return; }
     const importees = lot ? zLot.lire() : null, seance = c || lot ? null : zSeance.lire(), epingle = zTerrain.lire(), terrain = epingle.champs;
     if (lot && !importees.length) { erreur.textContent = "Aucune séance à importer."; return; }
