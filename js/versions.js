@@ -2,6 +2,10 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.29", date: "2026-12-29", notes: [
+    "« Nouveau lien » crée un lien d'invitation valable un mois à chaque demande, sans couper ceux que tu as déjà envoyés ; seul « Désactiver » coupe un lien.",
+    "Le petit mot d'invitation à partager l'outil est écrit de façon inclusive."
+  ] },
   { n: "1.28", date: "2026-12-29", notes: [
     "Le lien d'invitation se renouvelle avant son échéance : un nouveau est préparé quand il reste moins de 15 jours, sans couper celui que tu as déjà envoyé. Quiconque reçoit le lien affiché dispose donc de 15 jours au moins.",
     "Le petit mot d'invitation à partager l'outil est raccourci."

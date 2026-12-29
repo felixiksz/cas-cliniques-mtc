@@ -28,7 +28,7 @@ const Invitations = {
     const [jeton, i] = l;
     const relais = i.fin - Date.now() < this.SEUIL ? `<button type="button" hidden data-inviter="creer" data-auto ${g}></button>` : "";
     return `<div class="invitation">${relais}<label>Lien d'invitation, valable jusqu'au ${new Date(i.fin).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ")}<input readonly value="${esc(this.adresse(jeton))}" onfocus="this.select()"></label>` +
-      `<div class="rang"><button type="button" data-inviter="copier" data-jeton="${esc(jeton)}" ${g}>Copier</button><button type="button" data-inviter="renouveler" data-jeton="${esc(jeton)}" ${g}>Nouveau lien</button><button type="button" class="danger" data-inviter="couper" data-jeton="${esc(jeton)}" ${g}>Désactiver</button></div></div>`;
+      `<div class="rang"><button type="button" data-inviter="copier" data-jeton="${esc(jeton)}" ${g}>Copier</button><button type="button" data-inviter="creer" data-jeton="${esc(jeton)}" ${g}>Nouveau lien</button><button type="button" class="danger" data-inviter="couper" data-jeton="${esc(jeton)}" ${g}>Désactiver</button></div></div>`;
   },
   brancher(zone, refaire) {
     $$("[data-inviter]", zone).forEach(b => b.onclick = async () => {
@@ -39,11 +39,9 @@ const Invitations = {
         return;
       }
       if (inviter === "couper" && !await demander({ titre: "Désactiver ce lien ?", texte: "Plus personne ne pourra s'en servir. Les comptes déjà créés restent.", ok: "Désactiver" })) return;
-      if (inviter === "renouveler" && !await demander({ titre: "Créer un nouveau lien ?", texte: "L'ancien lien cessera de fonctionner. Les comptes déjà créés restent.", ok: "Nouveau lien" })) return;
       b.disabled = true;
       const g = b.dataset.groupe || null;
       const agir = () => inviter === "couper" ? Base.rpc("couper_invitation", { j: jeton })
-        : inviter === "renouveler" ? Base.rpc("couper_invitation", { j: jeton }).then(() => Base.rpc("creer_invitation", { g }))
         : Base.rpc("creer_invitation", { g });
       if (await tenter(() => Base.faire(agir))) refaire();
       else b.disabled = false;
@@ -65,7 +63,7 @@ const Rappel = {
     setTimeout(() => {
       const z = document.createElement("div");
       z.id = "rappel-partage"; z.setAttribute("role", "status");
-      z.innerHTML = `<p>N'hésite pas à partager cet outil : plus on est de praticiens, plus les avis sont riches.</p><div class="rang"><button type="button" class="principal" data-rappel="inviter">Inviter quelqu'un</button><button type="button" data-rappel="fermer">Fermer</button></div>`;
+      z.innerHTML = `<p>N'hésite pas à partager cet outil : plus on est de praticien.ne.s, plus les avis sont riches.</p><div class="rang"><button type="button" class="principal" data-rappel="inviter">Inviter quelqu'un</button><button type="button" data-rappel="fermer">Fermer</button></div>`;
       z.onclick = e => { const b = e.target.closest("[data-rappel]"); if (!b) return; z.remove(); if (b.dataset.rappel === "inviter") location.hash = "#/membres"; };
       document.body.appendChild(z);
       setTimeout(() => z.isConnected && z.remove(), 20000);
