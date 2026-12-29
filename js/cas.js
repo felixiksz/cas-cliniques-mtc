@@ -131,6 +131,8 @@ function pageDetail(page, id) {
     };
     return;
   }
+  /* la dernière fois qu'on a ouvert ce cas : les commentaires venus depuis sont nouveaux */
+  const avant = c.vus[moi] || 0;
   c.vus[moi] = Date.now(); Store.sauver();
   document.body.classList.add("large");
   const ouvert = revele(c, t);
@@ -159,7 +161,7 @@ function pageDetail(page, id) {
   const masquees = ciblesMasquees(t);
   const commentaires = t.commentaires.filter(m => ouvert || !masquees.has(m.cible)).map(m =>
     m.signale && m.auteur !== moi ? `<div class="com aide">Commentaire signalé, en attente de correction.</div>` :
-      `<div class="com"${m.cible && nomCible(m.cible) ? ` data-vers="${esc(m.cible)}"` : ""}><p class="meta"><strong>${esc(Store.nom(m.auteur))}</strong> · ${quand(m.date)}${m.cible && nomCible(m.cible) ? ` <button type="button" class="etiquette vers" title="Voir ce champ">${esc(nomCible(m.cible))} ↑</button>` : ""}</p>` +
+      `<div class="com${avant && m.auteur !== moi && m.date > avant ? " nouveau-com" : ""}"${m.cible && nomCible(m.cible) ? ` data-vers="${esc(m.cible)}"` : ""}><p class="meta"><strong>${esc(Store.nom(m.auteur))}</strong> · ${quand(m.date)}${avant && m.auteur !== moi && m.date > avant ? ` · <strong class="neuf">nouveau</strong>` : ""}${m.cible && nomCible(m.cible) ? ` <button type="button" class="etiquette vers" title="Voir ce champ">${esc(nomCible(m.cible))} ↑</button>` : ""}</p>` +
       (m.signale ? `<p class="alerte">Signalé : ${esc(m.signale.motif)}. Corrige-le pour qu'il redevienne visible.</p>` : "") + `<p>${paragraphe(m.texte)}</p>${htmlPieces(m.medias)}` +
       `<div class="rang fin">${m.auteur === moi ? boutonIco("modifier", "Modifier mon commentaire", `data-com="corriger" data-m="${m.id}"`) + boutonIco("supprimer", "Supprimer mon commentaire", `data-com="effacer" data-m="${m.id}"`) : boutonIco("signaler", "Signaler ce commentaire", `data-com="signaler" data-m="${m.id}"`)}</div></div>`).join("");
 
@@ -199,6 +201,9 @@ function pageDetail(page, id) {
 
   const refaire = () => pageDetail(page, id);
   $$(".com", page).forEach(z => afficherPieces(z, cleDe(c)));
+  /* on arrive sur le premier commentaire nouveau, sauf si l'on vient d'une recherche : elle montre déjà son passage */
+  const premier = $(".nouveau-com", page);
+  if (premier && !toutVoir) setTimeout(() => premier.isConnected && premier.scrollIntoView({ block: "center" }), 150);
   const bloc = $(".epingle", page);
   /* ouvert ou replié par la recherche : le choix du lecteur ne change pas */
   bloc.ontoggle = () => { if (bloc.dataset.recherche) delete bloc.dataset.recherche; else epingleOuvert = bloc.open; };

@@ -51,6 +51,7 @@ html .vues label, html[data-theme] .vues label { display: inline-flex; flex-dire
 .tableau th, .tableau td { text-align: left; padding: 7px 10px; border-top: 1px solid var(--trait); vertical-align: top; }
 .defile-x { overflow-x: auto; } .tableau td:last-child, .tableau th:last-child { white-space: nowrap; }
 .tableau th { font-weight: 600; font-size: .8rem; color: var(--doux); border-top: 0; }
+.com.nouveau-com { box-shadow: inset 4px 0 0 var(--suivi); }
 html button.poignee { min-width: 0; width: 28px; height: 28px; padding: 0; margin-right: 2px; border: 0; background: transparent; box-shadow: none; color: var(--doux); font-size: 1.2rem; line-height: 1; cursor: grab; touch-action: none; vertical-align: middle; }
 .ligne-champ.glisse { opacity: .4; } .depot { position: fixed; z-index: 60; height: 4px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .rang.titre-cas { flex-wrap: nowrap; align-items: baseline; } .titre-cas > :first-child { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
