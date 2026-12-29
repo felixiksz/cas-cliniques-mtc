@@ -54,8 +54,19 @@ const Store = {
   },
   sauver() {
     /* les cas en ligne ne sont gardés que chiffrés (db.distant), jamais sous leur forme lisible */
-    try { localStorage.setItem(CLE, JSON.stringify({ ...this.db, cas: this.db.cas.filter(c => !c.enligne) })); }
-    catch (e) { toast("Enregistrement impossible : mémoire du navigateur pleine."); throw e; }
+    const complet = { ...this.db, cas: this.db.cas.filter(c => !c.enligne) };
+    try { localStorage.setItem(CLE, JSON.stringify(complet)); this.plein = false; return; } catch (e) { var erreur = e; }
+    /* connectée, la personne retrouve tout depuis la base : on garde l'essentiel sur l'appareil et le reste le temps de la page,
+       pour que le site continue de s'ouvrir et de montrer les cas même quand la mémoire du navigateur est pleine */
+    if (Base.connecte) {
+      const allege = { ...complet, distant: {}, courrier: [], formulairesEnLigne: [], formulaires: Object.fromEntries(Object.entries(complet.formulaires || {}).filter(([, v]) => !v.enLigne)) };
+      try { localStorage.setItem(CLE, JSON.stringify(allege)); return; } catch (e) { erreur = e; }
+      if (!this.plein) toast("La mémoire du navigateur est pleine (l'Assistant et le jeu partagent la même) : tout se charge depuis la base, mais rien n'est gardé sur cet appareil.");
+      this.plein = true;
+      return;
+    }
+    toast("Enregistrement impossible : mémoire du navigateur pleine.");
+    throw erreur;
   },
   get moi() { return this.db.moi; },
   membre(id) { return this.db.membres.find(m => m.id === id); },

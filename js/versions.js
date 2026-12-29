@@ -2,6 +2,9 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.22", date: "2026-12-29", notes: [
+    "Quand la mémoire du navigateur est pleine, le site s'ouvre et affiche quand même tes cas, ceux créés depuis un autre appareil compris : tout se charge depuis la base, et un message le signale."
+  ] },
   { n: "1.21", date: "2026-12-27", notes: [
     "Notifications, même quand l'appli est fermée : pour un message privé, et pour un commentaire ou un avis sur un de tes cas. Elles sont éteintes au départ ; chacun les règle dans « Mon profil », appareil par appareil. Elles ne montrent ni nom, ni titre, ni texte."
   ] },

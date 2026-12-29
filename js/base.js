@@ -38,7 +38,7 @@ const Base = {
   lu: 0,
   _suite: null,
 
-  get session() { try { return JSON.parse(localStorage.getItem(this.SESSION)); } catch (e) { return null; } },
+  get session() { try { return JSON.parse(localStorage.getItem(this.SESSION)) || this.enMemoire || null; } catch (e) { return this.enMemoire || null; } },
   get connecte() { return !!this.session; },
   message(e) { return this.MESSAGES[e && e.code] || `Une erreur s'est produite${e && e.status ? ` (code ${e.status})` : ""}. Réessaie.`; },
 
@@ -71,7 +71,8 @@ const Base = {
     return d;
   },
 
-  garder(d) { localStorage.setItem(this.SESSION, JSON.stringify({ uid: d.user.id, acces: d.access_token, suite: d.refresh_token, fin: Date.now() + d.expires_in * 1000 })); },
+  /* si la mémoire du navigateur est pleine, la connexion tient quand même le temps de la page */
+  garder(d) { this.enMemoire = { uid: d.user.id, acces: d.access_token, suite: d.refresh_token, fin: Date.now() + d.expires_in * 1000 }; try { localStorage.setItem(this.SESSION, JSON.stringify(this.enMemoire)); } catch (e) {} },
   /* le laissez-passer en cours, renouvelé quand il arrive à terme */
   async jeton() {
     const s = this.session;
@@ -91,7 +92,7 @@ const Base = {
   },
   async table(chemin, methode, corps) { return this.appel(`/rest/v1/${chemin}`, { methode, corps, jeton: await this.jeton() }); },
 
-  noterOuverte(oui) { this.ouverte = oui; localStorage.setItem(this.OUVERTE, oui ? "oui" : "non"); },
+  noterOuverte(oui) { this.ouverte = oui; try { localStorage.setItem(this.OUVERTE, oui ? "oui" : "non"); } catch (e) {} },
   /* avant le premier affichage, sans rien demander au réseau : on part de ce que l'appareil sait déjà. Tant que la base
      n'a pas dit le contraire, on la tient pour ouverte. */
   preparer() {
@@ -202,7 +203,7 @@ const Base = {
   },
   oublier() {
     const s = this.session;
-    localStorage.removeItem(this.SESSION);
+    localStorage.removeItem(this.SESSION); this.enMemoire = null;
     Coffre.fermer(s && s.uid);
     Partage.fermer();
     if (Store.db) { Object.assign(Store.db, { demandes: [], invitations: {}, oublis: [], provisoires: {}, courrier: [], place: null, champsEnLigne: false, champs: (Store.db.champs || []).filter(c => !c.enLigne) }); this.poserFormulaires([]); Store.sauver(); }
