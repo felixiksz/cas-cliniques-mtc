@@ -10,7 +10,10 @@ const Invitations = {
   tous() { return Store.db.invitations = Store.db.invitations || {}; },
   groupe(id) { return Store.db.groupes.find(g => g.id === id); },
   valide(i) { return !!i && !i.coupe && Date.now() < i.fin; },
-  mien(groupe) { return Object.entries(this.tous()).find(([, i]) => i.par === Store.moi && (i.groupe || null) === groupe && this.valide(i)); },
+  /* mon lien le plus récent encore valable : les plus anciens, déjà envoyés, restent valables jusqu'à leur propre échéance */
+  mien(groupe) { return Object.entries(this.tous()).filter(([, i]) => i.par === Store.moi && (i.groupe || null) === groupe && this.valide(i)).sort((a, b) => b[1].date - a[1].date)[0]; },
+  /* un nouveau lien se prépare quand il en reste moins de 15 jours : quiconque reçoit celui qui est affiché dispose de 15 jours au moins */
+  SEUIL: 15 * 24 * 3600e3,
   adresse: jeton => `${location.origin}${location.pathname}#/invitation/${jeton}`,
   /* mon dernier lien pour ce groupe, valable ou non : un lien arrivé à échéance (et non désactivé à la main) se remplace tout seul */
   expire(groupe) {
@@ -23,7 +26,8 @@ const Invitations = {
     const l = this.mien(groupe), g = `data-groupe="${esc(groupe || "")}"`;
     if (!l) return `<div class="invitation"><button type="button" class="ajout" data-inviter="creer" ${this.expire(groupe) ? "data-auto " : ""}${g}>Créer un lien d'invitation</button></div>`;
     const [jeton, i] = l;
-    return `<div class="invitation"><label>Lien d'invitation, valable jusqu'au ${new Date(i.fin).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ")}<input readonly value="${esc(this.adresse(jeton))}" onfocus="this.select()"></label>` +
+    const relais = i.fin - Date.now() < this.SEUIL ? `<button type="button" hidden data-inviter="creer" data-auto ${g}></button>` : "";
+    return `<div class="invitation">${relais}<label>Lien d'invitation, valable jusqu'au ${new Date(i.fin).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ")}<input readonly value="${esc(this.adresse(jeton))}" onfocus="this.select()"></label>` +
       `<div class="rang"><button type="button" data-inviter="copier" data-jeton="${esc(jeton)}" ${g}>Copier</button><button type="button" data-inviter="renouveler" data-jeton="${esc(jeton)}" ${g}>Nouveau lien</button><button type="button" class="danger" data-inviter="couper" data-jeton="${esc(jeton)}" ${g}>Désactiver</button></div></div>`;
   },
   brancher(zone, refaire) {
@@ -61,7 +65,7 @@ const Rappel = {
     setTimeout(() => {
       const z = document.createElement("div");
       z.id = "rappel-partage"; z.setAttribute("role", "status");
-      z.innerHTML = `<p>N'hésite pas à partager cet outil autour de toi : plus on est de praticiens, plus les avis sont riches.</p><div class="rang"><button type="button" class="principal" data-rappel="inviter">Inviter quelqu'un</button><button type="button" data-rappel="fermer">Fermer</button></div>`;
+      z.innerHTML = `<p>N'hésite pas à partager cet outil : plus on est de praticiens, plus les avis sont riches.</p><div class="rang"><button type="button" class="principal" data-rappel="inviter">Inviter quelqu'un</button><button type="button" data-rappel="fermer">Fermer</button></div>`;
       z.onclick = e => { const b = e.target.closest("[data-rappel]"); if (!b) return; z.remove(); if (b.dataset.rappel === "inviter") location.hash = "#/membres"; };
       document.body.appendChild(z);
       setTimeout(() => z.isConnected && z.remove(), 20000);
