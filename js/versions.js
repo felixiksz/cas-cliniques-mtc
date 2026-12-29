@@ -2,6 +2,9 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.26", date: "2026-12-29", notes: [
+    "Le titre du cas d'essai est reformulé : « en cas de stress » au lieu de « sous tension »."
+  ] },
   { n: "1.25", date: "2026-12-29", notes: [
     "Une annonce en haut des cas présente l'appli installable (iPhone et iPad compris) et les notifications ; elle disparaît dès qu'on la ferme."
   ] },

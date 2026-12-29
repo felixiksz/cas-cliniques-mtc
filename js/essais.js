@@ -97,7 +97,7 @@ const Essais = {
       nb: contenu.commentaires.length, activite: m - age, activitePar: moi, vus: { [moi]: m }, contenu: { synthese: "", hypotheses: {}, masque: true, ...this.MORPHO[id], ...contenu } });
 
     return [
-      cas("essai-suivi-simple", h, { titre: "Ventre ballonné et transit irrégulier sous tension (essai)", sexe: "Femme", age: "30-34 ans", statut: "suivi" }, {
+      cas("essai-suivi-simple", h, { titre: "Ventre ballonné et transit irrégulier en cas de stress (essai)", sexe: "Femme", age: "30-34 ans", statut: "suivi" }, {
         motif: "Ballonnements et alternance de constipation et de selles molles depuis un an, plus marqués les semaines chargées.",
         question: this.QUESTIONS["essai-suivi-simple"][1],
         terrain: { mode_de_vie: "Travail sur écran avec des échéances serrées, repas pris vite, marche une fois par semaine.", consommation: "Pas de tabac. Un ou deux verres le week-end. Quatre cafés par jour.",
