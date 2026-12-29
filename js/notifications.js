@@ -4,7 +4,8 @@
 const Notifs = {
   GENRES: { messages: "Un message privé", commentaires: "Un commentaire ou un avis sur un de mes cas" },
   possible: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
-  get adresse() { return `${Base.URL}/functions/v1/notifier`; },
+  /* Supabase a donné l'adresse « smooth-handler » à la fonction « notifier » : elle ne change plus, c'est elle qu'on appelle */
+  get adresse() { return `${Base.URL}/functions/v1/smooth-handler`; },
   /* ce que la personne connectée a choisi ici : { messages, commentaires, adresse } */
   get choix() { return (Store.db.notifs || {})[Store.moi] || null; },
   noter(v) { const n = Store.db.notifs = Store.db.notifs || {}; if (v) n[Store.moi] = v; else delete n[Store.moi]; Store.sauver(); },

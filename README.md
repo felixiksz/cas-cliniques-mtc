@@ -50,7 +50,7 @@ dans `index.html`, sinon l'ancienne version reste en réserve sur les appareils.
 
 Facultatives, réglées dans « Mon profil » (`js/notifications.js`) : un message, un commentaire ou un avis sur un de ses cas.
 Mise en route, une fois : exécuter `supabase/014_notifications.sql`, puis créer dans *Edge Functions* la fonction `notifier`
-avec `supabase/functions/notifier/index.ts`, vérification du JWT coupée. Elle crée sa paire de clés elle-même. La base met
+avec `supabase/functions/notifier/index.ts`, vérification du JWT coupée (Supabase lui donne une adresse au hasard, `smooth-handler` ici : si la fonction est recréée, adapter `Notifs.adresse`). Elle crée sa paire de clés elle-même. La base met
 en attente « telle personne, tel genre » ; l'appareil qui vient d'écrire réveille la fonction, qui envoie. Aucun texte ni nom
 n'y passe. `sw.js` affiche la notification et ouvre la bonne page.
 
