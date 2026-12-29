@@ -71,7 +71,7 @@ function salons() {
 const nouveau = c => c.activitePar !== Store.moi && c.activite > (c.vus[Store.moi] || 0);
 function pageCas(page) {
   const liste = salons().filter(s => !s.discret || casVisibles().some(s.tient)), salon = liste.find(s => s.id === filtreCas.salon) || liste[0];
-  page.innerHTML = Demandes.html() + Place.htmlAlerte() + Tuto.htmlInvite() +
+  page.innerHTML = Demandes.html() + Place.htmlAlerte() + Annonce.html() + Tuto.htmlInvite() +
     `<div class="rang puces salons" role="group" aria-label="Salons">${liste.map(s => { const n = casVisibles().filter(c => s.tient(c) && nouveau(c)).length; return `<button type="button" data-salon="${esc(s.id)}" class="${s === salon ? "actif" : ""}" aria-pressed="${s === salon}">${esc(s.nom)}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>` +
     `<div class="rang entre"><h2>${esc(salon.nom)} ${bulle(esc(salon.aide))}</h2><a class="bouton principal" href="#/nouveau${salon.groupe ? "/" + salon.groupe : ""}">+ Déposer un cas</a></div>` + (salon.groupe ? htmlMembresGroupe(Invitations.groupe(salon.groupe)) : "") +
     (Partage.attente && !Coffre.aActiver ? `<p class="aide">${Partage.attente > 1 ? `${Partage.attente} cas ne peuvent pas encore s'ouvrir ici : ils s'ouvriront` : "Un cas ne peut pas encore s'ouvrir ici : il s'ouvrira"} dès qu'un membre qui y a déjà accès sera passé sur le site.${Partage.attenteMiennes ? " Exception : un cas à toi que personne d'autre ne pouvait ouvrir restera fermé." : ""}</p>` : "") +
@@ -80,6 +80,7 @@ function pageCas(page) {
   Appli.brancher(page);
   Demandes.brancher(page, () => pageCas(page));
   Tuto.brancherInvite(() => pageCas(page));
+  Annonce.brancher(() => pageCas(page));
   $$("[data-salon]", page).forEach(b => b.onclick = () => { filtreCas.salon = b.dataset.salon; pageCas(page); });
   const trouves = new Map();
   let mots = [];

@@ -2,6 +2,9 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.25", date: "2026-12-29", notes: [
+    "Une annonce en haut des cas présente l'appli installable (iPhone et iPad compris) et les notifications ; elle disparaît dès qu'on la ferme."
+  ] },
   { n: "1.24", date: "2026-12-29", notes: [
     "Quand tu rouvres un cas où des commentaires sont arrivés depuis ta dernière visite, la page défile jusqu'au premier d'entre eux, marqué « nouveau »."
   ] },
