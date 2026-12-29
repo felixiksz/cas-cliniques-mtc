@@ -90,7 +90,7 @@ $$;
 
 -- prend ce qui attend, avec les appareils à prévenir ; ce qui a plus d'un jour ne part plus
 create or replace function public.push_prendre() returns json language sql security definer set search_path = '' as $$
-  with f as (delete from public.push_file returning *)
+  with f as (delete from public.push_file where true returning *)
   select coalesce(json_agg(json_build_object('adresse', a.adresse, 'p256dh', a.p256dh, 'secret', a.secret, 'genre', f.genre, 'cas', f.cas)), '[]'::json)
   from f join public.push_appareils a on a.membre = f.membre
     and (f.genre = 'essai' or (f.genre = 'message' and a.messages) or (f.genre = 'commentaire' and a.commentaires))
