@@ -2,6 +2,9 @@
 /* Ce qui a changé à chaque version, la plus récente en premier. Le numéro affiché en haut du site est celui de la première
    ligne : à chaque publication, on ajoute une ligne ici (numéro suivant, date, changements) et rien d'autre à modifier. */
 const VERSIONS = [
+  { n: "1.31", date: "2026-12-31", notes: [
+    "La jauge des photos et notes vocales parle de « stockage » au lieu de « place »."
+  ] },
   { n: "1.30", date: "2026-12-29", notes: [
     "Sous « Qui peut voir ce cas », le choix « Moi seulement » dépose un cas privé : il n'apparaît que dans « Mes cas », avec l'étiquette « Privé ».",
     "Correction : la préparation automatique d'un lien d'invitation n'est tentée qu'une fois par visite, pour ne pas tourner en boucle."

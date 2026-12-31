@@ -29,7 +29,7 @@ const Tuto = {
       essai && { page: cas, cible: ["#hypothese", "#page .propositions", "#commenter"], avant: panneau(false), titre: "Ton avis avant de voir le diagnostic",
         texte: "Écris ton avis, puis touche « Donner mon avis et voir » : le diagnostic et le traitement apparaissent, avec les propositions de diag. Sur un cas d'essai, « Masquer à nouveau » permet de recommencer." },
       essai && { page: cas, cible: ["#commenter"], titre: "Commentaires",
-        texte: "Choisis le champ visé, ou le cas en général. Tu peux joindre une photo ou une note vocale ; la place réservée aux photos et notes vocales est limitée." },
+        texte: "Choisis le champ visé, ou le cas en général. Tu peux joindre une photo ou une note vocale ; le stockage réservé aux photos et notes vocales est limité." },
       essai && { page: cas, cible: ["#page .actions-cas"], avant: panneau(false), titre: "Les boutons du cas",
         texte: `Le statut (avis demandé, en suivi, clos), puis ${ico("lien")} copier le lien, ${ico("comparer")} comparer, ${ico("modifier")} modifier, ${ico("archiver")} archiver dans un fichier. « + Ajouter une séance », en bas du cas, avant les commentaires, sert à poursuivre le suivi.` },
       essai && { page: cas, cible: ["#supprimer"], avant: panneau(false), titre: "Supprimer un cas d'essai",
